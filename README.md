@@ -1,2 +1,2 @@
-# jakobe-games
+# index.html
 its simple games made with ai plese support me so i can build more
