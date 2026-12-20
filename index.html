@@ -121,10 +121,62 @@ GAMES.forEach((g,i)=>{
  chips.appendChild(c);
 });
 const dlg=document.getElementById('dlg'),slot=document.getElementById('slot');
+const mobileBrowser=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+function addMobileControls(source,game){
+ const cfg=JSON.stringify({title:game.title,genre:game.genre,keys:game.keys||''});
+ const script=`<script>(function(){
+ if(!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches))return;
+ const cfg=${cfg};
+ const style=document.createElement('style');
+ style.textContent='.mg-root{position:fixed;inset:0;z-index:2147483000;pointer-events:none;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}.mg-stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:clamp(112px,29vw,150px);height:clamp(112px,29vw,150px);border:2px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,25,31,.34);box-shadow:inset 0 0 22px #0006,0 5px 22px #0005;pointer-events:auto;touch-action:none;backdrop-filter:blur(5px)}.mg-stick:after{content:"";position:absolute;inset:26%;border:1px dashed #ffffff44;border-radius:50%}.mg-thumb{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:linear-gradient(145deg,#ffc46b,#e58b25);border:2px solid #fff9;box-shadow:0 3px 12px #0008;pointer-events:none}.mg-actions{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:10px;max-width:48vw;pointer-events:none}.mg-btn{width:clamp(54px,14vw,72px);height:clamp(54px,14vw,72px);border-radius:50%;border:1px solid #ffd08caa;background:linear-gradient(145deg,#24434aee,#0b2029ee);color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em;box-shadow:0 5px 16px #0008,inset 0 1px #ffffff33;pointer-events:auto;touch-action:none}.mg-btn:active,.mg-btn.on{background:linear-gradient(145deg,#eaa13d,#a95d18);transform:scale(.96)}.mg-hint{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff9;font-size:10px;letter-spacing:.08em;text-shadow:0 1px 4px #000;white-space:nowrap}@media(orientation:landscape){.mg-stick{width:118px;height:118px;bottom:15px}.mg-actions{bottom:17px;gap:8px}.mg-btn{width:58px;height:58px}}';
+ document.head.appendChild(style);
+ const root=document.createElement('div');root.className='mg-root';root.innerHTML='<div class="mg-stick" aria-label="Movement joystick"><div class="mg-thumb"></div></div><div class="mg-actions"></div><div class="mg-hint">TOUCH CONTROLS</div>';
+ (document.body||document.documentElement).appendChild(root);
+ const stick=root.querySelector('.mg-stick'),thumb=root.querySelector('.mg-thumb'),actions=root.querySelector('.mg-actions');
+ const active=new Set();
+ const keyInfo={ArrowUp:['ArrowUp','ArrowUp'],ArrowDown:['ArrowDown','ArrowDown'],ArrowLeft:['ArrowLeft','ArrowLeft'],ArrowRight:['ArrowRight','ArrowRight'],w:['w','KeyW'],a:['a','KeyA'],s:['s','KeyS'],d:['d','KeyD']};
+ function emit(key,down){
+  const code=key===' '?'Space':(key.length===1?'Key'+key.toUpperCase():key);
+  const ev=new KeyboardEvent(down?'keydown':'keyup',{key:key,code:code,bubbles:true,cancelable:true});
+  try{Object.defineProperty(ev,'keyCode',{get:()=>key===' '?' '.charCodeAt(0):key.length===1?key.toUpperCase().charCodeAt(0):key==='Shift'?16:0});}catch(e){}
+  document.dispatchEvent(ev);
+ }
+ function setKey(key,on){if(on&&!active.has(key)){active.add(key);emit(key,true)}else if(!on&&active.has(key)){active.delete(key);emit(key,false)}}
+ function clearMove(){Object.keys(keyInfo).forEach(k=>setKey(k,false))}
+ let pointer=null;
+ function move(e){
+  const r=stick.getBoundingClientRect(),dx=(e.clientX-(r.left+r.width/2))/(r.width/2),dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  const mag=Math.min(1,Math.hypot(dx,dy)),dead=.24;
+  let x=mag>dead?dx/mag*Math.min(1,(mag-dead)/(1-dead)):0,y=mag>dead?dy/mag*Math.min(1,(mag-dead)/(1-dead)):0;
+  thumb.style.transform='translate('+x*38+'px,'+y*38+'px)';
+  const left=x<-.32,right=x>.32,up=y<-.32,down=y>.32;
+  setKey('ArrowLeft',left);setKey('a',left);setKey('ArrowRight',right);setKey('d',right);
+  setKey('ArrowUp',up);setKey('w',up);setKey('ArrowDown',down);setKey('s',down);
+ }
+ stick.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)});
+ stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer){e.preventDefault();move(e)}});
+ function stopStick(e){if(pointer===null||e.pointerId===pointer){pointer=null;clearMove();thumb.style.transform='translate(0,0)'}}
+ stick.addEventListener('pointerup',stopStick);stick.addEventListener('pointercancel',stopStick);stick.addEventListener('lostpointercapture',stopStick);
+ const candidates=[[' ','SPACE'],['Shift','BOOST'],['n','NITRO'],['c','CAM'],['e','USE'],['r','RESET'],['p','PAUSE'],['m','MUTE']];
+ const keysText=cfg.keys.toLowerCase();
+ const chosen=candidates.filter(([k])=>keysText.includes(k===' '?'space':k.toLowerCase())).slice(0,4);
+ if(!chosen.length)chosen.push([' ','ACTION']);
+ chosen.forEach(([key,label])=>{
+  const btn=document.createElement('button');btn.type='button';btn.className='mg-btn';btn.textContent=label;btn.setAttribute('aria-label',label);
+  const down=e=>{e.preventDefault();btn.classList.add('on');setKey(key,true)};
+  const up=e=>{e.preventDefault();btn.classList.remove('on');setKey(key,false)};
+  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);btn.addEventListener('contextmenu',e=>e.preventDefault());
+  actions.appendChild(btn);
+ });
+ addEventListener('blur',()=>{Array.from(active).forEach(k=>setKey(k,false));clearMove()});
+})();<\/script>`;
+ const injected=source.replace(/<\\/body>/i,script+'</body>');
+ return injected===source?source+script:injected;
+}
 function openGame(i){
- const g=GAMES[i];document.getElementById('pt').textContent=g.title;document.getElementById('pc').textContent=g.keys;
+ const g=GAMES[i];document.getElementById('pt').textContent=g.title;document.getElementById('pc').textContent=mobileBrowser?'Touch joystick enabled · '+g.keys:g.keys;
  const f=document.createElement('iframe');f.title=g.title;f.allow='fullscreen; autoplay; gamepad; pointer-lock';f.allowFullscreen=true;
- f.srcdoc=b64(g.html);slot.replaceChildren(f);dlg.showModal();setTimeout(()=>f.focus(),300);
+ const gameHtml=b64(g.html);f.srcdoc=mobileBrowser?addMobileControls(gameHtml,g):gameHtml;slot.replaceChildren(f);dlg.showModal();setTimeout(()=>f.focus(),300);
 }
 function closeGame(){slot.replaceChildren();if(dlg.open)dlg.close()}
 document.getElementById('cl').onclick=closeGame;
