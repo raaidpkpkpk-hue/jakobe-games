@@ -25,6 +25,11 @@ a{color:inherit}
 .hero p{max-width:46ch;color:#bcd0d0;font-size:clamp(17px,2vw,20px);margin:28px 0 36px}
 .cta{display:inline-flex;align-items:center;gap:10px;background:var(--amber);color:#1b1200;font-weight:700;border:0;border-radius:999px;padding:15px 28px;font:700 16px var(--body);cursor:pointer;text-decoration:none}
 .cta:hover{background:#ffc063}
+.support-top{position:absolute;top:20px;right:clamp(18px,4vw,40px);z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.support-top a{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid rgba(255,171,46,.55);border-radius:999px;background:rgba(10,29,34,.78);color:var(--ink);font:700 14px var(--body);text-decoration:none;backdrop-filter:blur(10px);transition:background .2s,border-color .2s}
+.support-top a:hover{background:#18363b;border-color:var(--amber)}
+.support-top small{color:#bcd0d0;font-size:11px;text-align:right}
+@media(max-width:520px){.support-top{top:12px;right:18px}.support-top a{font-size:12px;padding:8px 11px}.support-top small{font-size:10px}}
 .facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:44px;color:var(--mute);font-size:14px}
 .facts b{color:var(--ink);font-family:var(--display);font-size:22px;margin-right:6px}
 /* grid */
@@ -65,6 +70,10 @@ iframe{flex:1;width:100%;border:0;background:#000}
 <body>
 <header class="hero">
   <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="support-top">
+    <a href="mailto:raaidpkpkpk@gmail.com?subject=Support%20Eight%20Games%20development&amp;body=Hi%20Raaid%2C%0A%0AI%27d%20like%20to%20help%20with%20the%20development%20of%20Eight%20Games.">☕ Buy us a coffee</a>
+    <small>Help us develop Eight Games · raaidpkpkpk@gmail.com</small>
+  </div>
   <div class="wrap">
     <h1>Eight games. <span>One tab.</span></h1>
     <p>Racers, shooters and a city bus, all built to run right in your browser. Pick one and start playing, nothing to install.</p>
