@@ -170,7 +170,7 @@ function addMobileControls(source,game){
  });
  addEventListener('blur',()=>{Array.from(active).forEach(k=>setKey(k,false));clearMove()});
 })();<\/script>`;
- const injected=source.replace(/<\\/body>/i,script+'</body>');
+ const injected=source.replace(new RegExp('</body>','i'),script+'</body>');
  return injected===source?source+script:injected;
 }
 function openGame(i){
