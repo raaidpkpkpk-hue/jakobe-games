@@ -5,6 +5,10 @@
 <title>Eight Games — Play in your browser</title>
 <meta name="description" content="Eight Games is a browser game hub. Enjoy racing, shooters and more in one tab — no installation required. Pick a game and play instantly.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* starting quality tier from device hints; the rain engine refines it by measuring FPS */
+(function(){try{var n=navigator,c=n.connection||{},m=n.deviceMemory||0,k=n.hardwareConcurrency||0;
+if(c.saveData||(m&&m<=2)||(k&&k<=2)||/2g/.test(c.effectiveType||''))document.documentElement.className='low-power';
+else if((m&&m<=4)||(k&&k<=4))document.documentElement.className='med-power'}catch(e){}})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#071018;--bg2:#0d1d2b;--ink:#eef7f4;--mute:#9db4bd;--line:#23404f;--amber:#ffb02e;--coral:#ff6a55;--pink:#ff4fa3;--violet:#8b5cff;--cyan:#22d3ee;--mint:#2ee6a8;
@@ -112,6 +116,36 @@ dialog::backdrop{background:#000}
 .ph button{background:rgba(13,29,43,.85);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:500 14px var(--body);cursor:pointer}
 .ph button:hover{border-color:var(--pink);box-shadow:0 0 14px rgba(255,79,163,.3)}
 iframe{flex:1;width:100%;border:0;background:#000}
+/* performance tiers: capable devices keep the full glass/blur look; low-end gets the same
+   colors and rain with the expensive paint effects switched off (class set by hints + FPS) */
+@media (pointer:coarse){body{background-attachment:scroll}} /* fixed backgrounds repaint on scroll on mobile */
+.card{content-visibility:auto;contain-intrinsic-size:auto 360px}
+html.med-power body{animation:none} /* blend colors stay; drift repaint is the costly part */
+html.med-power .hero::before{filter:blur(22px)}
+html.med-power .card{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+html.med-power .chip{backdrop-filter:blur(4px)}
+html.med-power .support-top a{backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
+html.low-power body{animation:none;background-attachment:scroll}
+html.low-power .hero::before{filter:none;opacity:.5;animation:none}
+html.low-power .hero h1 span,html.low-power .bar h2{filter:none}
+html.low-power .bar h2::after{animation:none;box-shadow:0 0 8px rgba(255,79,163,.4)}
+html.low-power .card,html.low-power .chip,html.low-power .support-top a{backdrop-filter:none;-webkit-backdrop-filter:none}
+html.low-power .card{background:linear-gradient(165deg,rgba(64,30,58,.97),rgba(32,15,48,.98) 55%,rgba(22,11,40,.99));box-shadow:0 8px 20px rgba(10,2,24,.4)}
+html.low-power .card:hover{transform:none;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+html.low-power .chip{background:linear-gradient(140deg,rgba(64,28,64,.92),rgba(34,16,52,.94))}
+html.low-power .chip:hover{transform:none;box-shadow:none}
+html.low-power .chip[aria-pressed=true]{box-shadow:0 4px 14px rgba(255,79,163,.35)}
+html.low-power .support-top a{background:linear-gradient(135deg,rgba(150,92,40,.92),rgba(120,58,44,.92) 45%,rgba(52,24,58,.95));box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.3)}
+html.low-power .support-top a:hover{transform:none;filter:none;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+html.low-power .support-top .coffee-cup svg{filter:none}
+html.low-power .support-top .steam{animation-duration:5s}
+html.low-power .cta{box-shadow:0 8px 20px rgba(255,106,85,.35)}
+html.low-power .cta:hover{transform:none;filter:none}
+html.low-power .cover{filter:none}
+html.low-power .facts b{text-shadow:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.chip{background:linear-gradient(140deg,rgba(64,28,64,.94),rgba(34,16,52,.96))}
+.support-top a{background:linear-gradient(135deg,rgba(150,92,40,.94),rgba(120,58,44,.94) 45%,rgba(52,24,58,.97))}}
 /* Rain/aurora are this site's core theme (owner-requested): reduced-motion slows them, never freezes them. Lightning stays off in JS. */
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.hero::before{animation-duration:30s!important}.support-top .steam{animation-duration:6.5s;opacity:.35}.support-top a:hover,.support-top a:hover .coffee-cup{transform:none}body{animation:none}.bar h2::after{animation:none}}
 </style>
@@ -233,177 +267,220 @@ document.getElementById('cl').onclick=closeGame;
 dlg.addEventListener('cancel',e=>{e.preventDefault();closeGame()});
 document.getElementById('fs').onclick=()=>{const f=slot.firstChild;try{(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}catch(e){}};
 /* rain — real-time storm: breathing intensity, wind gusts, motion-blur streaks,
-   splash crowns, puddle ripples, wet reflections, glass droplets, distant lightning */
+   splash crowns, puddle ripples, wet reflections, glass droplets, distant lightning.
+   Adaptive quality: starts from device hints (low/med-power class from <head>), then
+   measures frame rate and steps down/up so low-end devices stay smooth. */
 (function(){const c=document.getElementById('rain');const x=c.getContext('2d');
  const gc=document.getElementById('glass');const gx=gc.getContext('2d');
  const flash=document.getElementById('flash');
+ const root=document.documentElement;
  const motionQuery=matchMedia('(prefers-reduced-motion:reduce)');
   /* Windows with Animation effects off makes Chrome report reduce here, which used to
      freeze the rain on desktop while phones animated. Rain is the core theme and the
      owner wants it live, so reduced only gentles the rain and disables lightning. */
   let reduced=motionQuery.matches;
  const coarse=matchMedia('(pointer:coarse)').matches;
- let w=0,h=0,drops=[],ripples=[],crowns=[],statics=[],runners=[],cols=[];
- let running=false,visible=true,raf=0,last=0,spawnAcc=0,runnerAcc=0;
+ /* tiers: 0 low, 1 medium, 2 full. Same scene, cheaper paint as tier drops. */
+ const Q=[
+  {dpr:1,cap:160,area:4600,min:70,statics:60,ripples:36,crowns:70,runners:4,glassEvery:3,spawn:.5,colGap:84,fpsCap:30},
+  {dpr:1.25,cap:300,area:3400,min:110,statics:140,ripples:70,crowns:150,runners:9,glassEvery:2,spawn:.8,colGap:58,fpsCap:0},
+  {dpr:1.5,cap:460,area:2600,min:150,statics:240,ripples:110,crowns:240,runners:15,glassEvery:1,spawn:1,colGap:44,fpsCap:0}];
+ let tier=root.classList.contains('low-power')?0:root.classList.contains('med-power')?1:2;
+ const saveData=!!(navigator.connection&&navigator.connection.saveData);
+ const lowRam=(navigator.deviceMemory||99)<=2; /* e.g. a 2GB-RAM tablet: stay low, no upgrade */
+ const maxTier=(saveData||lowRam)?0:(tier===0?1:2);
+ let w=0,h=0,drops=[],ripples=[],crowns=[],statics=[],runners=[],cols=[],mistGrad=null;
+ let running=false,raf=0,last=0,lastDraw=0,frame=0,spawnAcc=0,runnerAcc=0,glassAcc=0;
  let flashAt=performance.now()+6000+Math.random()*9000,flashStart=0,flashPeak=0;
+ /* FPS sampler: ignore load jank, then judge in windows with hysteresis */
+ const born=performance.now();let fpsFrames=0,fpsTime=0,goodWindows=0,lastTierChange=0;
  const tints=['190,232,255','160,240,255','255,205,235','255,230,190','205,255,235','200,205,255'];
  const pick=()=>tints[(Math.random()*tints.length)|0];
- function makeDrop(anyY){const z=Math.pow(Math.random(),.8); /* 0 far .. 1 near */
+ function applyClass(){root.classList.toggle('low-power',tier===0);
+  root.classList.toggle('med-power',tier===1)}
+ function setTier(n){if(n===tier||n<0||n>2)return;tier=n;applyClass();
+  lastTierChange=performance.now();fpsFrames=0;fpsTime=0;goodWindows=0;
+  flash.style.opacity='0';flashStart=0;sz()}
+ function resetDrop(p,anyY){const z=Math.pow(Math.random(),.8); /* 0 far .. 1 near */
   const v=480+z*z*980+Math.random()*200;
-  return{x:Math.random()*(w+160)-80,y:anyY?Math.random()*h:-30-Math.random()*h*.3,z:z,v:v,
-   l:v*(.016+z*.02),a:.07+z*.40,wdt:.55+z*1.35,tint:pick(),th:Math.random()}}
- function sz(){const dpr=Math.min(devicePixelRatio||1,1.5);
+  p.x=Math.random()*(w+160)-80;p.y=anyY?Math.random()*h:-30-Math.random()*h*.3;
+  p.z=z;p.v=v;p.l=v*(.016+z*.02);p.a=.07+z*.40;p.wdt=.55+z*1.35;p.tint=pick();
+  p.th=Math.random();p.style='rgba('+p.tint+','+(p.a*.85).toFixed(3)+')';return p}
+ function sz(){const q=Q[tier],dpr=Math.min(devicePixelRatio||1,q.dpr);
   w=c.offsetWidth;h=c.offsetHeight;
   if(!w||!h){setTimeout(()=>{sz();syncRunning()},200);return}
   c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);x.setTransform(dpr,0,0,dpr,0,0);
   gc.width=Math.round(w*dpr);gc.height=Math.round(h*dpr);gx.setTransform(dpr,0,0,dpr,0,0);
-  const cap=coarse||w<640?230:460;
-  const n=Math.max(150,Math.min(cap,Math.round(w*h/2600)));
-  drops=Array.from({length:n},()=>makeDrop(true));
-  ripples=[];crowns=[];runners=[];
-  const ns=Math.max(80,Math.min(coarse?130:240,Math.round(w*h/5200)));
+  const cap=coarse||w<640?Math.min(q.cap,230):q.cap;
+  const n=Math.max(q.min,Math.min(cap,Math.round(w*h/q.area)));
+  drops=Array.from({length:n},()=>resetDrop({},true));
+  ripples=[];crowns=[];runners=[];glassAcc=0;
+  const ns=Math.max(40,Math.min(coarse?Math.min(q.statics,130):q.statics,Math.round(w*h/5200)));
   statics=Array.from({length:ns},()=>({x:Math.random()*w,y:Math.random()*h,
    r:.6+Math.random()*1.7,ph:Math.random()*6.28}));
-  cols=[];const nc=Math.max(8,Math.round(w/44));
-  for(let i=0;i<nc;i++)cols.push({x:(i+Math.random())*w/nc,wdt:5+Math.random()*16,
-   tint:pick(),ph:Math.random()*6.28,sp:.0006+Math.random()*.0012});
+  cols=[];const nc=Math.max(6,Math.round(w/q.colGap));
+  for(let i=0;i<nc;i++){const tint=pick();
+   const g=x.createLinearGradient(0,h*.84,0,h); /* cached; shimmer via globalAlpha */
+   g.addColorStop(0,'rgba('+tint+',0)');g.addColorStop(.55,'rgba('+tint+',.5)');
+   g.addColorStop(1,'rgba('+tint+',.75)');
+   cols.push({x:(i+Math.random())*w/nc,wdt:5+Math.random()*16,grad:g,
+    ph:Math.random()*6.28,sp:.0006+Math.random()*.0012})}
+  mistGrad=x.createLinearGradient(0,h*.74,0,h);
+  mistGrad.addColorStop(0,'rgba(170,220,235,0)');
+  mistGrad.addColorStop(1,'rgba(170,220,235,1)');
   gx.clearRect(0,0,w,h);draw(0,0,true)} /* paint now; the loop takes over next frame */
- function splash(px,py,z,tint){
-  if(ripples.length<100)ripples.push({x:px,y:py,r:1+Math.random()*2,
+ function splash(px,py,z,tint){const q=Q[tier];
+  if(ripples.length<q.ripples)ripples.push({x:px,y:py,r:1+Math.random()*2,
    vr:16+z*30,a:.16+z*.30,tint:tint});
-  if(z>.35&&crowns.length<240){const k=3+((Math.random()*4)|0);
+  if(z>.35&&crowns.length<q.crowns){const k=3+((Math.random()*4)|0);
    for(let i=0;i<k;i++)crowns.push({x:px,y:py,vx:(Math.random()-.5)*90,
     vy:-(60+Math.random()*150)*(.5+z),a:.35+z*.4,tint:tint})}}
  function drawDrop(p,wind,bright){
-  const dx=wind*p.l,a=Math.min(.85,p.a*bright);
-  if(p.z>.32){const g=x.createLinearGradient(p.x,p.y,p.x+dx,p.y+p.l);
+  const dx=wind*p.l;
+  if(tier===2&&p.z>.68){const a=Math.min(.85,p.a*bright); /* gradient streaks only where they show */
+   const g=x.createLinearGradient(p.x,p.y,p.x+dx,p.y+p.l);
    g.addColorStop(0,'rgba('+p.tint+',0)');
    g.addColorStop(.7,'rgba('+p.tint+','+(a*.55).toFixed(3)+')');
    g.addColorStop(1,'rgba('+p.tint+','+a.toFixed(3)+')');
    x.strokeStyle=g}
-  else x.strokeStyle='rgba('+p.tint+','+(a*.8).toFixed(3)+')';
+  else x.strokeStyle=bright===1?p.style:
+   'rgba('+p.tint+','+Math.min(.85,p.a*bright).toFixed(3)+')';
   x.lineWidth=p.wdt;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x+dx,p.y+p.l);x.stroke()}
  function drawGlass(t,dt,still){
   if(!still){gx.globalCompositeOperation='destination-out';
-   gx.fillStyle='rgba(0,0,0,.045)';gx.fillRect(0,0,w,h);
-   gx.globalCompositeOperation='source-over'}
+   gx.fillStyle='rgba(0,0,0,'+Math.min(.16,.045*Math.max(1,dt*60)).toFixed(3)+')';
+   gx.fillRect(0,0,w,h);gx.globalCompositeOperation='source-over'}
   /* fading trails left by running droplets */
-  for(const r of runners)if(r.slide){gx.fillStyle='rgba(200,232,255,.10)';
+  gx.fillStyle='rgba(200,232,255,.10)';
+  for(const r of runners)if(r.slide){
    gx.beginPath();gx.arc(r.x,r.y,r.r*.58,0,6.283);gx.fill()}
-  /* condensation micro-droplets */
+  /* condensation micro-droplets (highlight dot only on full tier) */
   for(const s of statics){const tw=still?.6:.55+.45*Math.sin(t*.001+s.ph);
    gx.fillStyle='rgba(205,238,255,'+(.10*tw).toFixed(3)+')';
    gx.beginPath();gx.arc(s.x,s.y,s.r,0,6.283);gx.fill();
-   gx.fillStyle='rgba(255,255,255,'+(.16*tw).toFixed(3)+')';
-   gx.beginPath();gx.arc(s.x-s.r*.35,s.y-s.r*.4,Math.max(.3,s.r*.32),0,6.283);gx.fill()}
+   if(tier===2){gx.fillStyle='rgba(255,255,255,'+(.16*tw).toFixed(3)+')';
+    gx.beginPath();gx.arc(s.x-s.r*.35,s.y-s.r*.4,Math.max(.3,s.r*.32),0,6.283);gx.fill()}}
   /* runners: grow, then slide down the glass */
   for(const r of runners){
-   const g=gx.createRadialGradient(r.x-r.r*.38,r.y-r.r*.42,r.r*.1,r.x,r.y,r.r);
-   g.addColorStop(0,'rgba(255,255,255,.42)');
-   g.addColorStop(.45,'rgba(190,228,255,.13)');
-   g.addColorStop(.85,'rgba(120,180,225,.10)');
-   g.addColorStop(1,'rgba(8,18,32,.20)');
-   gx.fillStyle=g;gx.beginPath();
-   gx.ellipse(r.x,r.y,r.r*.92,r.r*(r.slide?1.18:1),0,0,6.283);gx.fill();
+   if(tier===2){const g=gx.createRadialGradient(r.x-r.r*.38,r.y-r.r*.42,r.r*.1,r.x,r.y,r.r);
+    g.addColorStop(0,'rgba(255,255,255,.42)');
+    g.addColorStop(.45,'rgba(190,228,255,.13)');
+    g.addColorStop(.85,'rgba(120,180,225,.10)');
+    g.addColorStop(1,'rgba(8,18,32,.20)');gx.fillStyle=g}
+   else gx.fillStyle='rgba(190,228,255,.20)';
+   gx.beginPath();gx.ellipse(r.x,r.y,r.r*.92,r.r*(r.slide?1.18:1),0,0,6.283);gx.fill();
    gx.fillStyle='rgba(255,255,255,.5)';
    gx.beginPath();gx.arc(r.x-r.r*.36,r.y-r.r*.44,Math.max(.4,r.r*.2),0,6.283);gx.fill()}
   if(still||dt<=0)return;
   runnerAcc-=dt;
-  const capR=coarse||w<640?8:15;
-  if(runnerAcc<=0&&runners.length<capR){runnerAcc=(reduced?1.2:.5)+Math.random()*1.6;
+  if(runnerAcc<=0&&runners.length<Q[tier].runners){
+   runnerAcc=((reduced?1.2:.5)+Math.random()*1.6)*(tier===0?1.8:tier===1?1.25:1);
    runners.push({x:Math.random()*w,y:Math.random()*h*.55,r:.8+Math.random(),
     grow:.5+Math.random()*.9,need:2.6+Math.random()*2.4,slide:false,vy:0,
     ph:Math.random()*6.28})}
-  runners=runners.filter(r=>{
-   if(!r.slide){r.r+=r.grow*dt;if(r.r>=r.need)r.slide=true;return true}
+  for(let i=runners.length-1;i>=0;i--){const r=runners[i];
+   if(!r.slide){r.r+=r.grow*dt;if(r.r>=r.need)r.slide=true;continue}
    r.vy=Math.min(55+r.r*42,r.vy+260*dt);
    r.y+=r.vy*dt;r.x+=Math.sin(r.y*.045+r.ph)*26*dt;
    r.r-=dt*.10;
-   for(let i=statics.length-1;i>=0;i--){const s=statics[i];
+   if(tier>0)for(let j=statics.length-1;j>=0;j--){const s=statics[j];
     if(Math.abs(s.x-r.x)<r.r+s.r&&Math.abs(s.y-r.y)<r.r+s.r){
-     r.r=Math.min(5.4,r.r+s.r*.20);statics.splice(i,1);
+     r.r=Math.min(5.4,r.r+s.r*.20);statics.splice(j,1);
      statics.push({x:Math.random()*w,y:Math.random()*h,r:.6+Math.random()*1.7,
       ph:Math.random()*6.28})}}
-   return r.y<h+8&&r.r>1.1})}
+   if(r.y>=h+8||r.r<=1.1)runners.splice(i,1)}}
  function draw(t,dt,still){
   /* weather that breathes: intensity + wind wander like real rain */
   let inten=still?.85:Math.max(.38,Math.min(1.32,
    .84+.27*Math.sin(t*.00011)+.17*Math.sin(t*.000043+1.7)+.10*Math.sin(t*.00031+4)));
   if(reduced&&!still)inten=.55+inten*.35; /* gentler, still breathing */
+  if(tier===0&&!still)inten=.45+inten*.45; /* thinner share of a smaller pool */
   const wind=still?-.15:-.14+.11*Math.sin(t*.00021+2)+.05*Math.sin(t*.00087)+.04*(inten-.84);
-  /* distant lightning: one soft pulse, sometimes a fainter echo — never strobing */
+  /* distant lightning: one soft pulse, sometimes a fainter echo — never strobing,
+     and skipped entirely on the low tier (full-hero repaint) */
   let bright=1;
-  if(!still&&!reduced){
+  if(!still&&!reduced&&tier>0){
    if(t>=flashAt&&!flashStart){flashStart=t;flashPeak=.15+Math.random()*.13}
    if(flashStart){const e=t-flashStart;
     const env=(s,p)=>e<s?0:p*Math.min(1,(e-s)/110)*Math.exp(-Math.max(0,e-s-110)/340);
     const op=env(0,flashPeak)+env(480,flashPeak*.45);
     flash.style.opacity=op.toFixed(3);bright=1+op*2.1;
     if(e>1700){flashStart=0;flash.style.opacity='0';
-     flashAt=t+8000+Math.random()*14000}}}
+     flashAt=t+(tier===1?14000:8000)+Math.random()*14000}}}
   x.clearRect(0,0,w,h);x.lineCap='round';
   const norm=(inten-.38)/.94; /* share of the pool currently falling */
   for(const p of drops){
    if(p.th>norm){if(p.y>-50)p.y=-60-Math.random()*80;continue}
-   if(p.y<-40&&!still&&Math.random()<.3)Object.assign(p,makeDrop(false));
+   if(p.y<-40&&!still&&Math.random()<.3)resetDrop(p,false);
    drawDrop(p,wind,bright);
    if(!still){p.y+=p.v*dt*(.88+inten*.22)*(reduced?.82:1);p.x+=wind*p.v*dt;
     const gy=h-3-(1-p.z)*h*.055;
     if(p.y+p.l>=gy){if(Math.random()<.35+inten*.45)splash(p.x+wind*p.l,gy,p.z,p.tint);
-     Object.assign(p,makeDrop(false))}}}
+     resetDrop(p,false)}}}
   if(!still){
    /* ambient puddle ripples across the wet ground */
-   spawnAcc+=dt*inten*16;
+   spawnAcc+=dt*inten*16*Q[tier].spawn;
    while(spawnAcc>=1){spawnAcc-=1;
-    if(ripples.length<110)ripples.push({x:Math.random()*w,
+    if(ripples.length<Q[tier].ripples)ripples.push({x:Math.random()*w,
      y:h*.905+Math.random()*h*.085,r:1+Math.random()*2.5,
      vr:13+Math.random()*22,a:.13+Math.random()*.17,tint:pick()})}
-   ripples=ripples.filter(r=>r.a>.012);
-   for(const r of ripples){x.lineWidth=1;
-    x.strokeStyle='rgba('+r.tint+','+r.a.toFixed(3)+')';
+   for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];
+    x.lineWidth=1;x.strokeStyle='rgba('+r.tint+','+r.a.toFixed(3)+')';
     x.beginPath();x.ellipse(r.x,r.y,r.r*2.2,r.r*.5,0,0,6.283);x.stroke();
-    x.strokeStyle='rgba('+r.tint+','+(r.a*.55).toFixed(3)+')';
-    x.beginPath();x.ellipse(r.x,r.y,r.r*1.25,r.r*.3,0,0,6.283);x.stroke();
-    r.r+=r.vr*dt;r.a*=Math.pow(.30,dt)}
-   crowns=crowns.filter(p=>p.a>.02&&p.y<h+4);
-   for(const p of crowns){x.strokeStyle='rgba('+p.tint+','+p.a.toFixed(3)+')';
+    if(tier>0){x.strokeStyle='rgba('+r.tint+','+(r.a*.55).toFixed(3)+')';
+     x.beginPath();x.ellipse(r.x,r.y,r.r*1.25,r.r*.3,0,0,6.283);x.stroke()}
+    r.r+=r.vr*dt;r.a*=Math.pow(.30,dt);if(r.a<=.012)ripples.splice(i,1)}
+   for(let i=crowns.length-1;i>=0;i--){const p=crowns[i];
+    x.strokeStyle='rgba('+p.tint+','+p.a.toFixed(3)+')';
     x.lineWidth=1.1;x.beginPath();x.moveTo(p.x,p.y);
     x.lineTo(p.x-p.vx*.016,p.y-p.vy*.016);x.stroke();
-    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=1350*dt;p.a*=Math.pow(.12,dt)}}
-  /* wet-ground neon reflections, shimmering */
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=1350*dt;p.a*=Math.pow(.12,dt);
+    if(p.a<=.02||p.y>=h+4)crowns.splice(i,1)}}
+  /* wet-ground neon reflections, shimmering (cached gradients) */
   x.globalCompositeOperation='lighter';
   for(const col of cols){const sh=still?.6:.55+.45*Math.sin(t*col.sp+col.ph);
-   const a=(.028+.05*sh)*inten*bright;
+   x.globalAlpha=Math.min(1,(.056+.10*sh)*inten*bright);
    const cx=col.x+(still?0:Math.sin(t*.0011+col.ph)*3);
-   const g=x.createLinearGradient(0,h*.84,0,h);
-   g.addColorStop(0,'rgba('+col.tint+',0)');
-   g.addColorStop(.55,'rgba('+col.tint+','+a.toFixed(3)+')');
-   g.addColorStop(1,'rgba('+col.tint+','+(a*1.5).toFixed(3)+')');
-   x.fillStyle=g;x.fillRect(cx-col.wdt/2,h*.84,col.wdt,h*.16)}
-  x.globalCompositeOperation='source-over';
+   x.fillStyle=col.grad;x.fillRect(cx-col.wdt/2,h*.84,col.wdt,h*.16)}
+  x.globalAlpha=1;x.globalCompositeOperation='source-over';
   /* drifting mist near the ground, thicker in a downpour */
-  const mist=x.createLinearGradient(0,h*.74,0,h);
-  mist.addColorStop(0,'rgba(170,220,235,0)');
-  mist.addColorStop(1,'rgba(170,220,235,'+(.04+.05*inten).toFixed(3)+')');
-  x.fillStyle=mist;x.fillRect(0,h*.74,w,h*.26);
-  drawGlass(t,dt,still)}
+  x.globalAlpha=.04+.05*inten;x.fillStyle=mistGrad;
+  x.fillRect(0,h*.74,w,h*.26);x.globalAlpha=1;
+  /* glass layer updates at a tiered rate; dt accumulates so motion stays true */
+  glassAcc+=dt;
+  if(still||frame%Q[tier].glassEvery===0){drawGlass(t,glassAcc,still);glassAcc=0}}
+ function sampleFps(t,dtMs){
+  if(t-born<1500||dtMs<=0||dtMs>250)return; /* skip load jank and tab-switch gaps */
+  fpsFrames++;fpsTime+=dtMs;
+  if(fpsFrames<90&&fpsTime<2500)return;
+  const avg=fpsTime/fpsFrames;fpsFrames=0;fpsTime=0;
+  if(avg>23&&tier>0){goodWindows=0;setTier(avg>34&&tier===2?0:tier-1)}
+  else if(avg<17.5&&tier<maxTier){
+   if(++goodWindows>=2&&t-lastTierChange>8000)setTier(tier+1)}
+  else goodWindows=0}
  function loop(t){raf=0;if(!running)return;
-  const dt=Math.max(0,Math.min(.05,(t-last)/1000||.016));last=t;
-  draw(t,dt,false);raf=requestAnimationFrame(loop)}
- function setRunning(on){if(on){if(!running||!raf)last=performance.now();running=true;
-   if(!raf)raf=requestAnimationFrame(loop)}
+  const dtMs=t-last;last=t;sampleFps(t,dtMs);
+  const cap=Q[tier].fpsCap;
+  if(!cap||t-lastDraw>=1000/cap-2){ /* low tier paints at 30fps, motion is dt-based */
+   const dt=Math.max(0,Math.min(.05,(t-lastDraw)/1000||.016));lastDraw=t;frame++;
+   draw(t,dt,false)}
+  raf=requestAnimationFrame(loop)}
+ function setRunning(on){if(on){if(!running||!raf){last=performance.now();lastDraw=last}
+   running=true;if(!raf)raf=requestAnimationFrame(loop)}
   else if(running){running=false;if(raf)cancelAnimationFrame(raf);raf=0;
-   flash.style.opacity='0';flashStart=0}}
+   fpsFrames=0;fpsTime=0;flash.style.opacity='0';flashStart=0}}
  function syncRunning(){const r=c.getBoundingClientRect();
-  visible=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
-  setRunning(visible&&!document.hidden)}
- sz();syncRunning();
+  const visible=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
+  /* never burn cycles behind the fullscreen game player */
+  setRunning(visible&&!document.hidden&&!(typeof dlg!=='undefined'&&dlg.open))}
+ applyClass();sz();syncRunning();
  let rz;addEventListener('resize',()=>{clearTimeout(rz);
   rz=setTimeout(()=>{sz();syncRunning()},140)});
  addEventListener('scroll',()=>{if(!running)syncRunning()},{passive:true});
  if('IntersectionObserver' in window)new IntersectionObserver(syncRunning).observe(c);
  document.addEventListener('visibilitychange',syncRunning);
  addEventListener('pageshow',syncRunning);addEventListener('focus',syncRunning);
+ if(typeof dlg!=='undefined')dlg.addEventListener('close',syncRunning);
  if(motionQuery.addEventListener)motionQuery.addEventListener('change',e=>{
   reduced=e.matches;if(reduced){flash.style.opacity='0';flashStart=0}syncRunning()});
  setTimeout(syncRunning,350);setTimeout(syncRunning,1200)
