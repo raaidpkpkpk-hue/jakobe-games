@@ -37,13 +37,15 @@ linear-gradient(180deg,transparent 0%,rgba(10,24,40,.18) 46%,rgba(6,12,24,.72) 1
 repeating-linear-gradient(90deg,rgba(34,211,238,.10) 0 2px,transparent 2px 90px,rgba(255,79,163,.09) 90px 92px,transparent 92px 190px,rgba(255,176,46,.10) 190px 192px,transparent 192px 300px);
 -webkit-mask-image:linear-gradient(180deg,transparent,#000 78%);mask-image:linear-gradient(180deg,transparent,#000 78%)}
 #rain{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(90% 70% at 72% -10%,rgba(225,240,255,.95),rgba(170,205,255,.45) 45%,transparent 75%)}
+#glass{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .hero .wrap{position:relative;z-index:3;padding-top:clamp(56px,10vw,120px);padding-bottom:clamp(48px,8vw,100px)}
 .hero h1{font-family:var(--display);font-weight:800;font-size:clamp(46px,10.5vw,148px);line-height:.92;letter-spacing:-.035em;margin:0;max-width:11ch;text-shadow:0 6px 44px rgba(0,0,0,.45)}
 .hero h1 span{background:linear-gradient(92deg,var(--amber) 0%,var(--coral) 38%,var(--pink) 72%,var(--violet) 108%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(255,106,85,.35))}
 .hero p{max-width:46ch;color:#cfe2e4;font-size:clamp(17px,2vw,20px);margin:28px 0 36px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 .cta{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(94deg,var(--amber),var(--coral) 55%,var(--pink));color:#1d0d16;font-weight:700;border:0;border-radius:999px;padding:15px 28px;font:700 16px var(--body);cursor:pointer;text-decoration:none;box-shadow:0 12px 34px rgba(255,106,85,.38),0 0 0 1px rgba(255,255,255,.14) inset,0 2px 0 rgba(255,255,255,.25) inset;transition:transform .2s,box-shadow .2s,filter .2s}
 .cta:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 18px 44px rgba(255,79,163,.42),0 0 26px rgba(255,176,46,.30)}
-.support-top{position:absolute;top:22px;right:clamp(18px,4vw,40px);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.support-top{position:absolute;top:22px;right:clamp(18px,4vw,40px);z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .support-top a{display:inline-flex;align-items:center;gap:9px;padding:11px 17px;border:1px solid rgba(255,176,46,.55);border-radius:14px;background:linear-gradient(135deg,rgba(255,176,46,.20),rgba(255,79,163,.12) 55%,rgba(13,29,43,.92));color:var(--ink);font:700 14px var(--body);text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.10);backdrop-filter:blur(14px);transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
 .support-top a:hover{transform:translateY(-2px);border-color:var(--pink);box-shadow:0 12px 32px rgba(0,0,0,.3),0 0 24px rgba(255,79,163,.28)}
 .support-top a:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
@@ -95,7 +97,9 @@ iframe{flex:1;width:100%;border:0;background:#000}
 </head>
 <body>
 <header class="hero">
+  <div id="flash" aria-hidden="true"></div>
   <canvas id="rain" aria-hidden="true"></canvas>
+  <canvas id="glass" aria-hidden="true"></canvas>
   <div class="support-top">
     <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=raaidpkpkpk%40gmail.com&amp;su=Help%20develop%20Eight%20Games&amp;body=Hi%20Raaid%2C%0A%0AI%27d%20love%20to%20help%20with%20the%20development%20of%20Eight%20Games." target="_blank" rel="noopener noreferrer"><span class="coffee-icon" aria-hidden="true">☕</span><span>Buy us a coffee</span></a>
     <small>Support the development · raaidpkpkpk@gmail.com</small>
@@ -207,47 +211,162 @@ function closeGame(){slot.replaceChildren();if(dlg.open)dlg.close()}
 document.getElementById('cl').onclick=closeGame;
 dlg.addEventListener('cancel',e=>{e.preventDefault();closeGame()});
 document.getElementById('fs').onclick=()=>{const f=slot.firstChild;try{(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}catch(e){}};
-/* rain — layered depth, wind gusts, neon-tinted streaks and ground splashes */
+/* rain — real-time storm: breathing intensity, wind gusts, motion-blur streaks,
+   splash crowns, puddle ripples, wet reflections, glass droplets, distant lightning */
 (function(){const c=document.getElementById('rain');const x=c.getContext('2d');
+ const gc=document.getElementById('glass');const gx=gc.getContext('2d');
+ const flash=document.getElementById('flash');
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
- let w=0,h=0,drops=[],splashes=[],running=false,visible=true,raf=0;
- const tints=['190,232,255','160,240,255','255,205,235','255,230,190','205,255,235'];
- function makeDrop(anyY){const z=Math.random(); /* 0 far .. 1 near */
-  return{x:Math.random()*(w+120)-60,y:anyY?Math.random()*h:-40-Math.random()*h*.25,z:z,
-   l:9+z*z*30+Math.random()*10,v:5.5+z*z*13+Math.random()*3.5,
-   a:.10+z*.42,wdt:.6+z*1.15,tint:tints[(Math.random()*tints.length)|0]}}
+ const coarse=matchMedia('(pointer:coarse)').matches;
+ let w=0,h=0,drops=[],ripples=[],crowns=[],statics=[],runners=[],cols=[];
+ let running=false,visible=true,raf=0,last=0,spawnAcc=0,runnerAcc=0;
+ let flashAt=performance.now()+6000+Math.random()*9000,flashStart=0,flashPeak=0;
+ const tints=['190,232,255','160,240,255','255,205,235','255,230,190','205,255,235','200,205,255'];
+ const pick=()=>tints[(Math.random()*tints.length)|0];
+ function makeDrop(anyY){const z=Math.pow(Math.random(),.8); /* 0 far .. 1 near */
+  const v=480+z*z*980+Math.random()*200;
+  return{x:Math.random()*(w+160)-80,y:anyY?Math.random()*h:-30-Math.random()*h*.3,z:z,v:v,
+   l:v*(.016+z*.02),a:.07+z*.40,wdt:.55+z*1.35,tint:pick(),th:Math.random()}}
  function sz(){const dpr=Math.min(devicePixelRatio||1,1.5);
-  w=c.offsetWidth;h=c.offsetHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
-  x.setTransform(dpr,0,0,dpr,0,0);
-  const n=Math.max(70,Math.min(230,Math.round(w*h/6500)));
-  drops=Array.from({length:n},()=>makeDrop(true));splashes=[];
-  if(reduced)draw(0,true)}
- function draw(t,still){x.clearRect(0,0,w,h);
-  const wind=still?-.16:-.16+Math.sin(t*.00035)*.10+Math.sin(t*.0011)*.045; /* slow gusts */
-  x.lineCap='round';
-  for(const p of drops){const dx=wind*p.l;
-   const g=x.createLinearGradient(p.x,p.y,p.x+dx,p.y+p.l);
+  w=c.offsetWidth;h=c.offsetHeight;
+  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);x.setTransform(dpr,0,0,dpr,0,0);
+  gc.width=Math.round(w*dpr);gc.height=Math.round(h*dpr);gx.setTransform(dpr,0,0,dpr,0,0);
+  const cap=coarse||w<640?230:460;
+  const n=Math.max(150,Math.min(cap,Math.round(w*h/2600)));
+  drops=Array.from({length:n},()=>makeDrop(true));
+  ripples=[];crowns=[];runners=[];
+  const ns=Math.max(80,Math.min(coarse?130:240,Math.round(w*h/5200)));
+  statics=Array.from({length:ns},()=>({x:Math.random()*w,y:Math.random()*h,
+   r:.6+Math.random()*1.7,ph:Math.random()*6.28}));
+  cols=[];const nc=Math.max(8,Math.round(w/44));
+  for(let i=0;i<nc;i++)cols.push({x:(i+Math.random())*w/nc,wdt:5+Math.random()*16,
+   tint:pick(),ph:Math.random()*6.28,sp:.0006+Math.random()*.0012});
+  if(reduced)draw(0,0,true)}
+ function splash(px,py,z,tint){
+  if(ripples.length<100)ripples.push({x:px,y:py,r:1+Math.random()*2,
+   vr:16+z*30,a:.16+z*.30,tint:tint});
+  if(z>.35&&crowns.length<240){const k=3+((Math.random()*4)|0);
+   for(let i=0;i<k;i++)crowns.push({x:px,y:py,vx:(Math.random()-.5)*90,
+    vy:-(60+Math.random()*150)*(.5+z),a:.35+z*.4,tint:tint})}}
+ function drawDrop(p,wind,bright){
+  const dx=wind*p.l,a=Math.min(.85,p.a*bright);
+  if(p.z>.32){const g=x.createLinearGradient(p.x,p.y,p.x+dx,p.y+p.l);
    g.addColorStop(0,'rgba('+p.tint+',0)');
-   g.addColorStop(.75,'rgba('+p.tint+','+(p.a*.75).toFixed(3)+')');
-   g.addColorStop(1,'rgba('+p.tint+','+p.a.toFixed(3)+')');
-   x.strokeStyle=g;x.lineWidth=p.wdt;x.beginPath();
-   x.moveTo(p.x,p.y);x.lineTo(p.x+dx,p.y+p.l);x.stroke();
-   if(!still){p.y+=p.v;p.x+=wind*p.v;
-    if(p.y+p.l>=h-2){if(p.z>.45&&splashes.length<46&&Math.random()<.55)
-      splashes.push({x:p.x+dx,y:h-3-Math.random()*h*.045,r:1.5,vr:1.1+p.z*1.6,a:.34*p.z+.12,tint:p.tint});
+   g.addColorStop(.7,'rgba('+p.tint+','+(a*.55).toFixed(3)+')');
+   g.addColorStop(1,'rgba('+p.tint+','+a.toFixed(3)+')');
+   x.strokeStyle=g}
+  else x.strokeStyle='rgba('+p.tint+','+(a*.8).toFixed(3)+')';
+  x.lineWidth=p.wdt;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x+dx,p.y+p.l);x.stroke()}
+ function drawGlass(t,dt,still){
+  if(!still){gx.globalCompositeOperation='destination-out';
+   gx.fillStyle='rgba(0,0,0,.045)';gx.fillRect(0,0,w,h);
+   gx.globalCompositeOperation='source-over'}
+  /* fading trails left by running droplets */
+  for(const r of runners)if(r.slide){gx.fillStyle='rgba(200,232,255,.10)';
+   gx.beginPath();gx.arc(r.x,r.y,r.r*.58,0,6.283);gx.fill()}
+  /* condensation micro-droplets */
+  for(const s of statics){const tw=still?.6:.55+.45*Math.sin(t*.001+s.ph);
+   gx.fillStyle='rgba(205,238,255,'+(.10*tw).toFixed(3)+')';
+   gx.beginPath();gx.arc(s.x,s.y,s.r,0,6.283);gx.fill();
+   gx.fillStyle='rgba(255,255,255,'+(.16*tw).toFixed(3)+')';
+   gx.beginPath();gx.arc(s.x-s.r*.35,s.y-s.r*.4,Math.max(.3,s.r*.32),0,6.283);gx.fill()}
+  /* runners: grow, then slide down the glass */
+  for(const r of runners){
+   const g=gx.createRadialGradient(r.x-r.r*.38,r.y-r.r*.42,r.r*.1,r.x,r.y,r.r);
+   g.addColorStop(0,'rgba(255,255,255,.42)');
+   g.addColorStop(.45,'rgba(190,228,255,.13)');
+   g.addColorStop(.85,'rgba(120,180,225,.10)');
+   g.addColorStop(1,'rgba(8,18,32,.20)');
+   gx.fillStyle=g;gx.beginPath();
+   gx.ellipse(r.x,r.y,r.r*.92,r.r*(r.slide?1.18:1),0,0,6.283);gx.fill();
+   gx.fillStyle='rgba(255,255,255,.5)';
+   gx.beginPath();gx.arc(r.x-r.r*.36,r.y-r.r*.44,Math.max(.4,r.r*.2),0,6.283);gx.fill()}
+  if(still||dt<=0)return;
+  runnerAcc-=dt;
+  const capR=coarse||w<640?8:15;
+  if(runnerAcc<=0&&runners.length<capR){runnerAcc=.5+Math.random()*1.6;
+   runners.push({x:Math.random()*w,y:Math.random()*h*.55,r:.8+Math.random(),
+    grow:.5+Math.random()*.9,need:2.6+Math.random()*2.4,slide:false,vy:0,
+    ph:Math.random()*6.28})}
+  runners=runners.filter(r=>{
+   if(!r.slide){r.r+=r.grow*dt;if(r.r>=r.need)r.slide=true;return true}
+   r.vy=Math.min(55+r.r*42,r.vy+260*dt);
+   r.y+=r.vy*dt;r.x+=Math.sin(r.y*.045+r.ph)*26*dt;
+   r.r-=dt*.10;
+   for(let i=statics.length-1;i>=0;i--){const s=statics[i];
+    if(Math.abs(s.x-r.x)<r.r+s.r&&Math.abs(s.y-r.y)<r.r+s.r){
+     r.r=Math.min(5.4,r.r+s.r*.20);statics.splice(i,1);
+     statics.push({x:Math.random()*w,y:Math.random()*h,r:.6+Math.random()*1.7,
+      ph:Math.random()*6.28})}}
+   return r.y<h+8&&r.r>1.1})}
+ function draw(t,dt,still){
+  /* weather that breathes: intensity + wind wander like real rain */
+  const inten=still?.85:Math.max(.38,Math.min(1.32,
+   .84+.27*Math.sin(t*.00011)+.17*Math.sin(t*.000043+1.7)+.10*Math.sin(t*.00031+4)));
+  const wind=still?-.15:-.14+.11*Math.sin(t*.00021+2)+.05*Math.sin(t*.00087)+.04*(inten-.84);
+  /* distant lightning: one soft pulse, sometimes a fainter echo — never strobing */
+  let bright=1;
+  if(!still){
+   if(t>=flashAt&&!flashStart){flashStart=t;flashPeak=.15+Math.random()*.13}
+   if(flashStart){const e=t-flashStart;
+    const env=(s,p)=>e<s?0:p*Math.min(1,(e-s)/110)*Math.exp(-Math.max(0,e-s-110)/340);
+    const op=env(0,flashPeak)+env(480,flashPeak*.45);
+    flash.style.opacity=op.toFixed(3);bright=1+op*2.1;
+    if(e>1700){flashStart=0;flash.style.opacity='0';
+     flashAt=t+8000+Math.random()*14000}}}
+  x.clearRect(0,0,w,h);x.lineCap='round';
+  const norm=(inten-.38)/.94; /* share of the pool currently falling */
+  for(const p of drops){
+   if(p.th>norm){if(p.y>-50)p.y=-60-Math.random()*80;continue}
+   if(p.y<-40&&!still&&Math.random()<.3)Object.assign(p,makeDrop(false));
+   drawDrop(p,wind,bright);
+   if(!still){p.y+=p.v*dt*(.88+inten*.22);p.x+=wind*p.v*dt;
+    const gy=h-3-(1-p.z)*h*.055;
+    if(p.y+p.l>=gy){if(Math.random()<.35+inten*.45)splash(p.x+wind*p.l,gy,p.z,p.tint);
      Object.assign(p,makeDrop(false))}}}
-  if(!still){x.lineWidth=1;
-   splashes=splashes.filter(sp=>sp.a>.015);
-   for(const sp of splashes){x.strokeStyle='rgba('+sp.tint+','+sp.a.toFixed(3)+')';
-    x.beginPath();x.ellipse(sp.x,sp.y,sp.r*2.1,sp.r*.55,0,0,Math.PI*2);x.stroke();
-    sp.r+=sp.vr;sp.a*=.86}}
-  /* soft mist band near the ground */
-  const mist=x.createLinearGradient(0,h*.78,0,h);
-  mist.addColorStop(0,'rgba(170,220,235,0)');mist.addColorStop(1,'rgba(170,220,235,.07)');
-  x.fillStyle=mist;x.fillRect(0,h*.78,w,h*.22)}
- function loop(t){if(!running)return;draw(t,false);raf=requestAnimationFrame(loop)}
- function setRunning(on){if(on&&!running&&!reduced){running=true;raf=requestAnimationFrame(loop)}
-  else if(!on&&running){running=false;cancelAnimationFrame(raf)}}
+  if(!still){
+   /* ambient puddle ripples across the wet ground */
+   spawnAcc+=dt*inten*16;
+   while(spawnAcc>=1){spawnAcc-=1;
+    if(ripples.length<110)ripples.push({x:Math.random()*w,
+     y:h*.905+Math.random()*h*.085,r:1+Math.random()*2.5,
+     vr:13+Math.random()*22,a:.13+Math.random()*.17,tint:pick()})}
+   ripples=ripples.filter(r=>r.a>.012);
+   for(const r of ripples){x.lineWidth=1;
+    x.strokeStyle='rgba('+r.tint+','+r.a.toFixed(3)+')';
+    x.beginPath();x.ellipse(r.x,r.y,r.r*2.2,r.r*.5,0,0,6.283);x.stroke();
+    x.strokeStyle='rgba('+r.tint+','+(r.a*.55).toFixed(3)+')';
+    x.beginPath();x.ellipse(r.x,r.y,r.r*1.25,r.r*.3,0,0,6.283);x.stroke();
+    r.r+=r.vr*dt;r.a*=Math.pow(.30,dt)}
+   crowns=crowns.filter(p=>p.a>.02&&p.y<h+4);
+   for(const p of crowns){x.strokeStyle='rgba('+p.tint+','+p.a.toFixed(3)+')';
+    x.lineWidth=1.1;x.beginPath();x.moveTo(p.x,p.y);
+    x.lineTo(p.x-p.vx*.016,p.y-p.vy*.016);x.stroke();
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=1350*dt;p.a*=Math.pow(.12,dt)}}
+  /* wet-ground neon reflections, shimmering */
+  x.globalCompositeOperation='lighter';
+  for(const col of cols){const sh=still?.6:.55+.45*Math.sin(t*col.sp+col.ph);
+   const a=(.028+.05*sh)*inten*bright;
+   const cx=col.x+(still?0:Math.sin(t*.0011+col.ph)*3);
+   const g=x.createLinearGradient(0,h*.84,0,h);
+   g.addColorStop(0,'rgba('+col.tint+',0)');
+   g.addColorStop(.55,'rgba('+col.tint+','+a.toFixed(3)+')');
+   g.addColorStop(1,'rgba('+col.tint+','+(a*1.5).toFixed(3)+')');
+   x.fillStyle=g;x.fillRect(cx-col.wdt/2,h*.84,col.wdt,h*.16)}
+  x.globalCompositeOperation='source-over';
+  /* drifting mist near the ground, thicker in a downpour */
+  const mist=x.createLinearGradient(0,h*.74,0,h);
+  mist.addColorStop(0,'rgba(170,220,235,0)');
+  mist.addColorStop(1,'rgba(170,220,235,'+(.04+.05*inten).toFixed(3)+')');
+  x.fillStyle=mist;x.fillRect(0,h*.74,w,h*.26);
+  drawGlass(t,dt,still)}
+ function loop(t){if(!running)return;
+  const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+  draw(t,dt,false);raf=requestAnimationFrame(loop)}
+ function setRunning(on){if(on&&!running&&!reduced){running=true;last=performance.now();
+   raf=requestAnimationFrame(loop)}
+  else if(!on&&running){running=false;cancelAnimationFrame(raf);
+   flash.style.opacity='0';flashStart=0}}
  sz();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(sz,140)});
  if(!reduced){setRunning(true);
   if('IntersectionObserver' in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;setRunning(visible&&!document.hidden)}).observe(c);
