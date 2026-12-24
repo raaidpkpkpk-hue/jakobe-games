@@ -1,0 +1,2952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Last Signal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 1s ease;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-title {
+            font-size: 48px;
+            font-weight: 300;
+            letter-spacing: 15px;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+            color: #c4a35a;
+            text-shadow: 0 0 30px rgba(196, 163, 90, 0.5);
+        }
+
+        .loading-bar-container {
+            width: 300px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 1px;
+            overflow: hidden;
+        }
+
+        .loading-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #c4a35a, #f0d78c);
+            transition: width 0.3s ease;
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+        }
+
+        /* Main Menu */
+        #main-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #0f0f1a 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 900;
+        }
+
+        .menu-bg-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="%23ffffff05"/></svg>');
+            background-size: 50px 50px;
+            animation: bgPulse 10s ease-in-out infinite;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        .menu-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: 72px;
+            font-weight: 200;
+            letter-spacing: 20px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            color: #c4a35a;
+            text-shadow: 0 0 60px rgba(196, 163, 90, 0.3);
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 60px rgba(196, 163, 90, 0.3); }
+            50% { text-shadow: 0 0 80px rgba(196, 163, 90, 0.5), 0 0 120px rgba(196, 163, 90, 0.2); }
+        }
+
+        .game-subtitle {
+            font-size: 14px;
+            letter-spacing: 8px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 80px;
+            text-transform: uppercase;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .menu-btn {
+            background: transparent;
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            color: #c4a35a;
+            padding: 18px 60px;
+            font-size: 14px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(196, 163, 90, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .menu-btn:hover {
+            border-color: rgba(196, 163, 90, 0.8);
+            background: rgba(196, 163, 90, 0.1);
+            transform: scale(1.02);
+        }
+
+        .menu-btn:hover::before {
+            left: 100%;
+        }
+
+        .menu-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .menu-btn:disabled:hover {
+            transform: none;
+            background: transparent;
+        }
+
+        /* Chapter Select */
+        #chapter-select {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 15, 0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 950;
+        }
+
+        .chapter-title {
+            font-size: 24px;
+            letter-spacing: 10px;
+            color: #c4a35a;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+        }
+
+        .chapter-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chapter-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(196, 163, 90, 0.2);
+            padding: 25px 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            min-width: 400px;
+        }
+
+        .chapter-item:hover {
+            background: rgba(196, 163, 90, 0.1);
+            border-color: rgba(196, 163, 90, 0.5);
+            transform: translateX(10px);
+        }
+
+        .chapter-item.locked {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .chapter-item.locked:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.02);
+            border-color: rgba(196, 163, 90, 0.2);
+        }
+
+        .chapter-num {
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: rgba(196, 163, 90, 0.6);
+            margin-bottom: 8px;
+        }
+
+        .chapter-name {
+            font-size: 18px;
+            letter-spacing: 2px;
+            color: #fff;
+        }
+
+        .back-btn {
+            margin-top: 50px;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: color 0.3s ease;
+        }
+
+        .back-btn:hover {
+            color: #c4a35a;
+        }
+
+        /* Settings */
+        #settings-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 15, 0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 950;
+        }
+
+        .settings-title {
+            font-size: 24px;
+            letter-spacing: 10px;
+            color: #c4a35a;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+        }
+
+        .settings-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            min-width: 400px;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-label {
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+        }
+
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .setting-slider {
+            width: 150px;
+            height: 2px;
+            -webkit-appearance: none;
+            background: rgba(196, 163, 90, 0.2);
+            border-radius: 1px;
+            outline: none;
+        }
+
+        .setting-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #c4a35a;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .setting-select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            color: #fff;
+            padding: 8px 15px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .setting-value {
+            font-size: 12px;
+            color: rgba(196, 163, 90, 0.8);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .toggle-btn {
+            width: 50px;
+            height: 26px;
+            background: rgba(196, 163, 90, 0.2);
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            border-radius: 13px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn.active {
+            background: rgba(196, 163, 90, 0.5);
+        }
+
+        .toggle-btn::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            background: #c4a35a;
+            border-radius: 50%;
+            transition: left 0.3s ease;
+        }
+
+        .toggle-btn.active::after {
+            left: 27px;
+        }
+
+        /* HUD */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+        }
+
+        .objective-display {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px 25px;
+            border-left: 2px solid rgba(196, 163, 90, 0.5);
+        }
+
+        .objective-label {
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: rgba(196, 163, 90, 0.6);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .objective-text {
+            font-size: 14px;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .interaction-prompt {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 12px 25px;
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: #c4a35a;
+            display: none;
+            animation: promptPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes promptPulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+
+        .fps-counter {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.4);
+            font-family: monospace;
+        }
+
+        /* Subtitles */
+        #subtitles {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 200;
+            display: none;
+        }
+
+        .subtitle-text {
+            font-size: 18px;
+            letter-spacing: 1px;
+            color: #fff;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
+            max-width: 800px;
+            line-height: 1.6;
+        }
+
+        .subtitle-speaker {
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: #c4a35a;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        /* Cinematic Bars */
+        .cinematic-bar {
+            position: fixed;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: #000;
+            z-index: 500;
+            transition: height 0.5s ease;
+        }
+
+        .cinematic-bar.top { top: 0; }
+        .cinematic-bar.bottom { bottom: 0; }
+
+        .cinematic-bar.hidden { height: 0; }
+
+        /* Pause Menu */
+        #pause-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 800;
+        }
+
+        .pause-title {
+            font-size: 18px;
+            letter-spacing: 8px;
+            color: #c4a35a;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+        }
+
+        .pause-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Inventory */
+        #inventory {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            background: rgba(10, 10, 15, 0.95);
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            display: none;
+            z-index: 700;
+        }
+
+        .inventory-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(196, 163, 90, 0.2);
+            font-size: 14px;
+            letter-spacing: 5px;
+            color: #c4a35a;
+            text-transform: uppercase;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1px;
+            background: rgba(196, 163, 90, 0.1);
+            padding: 1px;
+        }
+
+        .inventory-slot {
+            aspect-ratio: 1;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 10px;
+        }
+
+        .inventory-slot:hover {
+            background: rgba(196, 163, 90, 0.2);
+        }
+
+        .inventory-slot.empty {
+            cursor: default;
+        }
+
+        .inventory-slot.empty:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .item-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .item-name {
+            font-size: 10px;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+        }
+
+        /* Document Viewer */
+        #document-viewer {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            max-height: 70vh;
+            background: rgba(20, 20, 25, 0.98);
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            display: none;
+            z-index: 750;
+            overflow-y: auto;
+        }
+
+        .document-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(196, 163, 90, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .document-title {
+            font-size: 14px;
+            letter-spacing: 3px;
+            color: #c4a35a;
+            text-transform: uppercase;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 20px;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .close-btn:hover {
+            color: #c4a35a;
+        }
+
+        .document-content {
+            padding: 25px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Dialogue System */
+        #dialogue-box {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 700px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            display: none;
+            z-index: 600;
+        }
+
+        .dialogue-speaker {
+            padding: 15px 20px 10px;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: #c4a35a;
+            text-transform: uppercase;
+        }
+
+        .dialogue-text {
+            padding: 0 20px 20px;
+            font-size: 15px;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .dialogue-choices {
+            border-top: 1px solid rgba(196, 163, 90, 0.2);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .dialogue-choice {
+            background: rgba(196, 163, 90, 0.1);
+            border: 1px solid rgba(196, 163, 90, 0.2);
+            padding: 12px 20px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            pointer-events: auto;
+        }
+
+        .dialogue-choice:hover {
+            background: rgba(196, 163, 90, 0.2);
+            border-color: rgba(196, 163, 90, 0.5);
+            padding-left: 30px;
+        }
+
+        /* Crosshair */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 4px;
+            height: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            z-index: 150;
+            display: none;
+        }
+
+        /* Fade Overlay */
+        #fade-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 900;
+            opacity: 1;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        #fade-overlay.hidden {
+            opacity: 0;
+        }
+
+        /* Credits */
+        #credits-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 950;
+        }
+
+        .credits-content {
+            text-align: center;
+        }
+
+        .credits-section {
+            margin-bottom: 40px;
+        }
+
+        .credits-role {
+            font-size: 11px;
+            letter-spacing: 4px;
+            color: rgba(196, 163, 90, 0.6);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .credits-name {
+            font-size: 16px;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Mobile Warning */
+        .mobile-warning {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-warning {
+                display: flex;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: #0a0a0f;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                z-index: 9999;
+                text-align: center;
+                padding: 30px;
+            }
+
+            .mobile-warning p {
+                color: rgba(255, 255, 255, 0.7);
+                font-size: 14px;
+                line-height: 1.8;
+                max-width: 300px;
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(196, 163, 90, 0.3);
+            padding: 15px 30px;
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: #c4a35a;
+            z-index: 300;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Warning -->
+    <div class="mobile-warning">
+        <p style="color: #c4a35a; font-size: 12px; letter-spacing: 4px; margin-bottom: 20px;">THE LAST SIGNAL</p>
+        <p>This game requires a desktop computer with keyboard and mouse.</p>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-title">The Last Signal</div>
+        <div class="loading-bar-container">
+            <div class="loading-bar" id="loading-bar"></div>
+        </div>
+        <div class="loading-text" id="loading-text">Initializing...</div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="main-menu">
+        <div class="menu-bg-effect"></div>
+        <div class="menu-content">
+            <h1 class="game-title">The Last Signal</h1>
+            <p class="game-subtitle">A story of truth and sacrifice</p>
+            <div class="menu-buttons">
+                <button class="menu-btn" id="btn-new-game">New Game</button>
+                <button class="menu-btn" id="btn-continue" disabled>Continue</button>
+                <button class="menu-btn" id="btn-chapters" disabled>Chapters</button>
+                <button class="menu-btn" id="btn-settings">Settings</button>
+                <button class="menu-btn" id="btn-credits">Credits</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chapter Select -->
+    <div id="chapter-select">
+        <h2 class="chapter-title">Select Chapter</h2>
+        <div class="chapter-list">
+            <div class="chapter-item" data-chapter="1">
+                <div class="chapter-num">Chapter 1</div>
+                <div class="chapter-name">The Message</div>
+            </div>
+            <div class="chapter-item" data-chapter="2">
+                <div class="chapter-num">Chapter 2</div>
+                <div class="chapter-name">The Empty Town</div>
+            </div>
+            <div class="chapter-item" data-chapter="3">
+                <div class="chapter-num">Chapter 3</div>
+                <div class="chapter-name">Below The Surface</div>
+            </div>
+            <div class="chapter-item" data-chapter="4">
+                <div class="chapter-num">Chapter 4</div>
+                <div class="chapter-name">The Truth</div>
+            </div>
+            <div class="chapter-item" data-chapter="5">
+                <div class="chapter-num">Chapter 5</div>
+                <div class="chapter-name">The Last Signal</div>
+            </div>
+        </div>
+        <button class="back-btn" id="chapter-back">Back to Menu</button>
+    </div>
+
+    <!-- Settings -->
+    <div id="settings-menu">
+        <h2 class="settings-title">Settings</h2>
+        <div class="settings-container">
+            <div class="setting-row">
+                <span class="setting-label">Graphics Quality</span>
+                <div class="setting-control">
+                    <select class="setting-select" id="setting-graphics">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Mouse Sensitivity</span>
+                <div class="setting-control">
+                    <input type="range" class="setting-slider" id="setting-sensitivity" min="1" max="10" value="5">
+                    <span class="setting-value" id="sensitivity-value">50%</span>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Master Volume</span>
+                <div class="setting-control">
+                    <input type="range" class="setting-slider" id="setting-master" min="0" max="100" value="70">
+                    <span class="setting-value" id="master-value">70%</span>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Music Volume</span>
+                <div class="setting-control">
+                    <input type="range" class="setting-slider" id="setting-music" min="0" max="100" value="60">
+                    <span class="setting-value" id="music-value">60%</span>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">SFX Volume</span>
+                <div class="setting-control">
+                    <input type="range" class="setting-slider" id="setting-sfx" min="0" max="100" value="80">
+                    <span class="setting-value" id="sfx-value">80%</span>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Fullscreen</span>
+                <div class="setting-control">
+                    <div class="toggle-btn" id="setting-fullscreen"></div>
+                </div>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Show FPS</span>
+                <div class="setting-control">
+                    <div class="toggle-btn" id="setting-fps"></div>
+                </div>
+            </div>
+        </div>
+        <button class="back-btn" id="settings-back">Back to Menu</button>
+    </div>
+
+    <!-- Credits -->
+    <div id="credits-screen">
+        <div class="credits-content">
+            <div class="credits-section">
+                <div class="credits-role">A Game By</div>
+                <div class="credits-name">Kiro Interactive</div>
+            </div>
+            <div class="credits-section">
+                <div class="credits-role">Story & Design</div>
+                <div class="credits-name">The Last Signal Team</div>
+            </div>
+            <div class="credits-section">
+                <div class="credits-role">Programming</div>
+                <div class="credits-name">Built with Three.js</div>
+            </div>
+            <div class="credits-section">
+                <div class="credits-role">Special Thanks</div>
+                <div class="credits-name">You, the player</div>
+            </div>
+        </div>
+        <button class="back-btn" id="credits-back" style="margin-top: 60px;">Back to Menu</button>
+    </div>
+
+    <!-- Game Container -->
+    <div id="game-container"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="objective-display">
+            <div class="objective-label">Current Objective</div>
+            <div class="objective-text" id="objective-text">Find your brother</div>
+        </div>
+        <div class="interaction-prompt" id="interaction-prompt">Press E to interact</div>
+        <div class="fps-counter" id="fps-counter">60 FPS</div>
+    </div>
+
+    <!-- Crosshair -->
+    <div id="crosshair"></div>
+
+    <!-- Cinematic Bars -->
+    <div class="cinematic-bar top hidden" id="cinematic-top"></div>
+    <div class="cinematic-bar bottom hidden" id="cinematic-bottom"></div>
+
+    <!-- Subtitles -->
+    <div id="subtitles">
+        <div class="subtitle-speaker" id="subtitle-speaker"></div>
+        <div class="subtitle-text" id="subtitle-text"></div>
+    </div>
+
+    <!-- Fade Overlay -->
+    <div id="fade-overlay"></div>
+
+    <!-- Pause Menu -->
+    <div id="pause-menu">
+        <h2 class="pause-title">Paused</h2>
+        <div class="pause-buttons">
+            <button class="menu-btn" id="btn-resume">Resume</button>
+            <button class="menu-btn" id="btn-save">Save Game</button>
+            <button class="menu-btn" id="btn-load">Load Game</button>
+            <button class="menu-btn" id="btn-quit">Quit to Menu</button>
+        </div>
+    </div>
+
+    <!-- Inventory -->
+    <div id="inventory">
+        <div class="inventory-header">Inventory</div>
+        <div class="inventory-grid" id="inventory-grid"></div>
+    </div>
+
+    <!-- Document Viewer -->
+    <div id="document-viewer">
+        <div class="document-header">
+            <span class="document-title" id="doc-title">Document</span>
+            <button class="close-btn" id="doc-close">&times;</button>
+        </div>
+        <div class="document-content" id="doc-content"></div>
+    </div>
+
+    <!-- Dialogue Box -->
+    <div id="dialogue-box">
+        <div class="dialogue-speaker" id="dialogue-speaker">Speaker</div>
+        <div class="dialogue-text" id="dialogue-text">Dialogue text goes here...</div>
+        <div class="dialogue-choices" id="dialogue-choices"></div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // ============================================
+        // THE LAST SIGNAL - COMPLETE GAME
+        // ============================================
+
+        // Global Game State
+        const GameState = {
+            currentChapter: 0,
+            currentScene: 0,
+            isPlaying: false,
+            isPaused: false,
+            isCinematic: false,
+            inventory: [],
+            discoveredDocuments: [],
+            choices: {},
+            unlockedChapters: [1],
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0 }
+        };
+
+        // Settings
+        const Settings = {
+            graphics: 'medium',
+            sensitivity: 5,
+            masterVolume: 70,
+            musicVolume: 60,
+            sfxVolume: 80,
+            fullscreen: false,
+            showFps: false
+        };
+
+        // Player State
+        const Player = {
+            position: new THREE.Vector3(0, 1.7, 0),
+            velocity: new THREE.Vector3(0, 0, 0),
+            rotation: new THREE.Euler(0, 0, 0),
+            speed: 0.08,
+            runMultiplier: 1.8,
+            isRunning: false,
+            canMove: true,
+            onGround: true
+        };
+
+        // Input State
+        const Input = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            shift: false,
+            interact: false,
+            mouseX: 0,
+            mouseY: 0,
+            mouseDown: false
+        };
+
+        // Game Objects
+        let scene, camera, renderer, clock;
+        let interactableObjects = [];
+        let collidableObjects = [];
+        let currentInteractable = null;
+
+        // Story Data
+        const StoryData = {
+            chapters: [
+                {
+                    id: 1,
+                    name: "The Message",
+                    objectives: [
+                        "Watch the mysterious message",
+                        "Travel to Greywood",
+                        "Explore the abandoned town",
+                        "Find Daniel's photograph"
+                    ]
+                },
+                {
+                    id: 2,
+                    name: "The Empty Town",
+                    objectives: [
+                        "Investigate the houses",
+                        "Find the police station",
+                        "Meet Elena",
+                        "Discover the hidden documents"
+                    ]
+                },
+                {
+                    id: 3,
+                    name: "Below The Surface",
+                    objectives: [
+                        "Find the facility entrance",
+                        "Explore the laboratories",
+                        "Solve the environmental puzzles",
+                        "Learn the truth about Daniel"
+                    ]
+                },
+                {
+                    id: 4,
+                    name: "The Truth",
+                    objectives: [
+                        "Confront the past",
+                        "Make your choices",
+                        "Face the betrayal",
+                        "Prepare for the final signal"
+                    ]
+                },
+                {
+                    id: 5,
+                    name: "The Last Signal",
+                    objectives: [
+                        "Make your final decision",
+                        "Choose the ending"
+                    ]
+                }
+            ],
+            documents: [
+                {
+                    id: "photo_daniel",
+                    title: "Daniel's Photograph",
+                    content: "A worn photograph showing a young man with bright eyes and a warm smile. On the back, handwritten: 'Alex and Daniel, Greywood 2024'. The timestamp shows this was taken just weeks before Daniel's disappearance.",
+                    chapter: 1
+                },
+                {
+                    id: "police_report",
+                    title: "Police Report",
+                    content: "OFFICIAL REPORT - Case #2847\nSubject: Daniel Morgan\nStatus: CLOSED - Accidental Death\nNotes: Subject found near ravine. Evidence suggests fall from significant height. No foul play suspected. Investigation closed 09/15/2024.\n\n...But why does the signature look forged?",
+                    chapter: 2
+                },
+                {
+                    id: "elena_note",
+                    title: "Elena's Note",
+                    content: "If you're reading this, you came looking for answers. I know what happened to Daniel. He was like me - he saw things they didn't want seen. Meet me at the old radio tower at midnight. Come alone. Trust no one from the company.\n- E",
+                    chapter: 2
+                },
+                {
+                    id: "facility_badge",
+                    title: "Project Badge",
+                    content: "GREYWOOD RESEARCH INITIATIVE\nClearance Level: 4\nProject Codename: SIGNAL\nAuthorized Personnel: D. Morgan\n\nDaniel had level 4 clearance? What was he involved in?",
+                    chapter: 3
+                },
+                {
+                    id: "experiment_log",
+                    title: "Experiment Log",
+                    content: "LOG ENTRY 447\nSubject exhibited unusual cognitive patterns after exposure. Claims of 'hearing signals' - transmissions from an unknown source.\n\nLOG ENTRY 451\nSubject D.M. has become increasingly unstable. Insists the signals are real, that they're trying to tell us something important.\n\nLOG ENTRY 458\nProject SIGNAL terminated. All subjects to be... contained. Daniel Morgan knows too much.",
+                    chapter: 3
+                },
+                {
+                    id: "daniel_letter",
+                    title: "Daniel's Letter",
+                    content: "Alex,\nIf you're reading this, I'm probably gone. Not dead - gone. They're erasing people here. Not killing them, but worse. Making them disappear from existence itself. The signals are real. They come from somewhere beyond our understanding. Elena helped me escape once, but they found me. They always find those who know. The truth isn't in the facility. It's in the signal itself. Follow the frequency. Find the source. And Alex... I'm sorry I couldn't tell you in person.\n- Daniel",
+                    chapter: 4
+                },
+                {
+                    id: "truth_file",
+                    title: "Classified File",
+                    content: "PROJECT SIGNAL - FINAL REPORT\nPurpose: Communication with non-human intelligence\nStatus: PARTIALLY SUCCESSFUL\n\nFindings: The signals originate from a source approximately 400 light-years away. The entities transmitting them have been observing Earth for millennia. Daniel Morgan was the first successful 'receiver' - able to interpret their messages.\n\nThe company's solution: Exploit the technology, eliminate the receivers, cover up all evidence. Daniel discovered their plan. He tried to expose the truth.\n\nThe choice is now yours.",
+                    chapter: 4
+                }
+            ],
+            dialogues: {
+                elena_intro: [
+                    {
+                        speaker: "Elena",
+                        text: "You came. I wasn't sure you would.",
+                        choices: null
+                    },
+                    {
+                        speaker: "Alex",
+                        text: "Where's my brother? What do you know about Daniel?",
+                        choices: null
+                    },
+                    {
+                        speaker: "Elena",
+                        text: "He's... not dead. But he's not the same either. None of us are after what they did.",
+                        choices: [
+                            { text: "Tell me everything.", next: "elena_truth" },
+                            { text: "Why should I trust you?", next: "elena_trust" }
+                        ]
+                    }
+                ],
+                elena_truth: [
+                    {
+                        speaker: "Elena",
+                        text: "There's a facility beneath this town. Deep underground. They called it Project Signal. Your brother was part of it - one of their best researchers.",
+                        choices: null
+                    },
+                    {
+                        speaker: "Alex",
+                        text: "Daniel was a journalist, like me. He wouldn't work for some secret project.",
+                        choices: null
+                    },
+                    {
+                        speaker: "Elena",
+                        text: "He discovered it investigating a story. They recruited him when they realized his... unique abilities. He could hear things others couldn't.",
+                        choices: null
+                    }
+                ],
+                elena_trust: [
+                    {
+                        speaker: "Elena",
+                        text: "You shouldn't. Not completely. In Greywood, trust is a luxury. But I'm the only one who can help you find the truth.",
+                        choices: null
+                    },
+                    {
+                        speaker: "Alex",
+                        text: "Then help me understand. What happened to Daniel?",
+                        choices: null
+                    },
+                    {
+                        speaker: "Elena",
+                        text: "He discovered what they were really doing. What the signals actually meant. They couldn't let him leave with that knowledge.",
+                        choices: null
+                    }
+                ],
+                facility_discovery: [
+                    {
+                        speaker: "Alex",
+                        text: "This is it... the facility from the documents. It's real.",
+                        choices: null
+                    },
+                    {
+                        speaker: "Alex",
+                        text: "Daniel was here. I can feel it.",
+                        choices: null
+                    }
+                ],
+                truth_reveal: [
+                    {
+                        speaker: "Daniel's Voice",
+                        text: "Alex... You found the signal. You found me.",
+                        choices: null
+                    },
+                    {
+                        speaker: "Alex",
+                        text: "Daniel? Is it really you? Where are you?",
+                        choices: null
+                    },
+                    {
+                        speaker: "Daniel's Voice",
+                        text: "I'm everywhere now. Part of the signal. They tried to erase me, but the entities... they preserved my consciousness. I exist between frequencies.",
+                        choices: [
+                            { text: "How do I bring you back?", next: "ending_sacrifice" },
+                            { text: "Tell the world the truth?", next: "ending_truth" },
+                            { text: "Is there another way?", next: "ending_signal" }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        function init() {
+            updateLoadingBar(10, "Setting up renderer...");
+            
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a0f);
+            scene.fog = new THREE.FogExp2(0x0a0a0f, 0.015);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.copy(Player.position);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: Settings.graphics === 'high' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 0.8;
+            
+            document.getElementById('game-container').appendChild(renderer.domElement);
+
+            // Clock
+            clock = new THREE.Clock();
+
+            updateLoadingBar(30, "Creating environment...");
+
+            // Create initial environment
+            createEnvironment();
+
+            updateLoadingBar(60, "Setting up controls...");
+
+            // Setup controls
+            setupEventListeners();
+
+            updateLoadingBar(80, "Loading story data...");
+
+            // Load saved game
+            loadGame();
+
+            updateLoadingBar(100, "Ready");
+
+            // Start loading sequence
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('main-menu').style.display = 'flex';
+            }, 1500);
+
+            // Start render loop
+            animate();
+        }
+
+        function updateLoadingBar(percent, text) {
+            document.getElementById('loading-bar').style.width = percent + '%';
+            document.getElementById('loading-text').textContent = text;
+        }
+
+        // ============================================
+        // ENVIRONMENT CREATION
+        // ============================================
+
+        function createEnvironment() {
+            // Clear existing objects
+            while(scene.children.length > 0) { 
+                scene.remove(scene.children[0]); 
+            }
+            interactableObjects = [];
+            collidableObjects = [];
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x1a1a2e, 0.3);
+            scene.add(ambientLight);
+
+            const moonLight = new THREE.DirectionalLight(0x4a5568, 0.4);
+            moonLight.position.set(-50, 100, 50);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 2048;
+            moonLight.shadow.mapSize.height = 2048;
+            moonLight.shadow.camera.near = 0.5;
+            moonLight.shadow.camera.far = 500;
+            moonLight.shadow.camera.left = -100;
+            moonLight.shadow.camera.right = 100;
+            moonLight.shadow.camera.top = 100;
+            moonLight.shadow.camera.bottom = -100;
+            scene.add(moonLight);
+
+            // Ground
+            createGround();
+
+            // Create environment based on chapter
+            if (GameState.currentChapter === 0) {
+                createMainMenuEnvironment();
+            } else {
+                createChapterEnvironment(GameState.currentChapter);
+            }
+
+            // Add atmospheric elements
+            createAtmosphere();
+        }
+
+        function createGround() {
+            const groundGeometry = new THREE.PlaneGeometry(200, 200, 50, 50);
+            const groundMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a1a,
+                roughness: 0.9,
+                metalness: 0.1
+            });
+            
+            // Add some terrain variation
+            const vertices = groundGeometry.attributes.position.array;
+            for (let i = 0; i < vertices.length; i += 3) {
+                vertices[i + 2] = Math.random() * 0.3;
+            }
+            groundGeometry.computeVertexNormals();
+            
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            collidableObjects.push({ mesh: ground, type: 'ground' });
+        }
+
+        function createMainMenuEnvironment() {
+            // Simple atmospheric scene for menu
+            createTrees(30, 50);
+            createFogParticles();
+        }
+
+        function createChapterEnvironment(chapter) {
+            switch(chapter) {
+                case 1:
+                    createChapter1Environment();
+                    break;
+                case 2:
+                    createChapter2Environment();
+                    break;
+                case 3:
+                    createChapter3Environment();
+                    break;
+                case 4:
+                    createChapter4Environment();
+                    break;
+                case 5:
+                    createChapter5Environment();
+                    break;
+            }
+        }
+
+        function createChapter1Environment() {
+            // Mountain road and town entrance
+            createMountainRoad();
+            createTownEntrance();
+            createTrees(50, 80);
+            createStreetLights(5);
+            
+            // Daniel's photograph
+            createInteractableItem({
+                position: { x: 15, y: 0.9, z: -10 },
+                type: 'document',
+                id: 'photo_daniel',
+                label: "Daniel's Photograph"
+            });
+        }
+
+        function createChapter2Environment() {
+            // Abandoned town center
+            createTownCenter();
+            createBuildings();
+            createPoliceStation();
+            createTrees(30, 60);
+            createStreetLights(8);
+            
+            // Documents
+            createInteractableItem({
+                position: { x: -10, y: 0.9, z: 5 },
+                type: 'document',
+                id: 'police_report',
+                label: "Police Report"
+            });
+            
+            createInteractableItem({
+                position: { x: 5, y: 0.9, z: -15 },
+                type: 'document',
+                id: 'elena_note',
+                label: "Mysterious Note"
+            });
+        }
+
+        function createChapter3Environment() {
+            // Underground facility
+            createFacilityEntrance();
+            createLaboratory();
+            createCorridors();
+            
+            // Items
+            createInteractableItem({
+                position: { x: 0, y: 0.9, z: -5 },
+                type: 'document',
+                id: 'facility_badge',
+                label: "Project Badge"
+            });
+            
+            createInteractableItem({
+                position: { x: 10, y: 0.9, z: 10 },
+                type: 'document',
+                id: 'experiment_log',
+                label: "Experiment Log"
+            });
+        }
+
+        function createChapter4Environment() {
+            // Deep facility and reveal
+            createDeepFacility();
+            createSignalRoom();
+            
+            createInteractableItem({
+                position: { x: 0, y: 0.9, z: 0 },
+                type: 'document',
+                id: 'daniel_letter',
+                label: "Daniel's Letter"
+            });
+            
+            createInteractableItem({
+                position: { x: -5, y: 0.9, z: 5 },
+                type: 'document',
+                id: 'truth_file',
+                label: "Classified File"
+            });
+        }
+
+        function createChapter5Environment() {
+            // Final confrontation area
+            createSignalCore();
+        }
+
+        // ============================================
+        // ENVIRONMENT PIECES
+        // ============================================
+
+        function createTrees(count, spread) {
+            const trunkGeometry = new THREE.CylinderGeometry(0.2, 0.3, 4, 8);
+            const trunkMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x2d1f1f,
+                roughness: 0.9 
+            });
+            
+            const leavesGeometry = new THREE.ConeGeometry(2, 5, 8);
+            const leavesMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1a3a1a,
+                roughness: 0.8 
+            });
+
+            for (let i = 0; i < count; i++) {
+                const x = (Math.random() - 0.5) * spread;
+                const z = (Math.random() - 0.5) * spread;
+                
+                // Skip if too close to center
+                if (Math.abs(x) < 10 && Math.abs(z) < 10) continue;
+
+                const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+                trunk.position.set(x, 2, z);
+                trunk.castShadow = true;
+                scene.add(trunk);
+
+                const leaves = new THREE.Mesh(leavesGeometry, leavesMaterial);
+                leaves.position.set(x, 6, z);
+                leaves.castShadow = true;
+                scene.add(leaves);
+            }
+        }
+
+        function createStreetLights(count) {
+            const poleGeometry = new THREE.CylinderGeometry(0.05, 0.08, 5, 8);
+            const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            
+            for (let i = 0; i < count; i++) {
+                const x = (i - count/2) * 8;
+                const z = -15;
+                
+                const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+                pole.position.set(x, 2.5, z);
+                scene.add(pole);
+                
+                // Light
+                const light = new THREE.PointLight(0xffaa55, 0.5, 15);
+                light.position.set(x, 5, z);
+                scene.add(light);
+                
+                // Light fixture
+                const fixtureGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+                const fixtureMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0xffffaa,
+                    emissive: 0xffaa55,
+                    emissiveIntensity: 0.5
+                });
+                const fixture = new THREE.Mesh(fixtureGeometry, fixtureMaterial);
+                fixture.position.set(x, 5, z);
+                scene.add(fixture);
+            }
+        }
+
+        function createMountainRoad() {
+            const roadGeometry = new THREE.PlaneGeometry(8, 100, 1, 1);
+            const roadMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1a1a1a,
+                roughness: 0.9 
+            });
+            const road = new THREE.Mesh(roadGeometry, roadMaterial);
+            road.rotation.x = -Math.PI / 2;
+            road.position.set(0, 0.01, 40);
+            scene.add(road);
+        }
+
+        function createTownEntrance() {
+            // Welcome sign
+            const signGeometry = new THREE.BoxGeometry(4, 0.5, 0.1);
+            const signMaterial = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
+            const sign = new THREE.Mesh(signGeometry, signMaterial);
+            sign.position.set(0, 2.5, -5);
+            scene.add(sign);
+
+            // Pillars
+            const pillarGeometry = new THREE.BoxGeometry(0.4, 4, 0.4);
+            const pillarMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+            
+            const pillar1 = new THREE.Mesh(pillarGeometry, pillarMaterial);
+            pillar1.position.set(-2.5, 2, -5);
+            scene.add(pillar1);
+            
+            const pillar2 = new THREE.Mesh(pillarGeometry, pillarMaterial);
+            pillar2.position.set(2.5, 2, -5);
+            scene.add(pillar2);
+        }
+
+        function createTownCenter() {
+            // Fountain (dry)
+            const fountainBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(3, 3.5, 0.5, 16),
+                new THREE.MeshStandardMaterial({ color: 0x4a4a4a })
+            );
+            fountainBase.position.set(0, 0.25, 0);
+            scene.add(fountainBase);
+
+            // Buildings around
+            createBuilding(-15, 0, -20, 8, 6, 10, 0x2a2a2a);
+            createBuilding(15, 0, -20, 10, 8, 12, 0x252525);
+            createBuilding(-20, 0, 5, 6, 5, 8, 0x303030);
+            createBuilding(20, 0, 5, 7, 7, 9, 0x282828);
+        }
+
+        function createBuildings() {
+            // Various town buildings
+            createBuilding(-25, 0, -30, 12, 10, 15, 0x1f1f1f, "Shop");
+            createBuilding(25, 0, -30, 10, 8, 12, 0x252525, "House");
+            createBuilding(-30, 0, 20, 8, 6, 10, 0x2a2a2a, "House");
+        }
+
+        function createPoliceStation() {
+            createBuilding(30, 0, 20, 15, 8, 12, 0x1a1a2a, "Police Station");
+            
+            // Add interactable door
+            createInteractableDoor({
+                position: { x: 30, y: 0, z: 26 },
+                destination: { chapter: 2, scene: 1 }
+            });
+        }
+
+        function createBuilding(x, y, z, width, height, depth, color, name) {
+            const geometry = new THREE.BoxGeometry(width, height, depth);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: color,
+                roughness: 0.85,
+                metalness: 0.1
+            });
+            const building = new THREE.Mesh(geometry, material);
+            building.position.set(x, y + height/2, z);
+            building.castShadow = true;
+            building.receiveShadow = true;
+            scene.add(building);
+            collidableObjects.push({ mesh: building, type: 'building' });
+
+            // Windows
+            const windowGeometry = new THREE.PlaneGeometry(1.5, 2);
+            const windowMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x0a0a15,
+                emissive: 0x1a1a2a,
+                emissiveIntensity: 0.2
+            });
+            
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 2; j++) {
+                    const window = new THREE.Mesh(windowGeometry, windowMaterial);
+                    window.position.set(
+                        x - width/3 + j * (width/3),
+                        y + height/3 + i * (height/4),
+                        z + depth/2 + 0.01
+                    );
+                    scene.add(window);
+                }
+            }
+        }
+
+        function createFacilityEntrance() {
+            // Dark concrete walls
+            const wallMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1a1a1a,
+                roughness: 0.95 
+            });
+            
+            // Entrance tunnel
+            const tunnelGeometry = new THREE.BoxGeometry(6, 4, 20);
+            const tunnel = new THREE.Mesh(tunnelGeometry, wallMaterial);
+            tunnel.position.set(0, 2, 10);
+            scene.add(tunnel);
+
+            // Red warning lights
+            const warningLight = new THREE.PointLight(0xff0000, 0.5, 10);
+            warningLight.position.set(0, 3, 0);
+            scene.add(warningLight);
+        }
+
+        function createLaboratory() {
+            // Lab equipment
+            const tableGeometry = new THREE.BoxGeometry(3, 1, 1.5);
+            const tableMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+            
+            for (let i = 0; i < 3; i++) {
+                const table = new THREE.Mesh(tableGeometry, tableMaterial);
+                table.position.set(-10 + i * 10, 0.5, 0);
+                scene.add(table);
+            }
+
+            // Fluorescent lights
+            const lightGeometry = new THREE.BoxGeometry(2, 0.1, 0.3);
+            const lightMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffffff,
+                emissive: 0xffffff,
+                emissiveIntensity: 0.8
+            });
+
+            for (let i = 0; i < 5; i++) {
+                const light = new THREE.Mesh(lightGeometry, lightMaterial);
+                light.position.set(-15 + i * 7.5, 3.9, 0);
+                scene.add(light);
+
+                const pointLight = new THREE.PointLight(0xccccff, 0.3, 15);
+                pointLight.position.set(-15 + i * 7.5, 3.8, 0);
+                scene.add(pointLight);
+            }
+        }
+
+        function createCorridors() {
+            const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x151515 });
+            
+            // Long corridor
+            const corridorGeometry = new THREE.BoxGeometry(4, 3, 50);
+            const corridor = new THREE.Mesh(corridorGeometry, wallMaterial);
+            corridor.position.set(0, 1.5, -30);
+            scene.add(corridor);
+        }
+
+        function createDeepFacility() {
+            // More industrial look
+            const floorGeometry = new THREE.PlaneGeometry(40, 40);
+            const floorMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x0a0a0a,
+                roughness: 0.95,
+                metalness: 0.3
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0.01;
+            scene.add(floor);
+
+            // Machinery
+            createMachinery(-10, 0, -10);
+            createMachinery(10, 0, -10);
+            createMachinery(0, 0, -15);
+        }
+
+        function createMachinery(x, y, z) {
+            const baseGeometry = new THREE.BoxGeometry(3, 2, 2);
+            const baseMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x2a2a2a,
+                metalness: 0.5
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.set(x, y + 1, z);
+            scene.add(base);
+
+            // Blinking lights
+            const lightGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const lightMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x00ff00,
+                emissive: 0x00ff00,
+                emissiveIntensity: 1
+            });
+            const light = new THREE.Mesh(lightGeometry, lightMaterial);
+            light.position.set(x, y + 2.1, z + 1);
+            scene.add(light);
+        }
+
+        function createSignalRoom() {
+            // Central console
+            const consoleGeometry = new THREE.CylinderGeometry(2, 2.5, 1, 16);
+            const consoleMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1a1a1a,
+                metalness: 0.5
+            });
+            const console = new THREE.Mesh(consoleGeometry, consoleMaterial);
+            console.position.set(0, 0.5, 0);
+            scene.add(console);
+
+            // Holographic display effect
+            const hologramGeometry = new THREE.TorusGeometry(1.5, 0.02, 8, 32);
+            const hologramMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x00aaff,
+                emissive: 0x00aaff,
+                emissiveIntensity: 0.5,
+                transparent: true,
+                opacity: 0.7
+            });
+            const hologram = new THREE.Mesh(hologramGeometry, hologramMaterial);
+            hologram.position.set(0, 2, 0);
+            hologram.rotation.x = Math.PI / 2;
+            scene.add(hologram);
+
+            // Blue ambient light
+            const blueLight = new THREE.PointLight(0x0066ff, 1, 20);
+            blueLight.position.set(0, 3, 0);
+            scene.add(blueLight);
+        }
+
+        function createSignalCore() {
+            // Ethereal environment
+            scene.fog = new THREE.FogExp2(0x000022, 0.01);
+            scene.background = new THREE.Color(0x000011);
+
+            // Central pillar of light
+            const pillarGeometry = new THREE.CylinderGeometry(0.5, 0.5, 20, 32);
+            const pillarMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x00aaff,
+                emissive: 0x0066ff,
+                emissiveIntensity: 1,
+                transparent: true,
+                opacity: 0.5
+            });
+            const pillar = new THREE.Mesh(pillarGeometry, pillarMaterial);
+            pillar.position.set(0, 10, 0);
+            scene.add(pillar);
+
+            // Floating particles
+            createSignalParticles();
+
+            // Three ending portals
+            createEndingPortal(-8, 0, -10, 0xff4444, "THE TRUTH");
+            createEndingPortal(0, 0, -15, 0x44ff44, "THE SACRIFICE");
+            createEndingPortal(8, 0, -10, 0x4444ff, "THE SIGNAL");
+        }
+
+        function createSignalParticles() {
+            const particleCount = 500;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 30;
+                positions[i + 1] = Math.random() * 20;
+                positions[i + 2] = (Math.random() - 0.5) * 30;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const material = new THREE.PointsMaterial({
+                color: 0x00aaff,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const particles = new THREE.Points(geometry, material);
+            particles.name = 'signalParticles';
+            scene.add(particles);
+        }
+
+        function createEndingPortal(x, y, z, color, label) {
+            const portalGeometry = new THREE.TorusGeometry(2, 0.1, 16, 32);
+            const portalMaterial = new THREE.MeshStandardMaterial({ 
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.8
+            });
+            const portal = new THREE.Mesh(portalGeometry, portalMaterial);
+            portal.position.set(x, y + 2, z);
+            scene.add(portal);
+
+            // Inner glow
+            const glowGeometry = new THREE.CircleGeometry(1.9, 32);
+            const glowMaterial = new THREE.MeshStandardMaterial({ 
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.5,
+                transparent: true,
+                opacity: 0.3,
+                side: THREE.DoubleSide
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            glow.position.set(x, y + 2, z);
+            scene.add(glow);
+
+            // Make interactable
+            createInteractableItem({
+                position: { x, y: y + 1, z },
+                type: 'portal',
+                id: label.toLowerCase().replace(' ', '_'),
+                label: label,
+                color: color
+            });
+        }
+
+        function createAtmosphere() {
+            // Rain particles (subtle)
+            if (Settings.graphics !== 'low') {
+                createRainParticles();
+            }
+            
+            // Fog particles
+            createFogParticles();
+        }
+
+        function createRainParticles() {
+            const rainCount = 1000;
+            const rainGeometry = new THREE.BufferGeometry();
+            const rainPositions = new Float32Array(rainCount * 3);
+
+            for (let i = 0; i < rainCount * 3; i += 3) {
+                rainPositions[i] = (Math.random() - 0.5) * 100;
+                rainPositions[i + 1] = Math.random() * 50;
+                rainPositions[i + 2] = (Math.random() - 0.5) * 100;
+            }
+
+            rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+
+            const rainMaterial = new THREE.PointsMaterial({
+                color: 0x8888cc,
+                size: 0.05,
+                transparent: true,
+                opacity: 0.4
+            });
+
+            const rain = new THREE.Points(rainGeometry, rainMaterial);
+            rain.name = 'rain';
+            scene.add(rain);
+        }
+
+        function createFogParticles() {
+            const fogCount = 50;
+            
+            for (let i = 0; i < fogCount; i++) {
+                const fogGeometry = new THREE.PlaneGeometry(5 + Math.random() * 10, 5 + Math.random() * 10);
+                const fogMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x1a1a2a,
+                    transparent: true,
+                    opacity: 0.1 + Math.random() * 0.1,
+                    side: THREE.DoubleSide
+                });
+                
+                const fog = new THREE.Mesh(fogGeometry, fogMaterial);
+                fog.position.set(
+                    (Math.random() - 0.5) * 80,
+                    1 + Math.random() * 3,
+                    (Math.random() - 0.5) * 80
+                );
+                fog.rotation.y = Math.random() * Math.PI;
+                fog.name = 'fog';
+                scene.add(fog);
+            }
+        }
+
+        // ============================================
+        // INTERACTABLE OBJECTS
+        // ============================================
+
+        function createInteractableItem(config) {
+            let geometry, material, mesh;
+
+            if (config.type === 'document') {
+                geometry = new THREE.BoxGeometry(0.3, 0.02, 0.4);
+                material = new THREE.MeshStandardMaterial({ 
+                    color: 0xd4c4a4,
+                    emissive: 0xc4a35a,
+                    emissiveIntensity: 0.2
+                });
+            } else if (config.type === 'portal') {
+                geometry = new THREE.SphereGeometry(0.5, 16, 16);
+                material = new THREE.MeshStandardMaterial({ 
+                    color: config.color || 0x00aaff,
+                    emissive: config.color || 0x00aaff,
+                    emissiveIntensity: 0.8,
+                    transparent: true,
+                    opacity: 0.6
+                });
+            } else {
+                geometry = new THREE.SphereGeometry(0.3, 16, 16);
+                material = new THREE.MeshStandardMaterial({ 
+                    color: 0xc4a35a,
+                    emissive: 0xc4a35a,
+                    emissiveIntensity: 0.3
+                });
+            }
+
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(config.position.x, config.position.y, config.position.z);
+            mesh.castShadow = true;
+            scene.add(mesh);
+
+            // Add glow indicator
+            const glowGeometry = new THREE.SphereGeometry(0.5, 16, 16);
+            const glowMaterial = new THREE.MeshStandardMaterial({
+                color: 0xc4a35a,
+                emissive: 0xc4a35a,
+                emissiveIntensity: 0.5,
+                transparent: true,
+                opacity: 0.2
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            glow.position.copy(mesh.position);
+            scene.add(glow);
+
+            interactableObjects.push({
+                mesh: mesh,
+                glow: glow,
+                type: config.type,
+                id: config.id,
+                label: config.label,
+                position: config.position,
+                collected: false
+            });
+        }
+
+        function createInteractableDoor(config) {
+            const geometry = new THREE.BoxGeometry(2, 3, 0.2);
+            const material = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
+            const door = new THREE.Mesh(geometry, material);
+            door.position.set(config.position.x, config.position.y + 1.5, config.position.z);
+            scene.add(door);
+
+            interactableObjects.push({
+                mesh: door,
+                type: 'door',
+                id: 'door_' + config.position.x + '_' + config.position.z,
+                label: 'Open Door',
+                destination: config.destination
+            });
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+
+        function setupEventListeners() {
+            // Keyboard
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+
+            // Mouse
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('click', onClick);
+            document.addEventListener('pointerlockchange', onPointerLockChange);
+
+            // Window
+            window.addEventListener('resize', onWindowResize);
+
+            // Menu buttons
+            document.getElementById('btn-new-game').addEventListener('click', startNewGame);
+            document.getElementById('btn-continue').addEventListener('click', continueGame);
+            document.getElementById('btn-chapters').addEventListener('click', showChapterSelect);
+            document.getElementById('btn-settings').addEventListener('click', showSettings);
+            document.getElementById('btn-credits').addEventListener('click', showCredits);
+            
+            document.getElementById('chapter-back').addEventListener('click', hideChapterSelect);
+            document.getElementById('settings-back').addEventListener('click', hideSettings);
+            document.getElementById('credits-back').addEventListener('click', hideCredits);
+            
+            // Pause menu
+            document.getElementById('btn-resume').addEventListener('click', resumeGame);
+            document.getElementById('btn-save').addEventListener('click', saveGame);
+            document.getElementById('btn-load').addEventListener('click', loadGameFromPause);
+            document.getElementById('btn-quit').addEventListener('click', quitToMenu);
+
+            // Settings
+            document.getElementById('setting-graphics').addEventListener('change', updateGraphics);
+            document.getElementById('setting-sensitivity').addEventListener('input', updateSensitivity);
+            document.getElementById('setting-master').addEventListener('input', updateMasterVolume);
+            document.getElementById('setting-music').addEventListener('input', updateMusicVolume);
+            document.getElementById('setting-sfx').addEventListener('input', updateSfxVolume);
+            document.getElementById('setting-fullscreen').addEventListener('click', toggleFullscreen);
+            document.getElementById('setting-fps').addEventListener('click', toggleFps);
+
+            // Document viewer
+            document.getElementById('doc-close').addEventListener('click', closeDocument);
+
+            // Chapter selection
+            document.querySelectorAll('.chapter-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const chapter = parseInt(item.dataset.chapter);
+                    if (GameState.unlockedChapters.includes(chapter)) {
+                        startChapter(chapter);
+                    }
+                });
+            });
+        }
+
+        function onKeyDown(e) {
+            if (!GameState.isPlaying) return;
+
+            switch(e.code) {
+                case 'KeyW': Input.forward = true; break;
+                case 'KeyS': Input.backward = true; break;
+                case 'KeyA': Input.left = true; break;
+                case 'KeyD': Input.right = true; break;
+                case 'ShiftLeft': Input.shift = true; Player.isRunning = true; break;
+                case 'KeyE': handleInteraction(); break;
+                case 'KeyI': toggleInventory(); break;
+                case 'Escape': togglePause(); break;
+                case 'Space': if (Player.onGround) Player.velocity.y = 0.15; break;
+            }
+        }
+
+        function onKeyUp(e) {
+            switch(e.code) {
+                case 'KeyW': Input.forward = false; break;
+                case 'KeyS': Input.backward = false; break;
+                case 'KeyA': Input.left = false; break;
+                case 'KeyD': Input.right = false; break;
+                case 'ShiftLeft': Input.shift = false; Player.isRunning = false; break;
+            }
+        }
+
+        function onMouseMove(e) {
+            if (!GameState.isPlaying || GameState.isPaused || !document.pointerLockElement) return;
+
+            const sensitivity = Settings.sensitivity * 0.002;
+            
+            Player.rotation.y -= e.movementX * sensitivity;
+            Player.rotation.x -= e.movementY * sensitivity;
+            Player.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, Player.rotation.x));
+        }
+
+        function onClick() {
+            if (GameState.isPlaying && !GameState.isPaused && !document.pointerLockElement) {
+                renderer.domElement.requestPointerLock();
+            }
+        }
+
+        function onPointerLockChange() {
+            if (document.pointerLockElement) {
+                document.getElementById('crosshair').style.display = 'block';
+            } else {
+                document.getElementById('crosshair').style.display = 'none';
+                if (GameState.isPlaying && !document.getElementById('inventory').style.display) {
+                    GameState.isPaused = true;
+                    document.getElementById('pause-menu').style.display = 'flex';
+                }
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // ============================================
+        // GAME FLOW
+        // ============================================
+
+        function startNewGame() {
+            GameState.currentChapter = 1;
+            GameState.currentScene = 0;
+            GameState.inventory = [];
+            GameState.discoveredDocuments = [];
+            GameState.choices = {};
+            
+            startGame();
+            playCinematic(1);
+        }
+
+        function continueGame() {
+            loadGame();
+            if (GameState.currentChapter > 0) {
+                startGame();
+            }
+        }
+
+        function startGame() {
+            GameState.isPlaying = true;
+            GameState.isPaused = false;
+            
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('hud').style.display = 'block';
+            
+            createEnvironment();
+            
+            Player.position.set(0, 1.7, 20);
+            Player.rotation.set(0, 0, 0);
+            
+            updateObjective();
+            
+            renderer.domElement.requestPointerLock();
+        }
+
+        function startChapter(chapter) {
+            GameState.currentChapter = chapter;
+            GameState.currentScene = 0;
+            
+            document.getElementById('chapter-select').style.display = 'none';
+            startGame();
+        }
+
+        function playCinematic(chapter) {
+            GameState.isCinematic = true;
+            Player.canMove = false;
+            
+            document.getElementById('cinematic-top').classList.remove('hidden');
+            document.getElementById('cinematic-bottom').classList.remove('hidden');
+            
+            showSubtitles(null, null);
+            
+            const cinematicSequence = getCinematicSequence(chapter);
+            playSequence(cinematicSequence, 0, () => {
+                endCinematic();
+            });
+        }
+
+        function getCinematicSequence(chapter) {
+            const sequences = {
+                1: [
+                    { type: 'fade', duration: 2000 },
+                    { type: 'subtitle', speaker: null, text: "The year is 2029.", duration: 3000 },
+                    { type: 'subtitle', speaker: null, text: "Five years ago, Alex Morgan lost their brother Daniel to a disappearance the police called an accident.", duration: 5000 },
+                    { type: 'subtitle', speaker: null, text: "Alex never believed them.", duration: 3000 },
+                    { type: 'fade', duration: 1500 },
+                    { type: 'subtitle', speaker: 'Voice Message', text: "*static* Alex... I'm still here. Come back. *click*", duration: 4000 },
+                    { type: 'subtitle', speaker: 'Alex', text: "Daniel...?", duration: 2000 },
+                    { type: 'fade', duration: 1000 },
+                    { type: 'subtitle', speaker: null, text: "Greywood - One week later", duration: 3000 }
+                ],
+                2: [
+                    { type: 'subtitle', speaker: null, text: "The town of Greywood lies silent under the weight of forgotten memories.", duration: 4000 },
+                    { type: 'subtitle', speaker: 'Alex', text: "Where is everyone? This place looks abandoned...", duration: 3000 }
+                ],
+                3: [
+                    { type: 'subtitle', speaker: null, text: "Beneath Greywood, secrets sleep in the dark.", duration: 4000 },
+                    { type: 'subtitle', speaker: 'Alex', text: "Daniel was here. I can feel it.", duration: 3000 }
+                ],
+                4: [
+                    { type: 'subtitle', speaker: null, text: "The truth has many faces. Not all of them are kind.", duration: 4000 },
+                    { type: 'subtitle', speaker: 'Elena', text: "You're closer than you know. But are you ready for what you'll find?", duration: 4000 }
+                ],
+                5: [
+                    { type: 'subtitle', speaker: null, text: "The signal awaits. A choice must be made.", duration: 4000 },
+                    { type: 'subtitle', speaker: "Daniel's Voice", text: "Alex... I've been waiting for you.", duration: 3000 }
+                ]
+            };
+            
+            return sequences[chapter] || [];
+        }
+
+        function playSequence(sequence, index, callback) {
+            if (index >= sequence.length) {
+                callback();
+                return;
+            }
+            
+            const item = sequence[index];
+            
+            switch(item.type) {
+                case 'fade':
+                    const overlay = document.getElementById('fade-overlay');
+                    overlay.classList.remove('hidden');
+                    setTimeout(() => overlay.classList.add('hidden'), item.duration);
+                    break;
+                    
+                case 'subtitle':
+                    showSubtitles(item.speaker, item.text);
+                    break;
+            }
+            
+            setTimeout(() => {
+                playSequence(sequence, index + 1, callback);
+            }, item.duration || 2000);
+        }
+
+        function endCinematic() {
+            GameState.isCinematic = false;
+            Player.canMove = true;
+            
+            document.getElementById('cinematic-top').classList.add('hidden');
+            document.getElementById('cinematic-bottom').classList.add('hidden');
+            hideSubtitles();
+        }
+
+        function showSubtitles(speaker, text) {
+            const container = document.getElementById('subtitles');
+            const speakerEl = document.getElementById('subtitle-speaker');
+            const textEl = document.getElementById('subtitle-text');
+            
+            container.style.display = 'block';
+            
+            if (speaker) {
+                speakerEl.textContent = speaker;
+                speakerEl.style.display = 'block';
+            } else {
+                speakerEl.style.display = 'none';
+            }
+            
+            textEl.textContent = text || '';
+        }
+
+        function hideSubtitles() {
+            document.getElementById('subtitles').style.display = 'none';
+        }
+
+        function togglePause() {
+            if (GameState.isCinematic) return;
+            
+            GameState.isPaused = !GameState.isPaused;
+            
+            if (GameState.isPaused) {
+                document.getElementById('pause-menu').style.display = 'flex';
+                document.exitPointerLock();
+            } else {
+                document.getElementById('pause-menu').style.display = 'none';
+                renderer.domElement.requestPointerLock();
+            }
+        }
+
+        function resumeGame() {
+            GameState.isPaused = false;
+            document.getElementById('pause-menu').style.display = 'none';
+            renderer.domElement.requestPointerLock();
+        }
+
+        function saveGame() {
+            const saveData = {
+                currentChapter: GameState.currentChapter,
+                currentScene: GameState.currentScene,
+                inventory: GameState.inventory,
+                discoveredDocuments: GameState.discoveredDocuments,
+                choices: GameState.choices,
+                unlockedChapters: GameState.unlockedChapters,
+                position: {
+                    x: Player.position.x,
+                    y: Player.position.y,
+                    z: Player.position.z
+                },
+                rotation: {
+                    x: Player.rotation.x,
+                    y: Player.rotation.y
+                }
+            };
+            
+            localStorage.setItem('lastSignal_save', JSON.stringify(saveData));
+            showNotification('Game Saved');
+        }
+
+        function loadGame() {
+            const saveData = localStorage.getItem('lastSignal_save');
+            
+            if (saveData) {
+                const data = JSON.parse(saveData);
+                GameState.currentChapter = data.currentChapter || 0;
+                GameState.currentScene = data.currentScene || 0;
+                GameState.inventory = data.inventory || [];
+                GameState.discoveredDocuments = data.discoveredDocuments || [];
+                GameState.choices = data.choices || {};
+                GameState.unlockedChapters = data.unlockedChapters || [1];
+                
+                if (data.position) {
+                    Player.position.set(data.position.x, data.position.y, data.position.z);
+                }
+                if (data.rotation) {
+                    Player.rotation.x = data.rotation.x;
+                    Player.rotation.y = data.rotation.y;
+                }
+                
+                // Enable continue button
+                document.getElementById('btn-continue').disabled = false;
+                
+                // Enable chapter select if game completed
+                if (GameState.unlockedChapters.length > 1) {
+                    document.getElementById('btn-chapters').disabled = false;
+                    updateChapterList();
+                }
+                
+                return true;
+            }
+            return false;
+        }
+
+        function loadGameFromPause() {
+            if (loadGame()) {
+                GameState.isPaused = false;
+                document.getElementById('pause-menu').style.display = 'none';
+                createEnvironment();
+                updateObjective();
+                renderer.domElement.requestPointerLock();
+                showNotification('Game Loaded');
+            } else {
+                showNotification('No Save Found');
+            }
+        }
+
+        function quitToMenu() {
+            GameState.isPlaying = false;
+            GameState.isPaused = false;
+            
+            document.getElementById('pause-menu').style.display = 'none';
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'flex';
+            
+            document.exitPointerLock();
+        }
+
+        function updateObjective() {
+            const chapter = StoryData.chapters[GameState.currentChapter - 1];
+            if (chapter) {
+                const objectiveIndex = Math.min(GameState.currentScene, chapter.objectives.length - 1);
+                document.getElementById('objective-text').textContent = chapter.objectives[objectiveIndex];
+            }
+        }
+
+        function advanceStory() {
+            GameState.currentScene++;
+            
+            if (GameState.currentScene >= 4) {
+                // Move to next chapter
+                if (GameState.currentChapter < 5) {
+                    GameState.currentChapter++;
+                    GameState.currentScene = 0;
+                    
+                    if (!GameState.unlockedChapters.includes(GameState.currentChapter)) {
+                        GameState.unlockedChapters.push(GameState.currentChapter);
+                    }
+                    
+                    createEnvironment();
+                    playCinematic(GameState.currentChapter);
+                }
+            }
+            
+            updateObjective();
+            saveGame();
+        }
+
+        // ============================================
+        // INTERACTION SYSTEM
+        // ============================================
+
+        function handleInteraction() {
+            if (currentInteractable && !GameState.isPaused) {
+                const obj = currentInteractable;
+                
+                switch(obj.type) {
+                    case 'document':
+                        collectDocument(obj);
+                        break;
+                    case 'portal':
+                        triggerEnding(obj);
+                        break;
+                    case 'door':
+                        useDoor(obj);
+                        break;
+                    default:
+                        triggerDialogue(obj.id);
+                }
+            }
+        }
+
+        function collectDocument(obj) {
+            if (obj.collected) return;
+            
+            obj.collected = true;
+            obj.mesh.visible = false;
+            obj.glow.visible = false;
+            
+            // Add to inventory
+            GameState.inventory.push(obj.id);
+            GameState.discoveredDocuments.push(obj.id);
+            
+            // Show document
+            const doc = StoryData.documents.find(d => d.id === obj.id);
+            if (doc) {
+                showDocument(doc);
+            }
+            
+            showNotification('Document collected: ' + obj.label);
+            advanceStory();
+            saveGame();
+        }
+
+        function showDocument(doc) {
+            document.getElementById('doc-title').textContent = doc.title;
+            document.getElementById('doc-content').textContent = doc.content;
+            document.getElementById('document-viewer').style.display = 'block';
+            document.exitPointerLock();
+        }
+
+        function closeDocument() {
+            document.getElementById('document-viewer').style.display = 'none';
+            if (GameState.isPlaying) {
+                renderer.domElement.requestPointerLock();
+            }
+        }
+
+        function triggerDialogue(dialogueId) {
+            const dialogue = StoryData.dialogues[dialogueId];
+            if (dialogue) {
+                playDialogue(dialogue, 0);
+            }
+        }
+
+        function playDialogue(dialogue, index) {
+            if (index >= dialogue.length) {
+                document.getElementById('dialogue-box').style.display = 'none';
+                renderer.domElement.requestPointerLock();
+                return;
+            }
+            
+            const item = dialogue[index];
+            
+            document.getElementById('dialogue-speaker').textContent = item.speaker;
+            document.getElementById('dialogue-text').textContent = item.text;
+            
+            const choicesContainer = document.getElementById('dialogue-choices');
+            choicesContainer.innerHTML = '';
+            
+            if (item.choices) {
+                item.choices.forEach(choice => {
+                    const btn = document.createElement('button');
+                    btn.className = 'dialogue-choice';
+                    btn.textContent = choice.text;
+                    btn.addEventListener('click', () => {
+                        // Record choice
+                        GameState.choices[dialogueId] = choice.text;
+                        
+                        // Play next dialogue
+                        if (choice.next) {
+                            playDialogue(StoryData.dialogues[choice.next], 0);
+                        } else {
+                            document.getElementById('dialogue-box').style.display = 'none';
+                            renderer.domElement.requestPointerLock();
+                        }
+                    });
+                    choicesContainer.appendChild(btn);
+                });
+            } else {
+                // Auto-advance
+                setTimeout(() => {
+                    playDialogue(dialogue, index + 1);
+                }, 3000);
+            }
+            
+            document.getElementById('dialogue-box').style.display = 'block';
+            document.exitPointerLock();
+        }
+
+        function triggerEnding(portal) {
+            const endingType = portal.id;
+            
+            GameState.isCinematic = true;
+            document.exitPointerLock();
+            
+            // Unlock all chapters
+            GameState.unlockedChapters = [1, 2, 3, 4, 5];
+            document.getElementById('btn-chapters').disabled = false;
+            updateChapterList();
+            
+            // Show ending
+            showEnding(endingType);
+        }
+
+        function showEnding(type) {
+            const overlay = document.getElementById('fade-overlay');
+            overlay.classList.remove('hidden');
+            
+            setTimeout(() => {
+                const endings = {
+                    'the_truth': {
+                        title: 'THE TRUTH',
+                        text: 'You chose to reveal everything to the world. The secrets of Greywood, Project Signal, and the existence of extraterrestrial communication become public knowledge. Daniel\'s consciousness, now part of the signal itself, guides humanity toward a new understanding of their place in the universe. Some called it madness. Others called it a miracle. You call it justice.'
+                    },
+                    'the_sacrifice': {
+                        title: 'THE SACRIFICE',
+                        text: 'You chose to protect the secret, knowing that humanity isn\'t ready for such truth. Daniel\'s memory lives on only in your heart, his voice now just a whisper in the static. The facility is sealed, the evidence destroyed. Greywood returns to its slumber. But sometimes, late at night, you still hear the signal - and you know he\'s still out there, waiting.'
+                    },
+                    'the_signal': {
+                        title: 'THE SIGNAL',
+                        text: 'You chose to follow the signal itself. Through Daniel\'s guidance, you discover a way to join him - not in death, but in transformation. Your consciousness merges with the cosmic network, becoming part of something greater. Together, you become the guardians of humanity\'s next step. The last signal wasn\'t an ending. It was a beginning.'
+                    }
+                };
+                
+                const ending = endings[type] || endings['the_truth'];
+                
+                // Create ending screen
+                const endingScreen = document.createElement('div');
+                endingScreen.style.cssText = `
+                    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                    background: #000; display: flex; flex-direction: column;
+                    justify-content: center; align-items: center; z-index: 1000;
+                    padding: 50px; text-align: center;
+                `;
+                endingScreen.innerHTML = `
+                    <h1 style="font-size: 36px; letter-spacing: 10px; color: #c4a35a; margin-bottom: 20px; font-weight: 300;">${ending.title}</h1>
+                    <p style="max-width: 600px; line-height: 2; color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 40px;">${ending.text}</p>
+                    <button class="menu-btn" onclick="location.reload()" style="padding: 15px 40px;">Return to Menu</button>
+                `;
+                document.body.appendChild(endingScreen);
+                
+                saveGame();
+                
+            }, 2000);
+        }
+
+        function useDoor(door) {
+            if (door.destination) {
+                // Transition to new area
+                document.getElementById('fade-overlay').classList.remove('hidden');
+                
+                setTimeout(() => {
+                    document.getElementById('fade-overlay').classList.add('hidden');
+                    advanceStory();
+                }, 1000);
+            }
+        }
+
+        // ============================================
+        // INVENTORY
+        // ============================================
+
+        function toggleInventory() {
+            const inv = document.getElementById('inventory');
+            
+            if (inv.style.display === 'block') {
+                inv.style.display = 'none';
+                renderer.domElement.requestPointerLock();
+            } else {
+                inv.style.display = 'block';
+                document.exitPointerLock();
+                updateInventoryDisplay();
+            }
+        }
+
+        function updateInventoryDisplay() {
+            const grid = document.getElementById('inventory-grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 20; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'inventory-slot';
+                
+                if (i < GameState.inventory.length) {
+                    const itemId = GameState.inventory[i];
+                    const doc = StoryData.documents.find(d => d.id === itemId);
+                    
+                    slot.innerHTML = `
+                        <div class="item-icon">📄</div>
+                        <div class="item-name">${doc ? doc.title : itemId}</div>
+                    `;
+                    
+                    slot.addEventListener('click', () => {
+                        if (doc) showDocument(doc);
+                    });
+                } else {
+                    slot.classList.add('empty');
+                }
+                
+                grid.appendChild(slot);
+            }
+        }
+
+        // ============================================
+        // UI HELPERS
+        // ============================================
+
+        function showChapterSelect() {
+            updateChapterList();
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('chapter-select').style.display = 'flex';
+        }
+
+        function hideChapterSelect() {
+            document.getElementById('chapter-select').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'flex';
+        }
+
+        function updateChapterList() {
+            document.querySelectorAll('.chapter-item').forEach(item => {
+                const chapter = parseInt(item.dataset.chapter);
+                if (GameState.unlockedChapters.includes(chapter)) {
+                    item.classList.remove('locked');
+                } else {
+                    item.classList.add('locked');
+                }
+            });
+        }
+
+        function showSettings() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('settings-menu').style.display = 'flex';
+        }
+
+        function hideSettings() {
+            document.getElementById('settings-menu').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'flex';
+        }
+
+        function showCredits() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('credits-screen').style.display = 'flex';
+        }
+
+        function hideCredits() {
+            document.getElementById('credits-screen').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'flex';
+        }
+
+        function showNotification(text) {
+            const notif = document.getElementById('notification');
+            notif.textContent = text;
+            notif.classList.add('show');
+            
+            setTimeout(() => {
+                notif.classList.remove('show');
+            }, 2000);
+        }
+
+        // ============================================
+        // SETTINGS
+        // ============================================
+
+        function updateGraphics(e) {
+            Settings.graphics = e.target.value;
+            
+            // Apply graphics settings
+            if (Settings.graphics === 'low') {
+                renderer.setPixelRatio(1);
+                scene.fog.density = 0.02;
+            } else if (Settings.graphics === 'medium') {
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+                scene.fog.density = 0.015;
+            } else {
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                scene.fog.density = 0.01;
+            }
+        }
+
+        function updateSensitivity(e) {
+            Settings.sensitivity = parseInt(e.target.value);
+            document.getElementById('sensitivity-value').textContent = (Settings.sensitivity * 10) + '%';
+        }
+
+        function updateMasterVolume(e) {
+            Settings.masterVolume = parseInt(e.target.value);
+            document.getElementById('master-value').textContent = Settings.masterVolume + '%';
+        }
+
+        function updateMusicVolume(e) {
+            Settings.musicVolume = parseInt(e.target.value);
+            document.getElementById('music-value').textContent = Settings.musicVolume + '%';
+        }
+
+        function updateSfxVolume(e) {
+            Settings.sfxVolume = parseInt(e.target.value);
+            document.getElementById('sfx-value').textContent = Settings.sfxVolume + '%';
+        }
+
+        function toggleFullscreen() {
+            Settings.fullscreen = !Settings.fullscreen;
+            document.getElementById('setting-fullscreen').classList.toggle('active', Settings.fullscreen);
+            
+            if (Settings.fullscreen) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function toggleFps() {
+            Settings.showFps = !Settings.showFps;
+            document.getElementById('setting-fps').classList.toggle('active', Settings.showFps);
+            document.getElementById('fps-counter').style.display = Settings.showFps ? 'block' : 'none';
+        }
+
+        // ============================================
+        // UPDATE & RENDER
+        // ============================================
+
+        function updatePlayer(delta) {
+            if (!Player.canMove || GameState.isPaused || GameState.isCinematic) return;
+
+            const speed = Player.speed * (Player.isRunning ? Player.runMultiplier : 1);
+            const direction = new THREE.Vector3();
+
+            if (Input.forward) direction.z -= 1;
+            if (Input.backward) direction.z += 1;
+            if (Input.left) direction.x -= 1;
+            if (Input.right) direction.x += 1;
+
+            direction.normalize();
+
+            // Apply rotation to movement
+            direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), Player.rotation.y);
+
+            // Move player
+            const newPos = Player.position.clone();
+            newPos.x += direction.x * speed;
+            newPos.z += direction.z * speed;
+
+            // Simple collision check
+            let canMove = true;
+            for (const obj of collidableObjects) {
+                if (obj.type === 'building') {
+                    const box = new THREE.Box3().setFromObject(obj.mesh);
+                    const playerBox = new THREE.Box3().setFromCenterAndSize(
+                        newPos,
+                        new THREE.Vector3(0.5, 1.7, 0.5)
+                    );
+                    if (box.intersectsBox(playerBox)) {
+                        canMove = false;
+                        break;
+                    }
+                }
+            }
+
+            if (canMove) {
+                Player.position.x = newPos.x;
+                Player.position.z = newPos.z;
+            }
+
+            // Gravity and jumping
+            Player.velocity.y -= 0.008;
+            Player.position.y += Player.velocity.y;
+
+            if (Player.position.y <= 1.7) {
+                Player.position.y = 1.7;
+                Player.velocity.y = 0;
+                Player.onGround = true;
+            } else {
+                Player.onGround = false;
+            }
+
+            // Update camera
+            camera.position.copy(Player.position);
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = Player.rotation.y;
+            camera.rotation.x = Player.rotation.x;
+        }
+
+        function updateInteractables() {
+            currentInteractable = null;
+            
+            const prompt = document.getElementById('interaction-prompt');
+            prompt.style.display = 'none';
+
+            if (!Player.canMove || GameState.isPaused) return;
+
+            const playerPos = Player.position.clone();
+            
+            for (const obj of interactableObjects) {
+                if (obj.collected && obj.type === 'document') continue;
+                
+                const objPos = new THREE.Vector3(obj.position.x, obj.position.y, obj.position.z);
+                const distance = playerPos.distanceTo(objPos);
+                
+                if (distance < 3) {
+                    currentInteractable = obj;
+                    prompt.textContent = 'Press E to interact with ' + obj.label;
+                    prompt.style.display = 'block';
+                    break;
+                }
+            }
+        }
+
+        function updateEnvironment(time) {
+            // Animate rain
+            const rain = scene.getObjectByName('rain');
+            if (rain) {
+                const positions = rain.geometry.attributes.position.array;
+                for (let i = 1; i < positions.length; i += 3) {
+                    positions[i] -= 0.5;
+                    if (positions[i] < 0) {
+                        positions[i] = 50;
+                    }
+                }
+                rain.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Animate signal particles
+            const signalParticles = scene.getObjectByName('signalParticles');
+            if (signalParticles) {
+                signalParticles.rotation.y += 0.001;
+                const positions = signalParticles.geometry.attributes.position.array;
+                for (let i = 1; i < positions.length; i += 3) {
+                    positions[i] += Math.sin(time + i) * 0.01;
+                }
+                signalParticles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Animate fog
+            scene.children.forEach(child => {
+                if (child.name === 'fog') {
+                    child.position.x += Math.sin(time * 0.5 + child.position.z) * 0.005;
+                }
+            });
+
+            // Animate interactable glows
+            interactableObjects.forEach(obj => {
+                if (obj.glow && !obj.collected) {
+                    obj.glow.scale.setScalar(1 + Math.sin(time * 3) * 0.1);
+                }
+            });
+        }
+
+        let frameCount = 0;
+        let lastFpsUpdate = 0;
+
+        function updateFPS(time) {
+            if (!Settings.showFps) return;
+            
+            frameCount++;
+            if (time - lastFpsUpdate >= 1000) {
+                document.getElementById('fps-counter').textContent = frameCount + ' FPS';
+                frameCount = 0;
+                lastFpsUpdate = time;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            const time = performance.now();
+            
+            if (GameState.isPlaying && !GameState.isPaused) {
+                updatePlayer(delta);
+                updateInteractables();
+                updateEnvironment(time);
+            }
+            
+            updateFPS(time);
+            
+            renderer.render(scene, camera);
+        }
+
+        // ============================================
+        // START
+        // ============================================
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
