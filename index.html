@@ -200,6 +200,23 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
 .stats-top li{display:flex;justify-content:space-between;gap:12px;background:rgba(10,10,32,.45);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;font-weight:600}
 .stats-foot{margin:14px 2px 0;font-size:13px;color:#ffe9f4;opacity:.85}
 @media(max-width:760px){.stats-grid{grid-template-columns:1fr}.stat-card{padding:16px}}
+
+/* funny random question (bottom) */
+.fun{margin:8px auto 34px}
+.fun-box{border:1px solid rgba(255,255,255,.22);border-radius:26px;padding:26px 22px;text-align:center;background:linear-gradient(145deg,rgba(255,209,102,.24),rgba(255,110,199,.22) 52%,rgba(167,139,250,.30));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.low-power .fun-box{box-shadow:none}
+.fun-box h2{margin:0 0 4px;font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1}
+.fun-sub{margin:0 0 18px;color:#ffe9f4;opacity:.92}
+.fun-card{background:rgba(10,10,32,.55);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:24px 18px}
+.fun-q{font-family:var(--display);font-size:clamp(24px,4.5vw,40px);font-weight:800;line-height:1.2;color:#fff;margin:0}
+.fun-a{margin:16px auto 0;max-width:640px;font-size:clamp(16px,2.5vw,20px);color:#ffe9f4;min-height:1.4em}
+.fun-a b{background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fun-btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:20px}
+.fun-btn{min-height:52px;border:0;border-radius:999px;cursor:pointer;font:800 17px var(--body);color:#24102e;background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);padding:12px 24px}
+.fun-btn.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.fun-btn:active{transform:scale(.97)}
+.fun-count{margin:14px 0 0;font-size:13px;color:#ffe9f4;opacity:.85}
+@media(max-width:520px){.fun-btn{width:100%}}
 </style>
 </head>
 <body>
@@ -246,7 +263,23 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
     <p class="stats-foot" id="statsFoot">Live counts from all visitors · counting started 25 Dec 2026</p>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-25g</span></div></footer>
+
+<section class="wrap fun" id="fun" aria-label="Random funny question">
+  <div class="fun-box">
+    <h2>🤪 Random Funny Question</h2>
+    <p class="fun-sub">Warning: these questions are 100% silly. No homework allowed. Tap for the answer!</p>
+    <div class="fun-card">
+      <p class="fun-q" id="funQ">Why you are mom?</p>
+      <p class="fun-a" id="funA" aria-live="polite"></p>
+      <div class="fun-btns">
+        <button class="fun-btn ghost" id="funReveal" type="button">👀 Reveal answer</button>
+        <button class="fun-btn" id="funNext" type="button">🎲 Another question</button>
+      </div>
+      <p class="fun-count" id="funCount"></p>
+    </div>
+  </div>
+</section>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-25h</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -679,6 +712,66 @@ if(section&&'IntersectionObserver' in window){
   io.observe(section);
 }else{setTimeout(loadGames,1500)}
 render();
+})();
+</script>
+
+<script>
+(function(){
+var QA=[
+["Why you are mom?","Because somebody has to say: pause the game and eat your food! 🍛"],
+["Why did the gamer bring an umbrella to the computer?","Because he heard there was a storm coming in the game! 🌧️"],
+["Why did the banana go to the doctor?","Because it was not peeling well! 🍌"],
+["What do you call a fish with no eyes?","A fsh! 🐟"],
+["Why did the car take a nap?","Because it was tyred! 🚗"],
+["What does a cloud wear under its raincoat?","Thunderwear! ☁️"],
+["Why did the cookie go to the hospital?","Because it felt crumby! 🍪"],
+["What do you call cheese that is not yours?","Nacho cheese! 🧀"],
+["Why did the robot go on holiday?","It needed to recharge its batteries! 🤖"],
+["What did one wall say to the other wall?","I will meet you at the corner! 🧱"],
+["Why did the scarecrow win an award?","Because he was outstanding in his field! 🌾"],
+["What do gamers eat for breakfast?","Pixel pancakes with extra lag-syrup! 🥞"],
+["Why did the bicycle fall over?","Because it was two-tyred! 🚲"],
+["What do you call a sleeping bull?","A bulldozer! 🐂"],
+["Why did the rain go to school?","To become a little drop smarter! 💧"],
+["What did the ocean say to the beach?","Nothing, it just waved! 🌊"],
+["Why did the chicken join the racing team?","It wanted to be a fast food legend! 🐔"],
+["What do you call a dinosaur that crashes cars?","Tyrannosaurus wrecks! 🦖"],
+["Why did the phone go to the party?","Because it wanted to have a good ring time! 📱"],
+["What does a taco say when it is happy?","I am feeling extra cheesy today! 🌮"],
+["Why did the football team go to the bank?","To get their quarter back! ⚽"],
+["What do you call a group of musical whales?","An orca-stra! 🐳"],
+["Why did the gamer sit on the clock?","He wanted to be on time for the next level! ⏰"],
+["What did the zero say to the eight?","Nice belt! 0️⃣"],
+["Why did the mango stop in the middle of the road?","It ran out of juice! 🥭"],
+["What do you call a snowman in summer?","A puddle! ⛄"],
+["Why did the keyboard break up with the mouse?","Too many clicks, not enough space! ⌨️"],
+["What does a rain cloud eat for lunch?","A bowl of thunder noodles! 🍜"],
+["Why did the pizza apply for a job?","It wanted to make some dough! 🍕"],
+["What do you call a bear with no teeth?","A gummy bear! 🐻"]
+];
+var qEl=document.getElementById('funQ'),aEl=document.getElementById('funA');
+var nextBtn=document.getElementById('funNext'),revBtn=document.getElementById('funReveal'),cEl=document.getElementById('funCount');
+if(!qEl||!nextBtn||!revBtn)return;
+var bag=[],cur=0,shown=1;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function refill(){bag=shuffle(QA.map(function(_,i){return i}).filter(function(i){return i!==cur}))}
+function show(i){
+  cur=i;shown++;
+  qEl.textContent=QA[i][0];
+  aEl.textContent='';
+  revBtn.textContent='👀 Reveal answer';
+  if(cEl)cEl.textContent='Question #'+shown+' · '+QA.length+' silly questions in the bag 🎒';
+}
+revBtn.addEventListener('click',function(){
+  if(aEl.textContent){aEl.textContent='';revBtn.textContent='👀 Reveal answer'}
+  else{aEl.innerHTML='<b>'+QA[cur][1]+'</b>';revBtn.textContent='🙈 Hide answer'}
+});
+nextBtn.addEventListener('click',function(){
+  if(!bag.length)refill();
+  show(bag.pop());
+});
+refill();
+if(cEl)cEl.textContent='Question #1 · '+QA.length+' silly questions in the bag 🎒';
 })();
 </script>
 </body>
