@@ -211,7 +211,7 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
   <div class="bar"><h2>Pick a game</h2><div class="chips" id="chips" role="group" aria-label="Filter by genre"></div></div>
   <div class="grid" id="grid"></div>
 </main>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-25d</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-25e</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -295,14 +295,7 @@ function addMobileControls(source,game){
  });
  addEventListener('blur',()=>{Array.from(active).forEach(k=>setKey(k,false));clearMove()});
 })();<\/script>`;
- const injected=source.replace(new RegExp('<script>
-(function(){var t=document.getElementById('sitesTop'),b=document.getElementById('sitesBtn');if(!t||!b)return;
-function set(o){t.className='sites-top'+(o?' open':'');b.setAttribute('aria-expanded',o?'true':'false')}
-b.addEventListener('click',function(e){e.stopPropagation();set(t.className.indexOf('open')<0)});
-document.addEventListener('click',function(e){if(!t.contains(e.target))set(false)});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});})();
-</script>
-</body>','i'),script+'</body>');
+ const injected=source.replace(new RegExp('<\/script>\s*</body>','i'),script+'</body>');
  return injected===source?source+script:injected;
 }
 function openGame(i){
@@ -546,6 +539,13 @@ document.getElementById('fs').onclick=()=>{const f=slot.firstChild;try{(f.reques
   reduced=e.matches;if(reduced){flash.style.opacity='0';flashStart=0}syncRunning()});
  setTimeout(syncRunning,350);setTimeout(syncRunning,1200)
 })();
+</script>
+<script>
+(function(){var t=document.getElementById('sitesTop'),b=document.getElementById('sitesBtn');if(!t||!b)return;
+function set(o){t.className='sites-top'+(o?' open':'');b.setAttribute('aria-expanded',o?'true':'false')}
+b.addEventListener('click',function(e){e.stopPropagation();set(t.className.indexOf('open')<0)});
+document.addEventListener('click',function(e){if(!t.contains(e.target))set(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});})();
 </script>
 </body>
 </html>
