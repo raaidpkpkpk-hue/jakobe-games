@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Typing Typhoon — Jakobe Games</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#0f172a,#0369a1 70%,#0ea5e9);min-height:100vh;color:#fff;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:clamp(24px,5vw,40px);text-shadow:2px 2px #0008}.sub{font-weight:700;color:#bae6fd;margin:2px 0 8px;text-align:center}
+#wrap{position:relative;width:min(960px,100%)}canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 10px 30px #0008;background:#082f49}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;font-weight:800;color:#123}.pill{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px #0004}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#082f49e8;color:#fff;border-radius:16px;text-align:center;padding:20px;z-index:3}
+.overlay h2{font-size:clamp(26px,6vw,44px)}.overlay p{max-width:560px;line-height:1.55;font-size:clamp(14px,2.5vw,18px)}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;cursor:pointer;box-shadow:0 4px 0 #9d174d}button:active{transform:translateY(3px);box-shadow:none}
+#inputRow{display:flex;width:min(960px,100%);gap:8px;margin-top:10px}
+#typeBox{flex:1;font:inherit;font-size:22px;font-weight:800;text-align:center;padding:14px;border:3px solid #38bdf8;border-radius:999px;outline:none;color:#0c4a6e;background:#f0f9ff;text-transform:lowercase}
+#typeBox:focus{border-color:#f59e0b;box-shadow:0 0 0 4px #f59e0b55}
+#clearBtn{background:#64748b;box-shadow:0 4px 0 #334155}
+.hidden{display:none!important}#msg{min-height:26px;font-weight:900;font-size:18px;margin-top:6px;text-shadow:1px 1px #000}
+</style></head><body>
+<h1>🌪️ Typing Typhoon</h1><div class="sub">Type the falling words before they splash into the sea!</div>
+<div id="hud"><span class="pill">⭐ Score <span id="score">0</span></span><span class="pill">❤️ <span id="lives">5</span></span><span class="pill">🌊 Level <span id="level">1</span></span><span class="pill">⌨️ Words <span id="words">0</span></span><span class="pill">⚡ <span id="wpm">0</span> WPM</span><span class="pill">🏆 Best <span id="best">0</span></span></div>
+<div id="wrap"><canvas id="c" width="960" height="520"></canvas>
+<div class="overlay" id="start"><h2>🌪️ Typing Typhoon</h2><p>A typhoon is raining words! <b>Type a word exactly</b> to zap it before it lands. Longer words = more points. Golden ⭐ words give bonus points and sometimes an extra life!<br>You have <b>5 lives</b>. Every 8 words the storm levels up and falls faster.<br>On mobile, tap the box below to open your keyboard.</p><button id="play">▶ Start Typing</button></div>
+<div class="overlay hidden" id="over"><h2>🌊 The Typhoon Wins!</h2><p id="final"></p><button id="again">↻ Play Again</button></div>
+</div>
+<div id="msg">Get ready…</div>
+<div id="inputRow"><input id="typeBox" type="text" placeholder="✍️ type the falling word here…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button id="clearBtn">✖ Clear</button></div>
+<script>
+"use strict";
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=960,H=520,SEA=468;
+var $=function(id){return document.getElementById(id)};
+var box=$('typeBox');
+var best=+(localStorage.getItem('typingTyphoonBest')||0);$('best').textContent=best;
+var WORDS={
+ easy:['cat','dog','sun','rain','fish','jump','star','moon','tree','boat','cake','frog','bird','snow','wind','fire','gold','king','play','fast','blue','pink','song','dance','happy','tiger','mango','palm','wave','kite'],
+ medium:['banana','rocket','jungle','pirate','dragon','castle','thunder','rainbow','penguin','volcano','diamond','captain','tornado','octopus','giraffe','popcorn','wizard','treasure','island','monkey','coconut','dolphin','firework','kangaroo'],
+ hard:['adventure','chocolate','butterfly','lightning','waterfall','helicopter','strawberry','kaleidoscope','hippopotamus','extraordinary','thunderstorm','imagination','celebration','magnificent','supercalifragilistic']
+};
+var state='menu',falling=[],parts=[],floats=[],score,lives,level,wordsDone,charsDone=0,startAt=0,spawnTimer,frame=0,lastTs=0,shake=0,rain=[];
+for(var i=0;i<90;i++)rain.push({x:Math.random()*W,y:Math.random()*H,s:9+Math.random()*10});
+var COLORS=['#38bdf8','#a78bfa','#34d399','#fbbf24','#f472b6','#fb923c'];
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pickWord(){
+ var pool;
+ if(level<=2)pool=WORDS.easy;
+ else if(level<=4)pool=Math.random()<.55?WORDS.easy:WORDS.medium;
+ else if(level<=6)pool=Math.random()<.6?WORDS.medium:WORDS.hard;
+ else pool=Math.random()<.45?WORDS.medium:WORDS.hard;
+ var w,tries=0;
+ do{w=pool[Math.floor(Math.random()*pool.length)];tries++}
+ while(tries<12&&falling.some(function(f){return f.word===w}));
+ return w;
+}
+function spawn(){
+ var word=pickWord();
+ ctx.font='900 30px system-ui';
+ var wpx=ctx.measureText(word).width+36;
+ falling.push({
+  word:word,x:rnd(20,Math.max(30,W-wpx-20)),y:-40,w:wpx,
+  speed:(26+level*7+word.length*1.6)*rnd(.85,1.2),
+  col:COLORS[Math.floor(Math.random()*COLORS.length)],
+  gold:Math.random()<0.09,wob:Math.random()*6
+ });
+}
+function reset(){
+ falling=[];parts=[];floats=[];score=0;lives=5;level=1;wordsDone=0;charsDone=0;startAt=Date.now();spawnTimer=0.4;shake=0;
+ box.value='';msg('Type the words before they splash! 🌧️');updateHUD();
+}
+function msg(s){$('msg').textContent=s}
+function updateHUD(){$('score').textContent=score;$('lives').textContent=lives;$('level').textContent=level;$('words').textContent=wordsDone;$('best').textContent=best;var mins=(Date.now()-startAt)/60000;$('wpm').textContent=mins>0.05?Math.round((charsDone/5)/mins):0}
+function burst(x,y,col,n){for(var i=0;i<(n||18);i++)parts.push({x:x,y:y,vx:rnd(-4,4),vy:rnd(-4,2),life:32,col:col})}
+function addFloat(x,y,text,col){floats.push({x:x,y:y,text:text,col:col,life:48})}
+function typed(){
+ if(state!=='play')return;
+ var val=box.value.trim().toLowerCase();
+ if(!val)return;
+ for(var i=0;i<falling.length;i++){
+  if(falling[i].word===val){
+   var f=falling[i];
+   var pts=f.word.length*10+(f.gold?100:0)+level*5;
+   score+=pts;wordsDone++;charsDone+=f.word.length;
+   burst(f.x+f.w/2,f.y,f.gold?'#fde047':f.col,f.gold?34:20);
+   addFloat(f.x+f.w/2,f.y-16,'+'+pts+(f.gold?' ⭐':''),f.gold?'#fde047':'#fff');
+   if(f.gold&&Math.random()<0.5&&lives<7){lives++;msg('⭐ Golden word! +'+pts+' and +1 life! ❤️')}
+   else msg('Zapped "'+f.word+'"! +'+pts+' ⚡');
+   falling.splice(i,1);box.value='';
+   var newLevel=1+Math.floor(wordsDone/8);
+   if(newLevel>level){level=newLevel;msg('🌊 LEVEL '+level+' — the typhoon gets faster!')}
+   updateHUD();
+   return;
+  }
+ }
+}
+box.addEventListener('input',function(){
+ // keep only letters, then check for a completed word
+ box.value=box.value.replace(/[^a-zA-Z]/g,'').toLowerCase();
+ typed();
+});
+box.addEventListener('keydown',function(e){
+ if(e.key==='Enter'){typed();if(state!=='play')start()}
+});
+$('clearBtn').onclick=function(){box.value='';box.focus()};
+function gameOver(){
+ if(state==='over')return;state='over';
+ if(score>best){best=score;localStorage.setItem('typingTyphoonBest',best)}
+ $('final').innerHTML='Score: <b>'+score+'</b> &nbsp; 🏆 Best: '+best+'<br>⌨️ '+wordsDone+' words zapped &nbsp; 🌊 Reached level '+level+' &nbsp; ⚡ '+$('wpm').textContent+' WPM';
+ $('over').classList.remove('hidden');updateHUD();
+}
+function step(dt){
+ frame++;
+ rain.forEach(function(r){r.y+=r.s;r.x-=3;if(r.y>H){r.y=-12;r.x=Math.random()*(W+100)}});
+ parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.life--});
+ parts=parts.filter(function(p){return p.life>0});
+ floats.forEach(function(f){f.y-=1.2;f.life--});
+ floats=floats.filter(function(f){return f.life>0});
+ if(shake>0)shake--;
+ if(state!=='play')return;
+ spawnTimer-=dt;
+ var interval=Math.max(0.85,2.1-level*0.16);
+ if(spawnTimer<=0&&falling.length<7){spawn();spawnTimer=interval*rnd(.75,1.2)}
+ var current=box.value.trim().toLowerCase();
+ for(var i=falling.length-1;i>=0;i--){
+  var f=falling[i];
+  f.y+=f.speed*dt;f.wob+=0.04;
+  if(f.y>=SEA){
+   falling.splice(i,1);lives--;shake=9;
+   burst(f.x+f.w/2,SEA,'#38bdf8',24);
+   addFloat(f.x+f.w/2,SEA-26,'💦 "'+f.word+'" splashed!','#fca5a5');
+   if(current&&f.word.indexOf(current)===0)box.value='';
+   msg('💦 "'+f.word+'" hit the sea! Lives left: '+Math.max(0,lives));
+   updateHUD();
+   if(lives<=0){gameOver();return}
+  }
+ }
+}
+function draw(){
+ ctx.save();
+ if(shake)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f172a');g.addColorStop(.75,'#155e75');g.addColorStop(1,'#0369a1');
+ ctx.fillStyle=g;ctx.fillRect(-16,-16,W+32,H+32);
+ // storm clouds
+ ctx.fillStyle='#334155dd';
+ for(var c=0;c<6;c++){var cx=((c*210+frame*0.7)%1150)-90;
+  ctx.beginPath();ctx.ellipse(cx,26,86,30,0,0,7);ctx.ellipse(cx+55,40,60,24,0,0,7);ctx.fill()}
+ ctx.font='30px serif';ctx.textAlign='center';
+ if(frame%240<14)ctx.fillText('⚡',180+((frame*37)%600),86);
+ // rain
+ ctx.strokeStyle='#bae6fd66';ctx.lineWidth=2;ctx.beginPath();
+ rain.forEach(function(r){ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-5,r.y+16)});ctx.stroke();
+ // sea
+ ctx.fillStyle='#0284c7';ctx.fillRect(-16,SEA,W+32,H-SEA+16);
+ ctx.strokeStyle='#7dd3fc';ctx.lineWidth=4;ctx.beginPath();
+ for(var x=0;x<=W;x+=18)ctx.lineTo(x,SEA+Math.sin((x+frame*3)/32)*5);ctx.stroke();
+ ctx.font='30px serif';ctx.fillText('⛵',90+Math.sin(frame/40)*14,SEA+30);ctx.fillText('🦈',830+Math.cos(frame/50)*18,SEA+34);
+ // falling words
+ var current=box.value.trim().toLowerCase();
+ ctx.textBaseline='middle';
+ falling.forEach(function(f){
+  var x=f.x+Math.sin(f.wob)*5,y=f.y;
+  var isTarget=current&&f.word.indexOf(current)===0;
+  var danger=f.y>SEA-110;
+  ctx.save();
+  if(f.gold){ctx.shadowColor='#fde047';ctx.shadowBlur=20}
+  ctx.fillStyle=f.gold?'#b45309':(danger?'#7f1d1d':'#0f172acc');
+  ctx.strokeStyle=isTarget?'#4ade80':(f.gold?'#fde047':f.col);
+  ctx.lineWidth=isTarget?5:3;
+  var r=16;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y-22);ctx.lineTo(x+f.w-r,y-22);ctx.quadraticCurveTo(x+f.w,y-22,x+f.w,y-22+r);
+  ctx.lineTo(x+f.w,y+22-r);ctx.quadraticCurveTo(x+f.w,y+22,x+f.w-r,y+22);
+  ctx.lineTo(x+r,y+22);ctx.quadraticCurveTo(x,y+22,x,y+22-r);
+  ctx.lineTo(x,y-22+r);ctx.quadraticCurveTo(x,y-22,x+r,y-22);ctx.closePath();
+  ctx.fill();ctx.stroke();ctx.restore();
+  // letters: typed prefix green, rest white
+  ctx.font='900 28px system-ui';ctx.textAlign='left';
+  var total=ctx.measureText(f.word).width,tx=x+f.w/2-total/2;
+  for(var li=0;li<f.word.length;li++){
+   var ch=f.word[li];
+   ctx.fillStyle=(isTarget&&li<current.length)?'#4ade80':(f.gold?'#fde68a':'#fff');
+   ctx.fillText(ch,tx,y+1);tx+=ctx.measureText(ch).width;
+  }
+  if(f.gold){ctx.font='20px serif';ctx.textAlign='center';ctx.fillText('⭐',x+f.w/2,y-36)}
+ });
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/32);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()});
+ ctx.globalAlpha=1;
+ floats.forEach(function(f){
+  ctx.globalAlpha=Math.min(1,f.life/26);ctx.fillStyle=f.col;
+  ctx.font='900 24px system-ui';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y);
+ });
+ ctx.globalAlpha=1;
+ ctx.restore();
+}
+function loop(ts){
+ var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+ step(dt);draw();requestAnimationFrame(loop);
+}
+function start(){reset();state='play';$('start').classList.add('hidden');$('over').classList.add('hidden');box.focus()}
+$('play').onclick=start;$('again').onclick=start;
+cv.addEventListener('pointerdown',function(){if(state==='play')box.focus()});
+reset();state='menu';requestAnimationFrame(loop);
+</script></body></html>

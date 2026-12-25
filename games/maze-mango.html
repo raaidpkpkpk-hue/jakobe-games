@@ -1,0 +1,165 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Maze Mango — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 550px at 15% 0,#365314,transparent),radial-gradient(900px 550px at 90% 100%,#9a3412,transparent),#101607;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{margin:4px 0 2px;font-size:clamp(28px,6vw,44px);background:linear-gradient(90deg,#fde047,#fb923c,#f43f5e,#84cc16);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.85;margin:0 0 10px;text-align:center}.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:999px;font-weight:700}
+.pill.warn{background:rgba(239,68,68,.45)}
+.wrap{position:relative;width:min(94vw,460px)}canvas{width:100%;aspect-ratio:1;display:block;border-radius:18px;border:3px solid #a3e635;box-shadow:0 18px 50px rgba(0,0,0,.55);background:#fef9c3;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(20,30,5,.84);border-radius:18px;padding:20px}
+.overlay h2{margin:0 0 8px;font-size:30px}.overlay p{margin:4px 0;line-height:1.5;max-width:345px}
+button{cursor:pointer;border:0;border-radius:999px;padding:12px 26px;font-size:17px;font-weight:800;color:#3f2d04;background:linear-gradient(90deg,#fde047,#fb923c);box-shadow:0 6px 18px rgba(251,146,60,.45);margin-top:14px}
+button:active{transform:scale(.96)}.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:6px;margin-top:12px;justify-content:center}
+.pad button{margin:0;padding:0;font-size:24px;background:rgba(255,255,255,.14);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.3)}
+.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+.guide{width:min(94vw,460px);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 18px;margin:12px 0 4px;line-height:1.55;font-size:14px}.guide h3{margin:2px 0 8px;font-size:16px}.guide table{width:100%;border-collapse:collapse}.guide td{padding:5px 4px;border-top:1px solid rgba(255,255,255,.14);vertical-align:top}.guide td:first-child{font-weight:700;white-space:nowrap;padding-right:12px}.guide p{margin:8px 0 2px;opacity:.88}.tips{width:min(94vw,460px);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px 18px;margin-top:14px;line-height:1.55;font-size:14px}.tips h3{margin:2px 0 6px;font-size:16px}.tips ul{margin:0;padding-left:18px}.small{font-size:13px;opacity:.75;margin-top:10px;text-align:center}a{color:#bef264}
+</style></head><body>
+<h1>🥭 Maze Mango</h1><p class="sub">Grab every mango, then escape through the gate!</p>
+<div class="hud"><span class="pill">Score: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span><span class="pill">Level: <span id="level">1</span></span><span class="pill">🥭 <span id="got">0/0</span></span><span class="pill" id="timePill">⏱ <span id="time">0</span>s</span></div>
+<div class="wrap"><canvas id="c" width="460" height="460"></canvas>
+<div class="overlay" id="ov"><h2 id="ovTitle">Maze Mango</h2><p id="ovText">Move with <b>Arrow keys / WASD</b>, swipe, or the buttons.<br>Collect <b>all the mangoes</b> 🥭 to unlock the exit gate 🚪, then reach it before time runs out!<br>Each level the maze grows bigger. Leftover seconds become bonus points.</p><button id="startBtn">▶ Start Game</button></div></div>
+<div class="pad"><button class="up" data-d="up" aria-label="Up">▲</button><button class="left" data-d="left" aria-label="Left">◀</button><button class="down" data-d="down" aria-label="Down">▼</button><button class="right" data-d="right" aria-label="Right">▶</button></div>
+<div class="tips"><h3>🥭 Pro tips</h3><ul><li>Stuck? Press <b>H</b> or tap the canvas for a hint path (costs 15 points).</li><li>The gate stays locked until every mango is collected.</li><li>Finishing fast pays 5 bonus points per leftover second.</li><li>Hold a direction to keep walking; swipe repeatedly on touch screens.</li></ul></div>
+<div class="guide"><h3>🥭 Scoring & controls</h3><table><tr><td>Move</td><td>Arrow keys, WASD, swipe, or hold the on-screen buttons to keep walking.</td></tr><tr><td>Mangoes</td><td>+50 points each. Collect them all to unlock the exit gate.</td></tr><tr><td>Exit gate</td><td>Reach the open gate for +100, plus 5 bonus points per second left on the clock.</td></tr><tr><td>Hint</td><td>Press H, double-click, or double-tap the maze: a dotted path to the next mango for 15 points.</td></tr><tr><td>Levels</td><td>Every maze is bigger, with more mangoes and a fresh countdown.</td></tr><tr><td>Game over</td><td>The timer reaching zero. Best score is saved on this device.</td></tr></table><p>Maze Mango is a Jakobe Games original. Every maze is generated fresh, so no two runs take the same route.</p></div>
+<p class="small">P = pause • H / tap maze = hint &nbsp;•&nbsp; <a href="../index.html">← Jakobe Games</a></p>
+<script>
+"use strict";
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this}}
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+// walls per cell: [top,right,bottom,left]
+let cols,rows,cells,player,px,py,mangoes,exit,hintPath=null,hintUntil=0,score,level,timeLeft,playing,paused,particles=[],last=0,moveCd=0,held=null;
+let best=+(localStorage.getItem('mazeMangoBest')||0);$('best').textContent=best;
+let AC=null;function beep(f,d,type){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.09,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.1));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.1))}catch(e){}}
+function genMaze(c,r){
+ const grid=Array.from({length:r},()=>Array.from({length:c},()=>({w:[1,1,1,1],seen:false})));
+ const stack=[[0,0]];grid[0][0].seen=true;
+ const D=[[0,-1,0,2],[1,0,1,3],[0,1,2,0],[-1,0,3,1]];
+ while(stack.length){const[x,y]=stack[stack.length-1];
+   const opts=D.filter(d=>{const nx=x+d[0],ny=y+d[1];return nx>=0&&ny>=0&&nx<c&&ny<r&&!grid[ny][nx].seen});
+   if(!opts.length){stack.pop();continue}
+   const d=opts[(Math.random()*opts.length)|0],nx=x+d[0],ny=y+d[1];
+   grid[y][x].w[d[2]]=0;grid[ny][nx].w[d[3]]=0;grid[ny][nx].seen=true;stack.push([nx,ny]);}
+ // knock out a few extra walls for loops (more fun routes)
+ for(let i=0;i<c*r/9;i++){const x=(Math.random()*c)|0,y=(Math.random()*r)|0;
+   if(x<c-1&&Math.random()<.5){grid[y][x].w[1]=0;grid[y][x+1].w[3]=0}
+   else if(y<r-1){grid[y][x].w[2]=0;grid[y+1][x].w[0]=0}}
+ return grid;
+}
+function setupLevel(lv){
+ cols=Math.min(9+lv*2,21);rows=cols;cells=genMaze(cols,rows);
+ player={x:0,y:0};px=0;py=0;exit={x:cols-1,y:rows-1};
+ const count=Math.min(3+lv,10);mangoes=[];const used=new Set(['0,0',exit.x+','+exit.y]);
+ while(mangoes.length<count){const x=(Math.random()*cols)|0,y=(Math.random()*rows)|0,k=x+','+y;
+   if(used.has(k))continue;used.add(k);mangoes.push({x,y,got:false})}
+ timeLeft=45+lv*22+cols*2;particles=[];hintPath=null;moveCd=0;updateHud();
+}
+function reset(){score=0;level=1;paused=false;setupLevel(level)}
+function gotCount(){return mangoes.filter(m=>m.got).length}
+function updateHud(){$('score').textContent=score;$('level').textContent=level;$('best').textContent=best;
+ $('got').textContent=gotCount()+'/'+mangoes.length;$('time').textContent=Math.max(0,Math.ceil(timeLeft));
+ $('timePill').classList.toggle('warn',timeLeft<=10&&playing)}
+function burst(x,y){const cs=cv.width/cols;for(let i=0;i<14;i++)particles.push({x:(x+.5)*cs,y:(y+.5)*cs,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,l:.6})}
+function tryMove(dx,dy){
+ if(!playing||paused||moveCd>0)return;
+ const wallIdx=dy===-1?0:dx===1?1:dy===1?2:3;
+ if(cells[player.y][player.x].w[wallIdx]){beep(180,.05,'square');moveCd=.09;return}
+ player.x+=dx;player.y+=dy;moveCd=.085;beep(340,.03);
+ const m=mangoes.find(m=>!m.got&&m.x===player.x&&m.y===player.y);
+ if(m){m.got=true;score+=50;burst(m.x,m.y);beep(920,.14,'triangle');
+   if(gotCount()===mangoes.length)beep(1240,.25,'triangle')}
+ if(player.x===exit.x&&player.y===exit.y){
+   if(gotCount()===mangoes.length)return levelDone();
+   beep(220,.15,'square'); // gate still locked
+ }
+ updateHud();
+}
+function showHint(){if(!playing||paused)return;score=Math.max(0,score-15);
+ const target=mangoes.find(m=>!m.got)||exit;
+ const key=(x,y)=>y*cols+x,prev=new Map(),q=[[player.x,player.y]];prev.set(key(player.x,player.y),null);
+ const D=[[0,-1,0],[1,0,1],[0,1,2],[-1,0,3]];
+ while(q.length){const[x,y]=q.shift();if(x===target.x&&y===target.y)break;
+  for(const d of D){if(cells[y][x].w[d[2]])continue;const nx=x+d[0],ny=y+d[1];
+   if(nx<0||ny<0||nx>=cols||ny>=rows||prev.has(key(nx,ny)))continue;
+   prev.set(key(nx,ny),[x,y]);q.push([nx,ny])}}
+ hintPath=[];let cur=[target.x,target.y];
+ while(cur){hintPath.push(cur);cur=prev.get(key(cur[0],cur[1]))}
+ hintUntil=performance.now()+2600;beep(700,.12,'triangle');updateHud()}
+function levelDone(){const bonus=Math.ceil(timeLeft)*5;score+=100+bonus;beep(1040,.3,'triangle');level++;setupLevel(level);updateHud()}
+function gameOver(){playing=false;beep(150,.45,'sawtooth');
+ if(score>best){best=score;localStorage.setItem('mazeMangoBest',best)}
+ $('ovTitle').textContent='⏰ Time Up!';$('ovText').innerHTML='Game over! Score <b>'+score+'</b> • Reached level <b>'+level+'</b><br>Best score: <b>'+best+'</b>';$('startBtn').textContent='↻ Play Again';$('ov').style.display='flex';updateHud()}
+function update(dt){
+ timeLeft-=dt;if(timeLeft<=0){timeLeft=0;updateHud();return gameOver()}
+ if(moveCd>0)moveCd-=dt;
+ if(held)tryMove(held[0],held[1]);
+ px+=(player.x-px)*Math.min(1,dt*16);py+=(player.y-py)*Math.min(1,dt*16);
+ updateHud();
+}
+function draw(t){
+ const cs=cv.width/cols;
+ const g=ctx.createLinearGradient(0,0,cv.width,cv.height);g.addColorStop(0,'#fefce8');g.addColorStop(1,'#fde68a');
+ ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+ // trail tint on visited-ish checker
+ ctx.fillStyle='rgba(132,204,22,.10)';
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if((x+y)%2===0)ctx.fillRect(x*cs,y*cs,cs,cs);
+ // exit gate
+ const unlocked=gotCount()===mangoes.length;
+ ctx.fillStyle=unlocked?'#22c55e':'#9ca3af';
+ ctx.beginPath();ctx.roundRect(exit.x*cs+3,exit.y*cs+3,cs-6,cs-6,6);ctx.fill();
+ ctx.font=Math.floor(cs*.62)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(unlocked?'🚪':'🔒',(exit.x+.5)*cs,(exit.y+.54)*cs);
+ if(unlocked){ctx.strokeStyle='rgba(34,197,94,'+(.5+Math.sin(t/160)*.4)+')';ctx.lineWidth=3;
+   ctx.beginPath();ctx.roundRect(exit.x*cs+1,exit.y*cs+1,cs-2,cs-2,7);ctx.stroke()}
+ if(hintPath&&performance.now()<hintUntil){ctx.fillStyle='rgba(14,165,233,.75)';
+   hintPath.forEach(p=>{ctx.beginPath();ctx.arc((p[0]+.5)*cs,(p[1]+.5)*cs,cs*.13,0,7);ctx.fill()})}
+ // mangoes
+ mangoes.forEach((m,i)=>{if(m.got)return;const bob=Math.sin(t/260+i*1.7)*cs*.06;
+   ctx.font=Math.floor(cs*.66)+'px system-ui';ctx.fillText('🥭',(m.x+.5)*cs,(m.y+.54)*cs+bob)});
+ // walls as hedges
+ ctx.strokeStyle='#3f6212';ctx.lineWidth=Math.max(3,cs*.14);ctx.lineCap='round';
+ ctx.beginPath();
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const w=cells[y][x].w,X=x*cs,Y=y*cs;
+   if(w[0]){ctx.moveTo(X,Y);ctx.lineTo(X+cs,Y)}
+   if(w[3]){ctx.moveTo(X,Y);ctx.lineTo(X,Y+cs)}
+   if(y===rows-1&&w[2]){ctx.moveTo(X,Y+cs);ctx.lineTo(X+cs,Y+cs)}
+   if(x===cols-1&&w[1]){ctx.moveTo(X+cs,Y);ctx.lineTo(X+cs,Y+cs)}}
+ ctx.stroke();
+ ctx.strokeStyle='rgba(163,230,53,.55)';ctx.lineWidth=Math.max(1.5,cs*.05);ctx.stroke();
+ particles=particles.filter(p=>p.l>0);particles.forEach(p=>{p.x+=p.vx/60;p.y+=p.vy/60;p.l-=.02;
+   ctx.globalAlpha=Math.max(0,p.l*1.5);ctx.fillStyle='#fb923c';ctx.beginPath();ctx.arc(p.x,p.y,3.4,0,7);ctx.fill()});ctx.globalAlpha=1;
+ // player (little explorer)
+ const cx=(px+.5)*cs,cy=(py+.5)*cs,r=cs*.34;
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(cx,cy+r*.85,r*.8,r*.28,0,0,7);ctx.fill();
+ ctx.fillStyle='#0ea5e9';ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+ ctx.fillStyle='#fcd9b8';ctx.beginPath();ctx.arc(cx,cy-r*.18,r*.62,0,7);ctx.fill();
+ ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(cx,cy-r*.42,r*.66,Math.PI,0);ctx.fill();
+ ctx.fillRect(cx-r*.85,cy-r*.48,r*1.7,r*.2);
+ ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(cx-r*.22,cy-r*.12,r*.09,0,7);ctx.arc(cx+r*.22,cy-r*.12,r*.09,0,7);ctx.fill();
+ ctx.strokeStyle='#1f2937';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy+r*.02,r*.3,.15*Math.PI,.85*Math.PI);ctx.stroke();
+ if(playing&&!unlocked){ctx.fillStyle='rgba(63,98,18,.9)';ctx.font='bold '+Math.max(12,cs*.42)+'px system-ui';
+   ctx.fillText('🥭 '+(mangoes.length-gotCount())+' to go!',cv.width/2,18)}
+ if(paused&&playing){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#fff';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('⏸ Paused',cv.width/2,cv.height/2)}
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(playing&&!paused)update(dt);draw(t);requestAnimationFrame(loop)}
+function start(){reset();playing=true;$('ov').style.display='none';beep(620,.1,'triangle')}
+$('startBtn').addEventListener('click',start);
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+document.querySelectorAll('.pad button').forEach(b=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();held=DIRS[b.dataset.d];tryMove(held[0],held[1])});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(held===DIRS[b.dataset.d])held=null}))});
+const KEYMAP={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+ if(k.startsWith('arrow')||k===' ')e.preventDefault();
+ if(KEYMAP[k]){held=DIRS[KEYMAP[k]];tryMove(held[0],held[1])}
+ if(k==='p'&&playing)paused=!paused;
+ if(k==='h')showHint();
+ if((k===' '||k==='enter')&&!playing)start()});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(KEYMAP[k]&&held===DIRS[KEYMAP[k]])held=null});
+cv.addEventListener('dblclick',showHint);
+let tx=0,ty=0,tapT=0;
+cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;const now=Date.now();if(now-tapT<320)showHint();tapT=now},{passive:true});
+cv.addEventListener('touchmove',e=>{e.preventDefault();const dx=e.touches[0].clientX-tx,dy=e.touches[0].clientY-ty;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>22){if(Math.abs(dx)>Math.abs(dy))tryMove(Math.sign(dx),0);else tryMove(0,Math.sign(dy));
+  tx=e.touches[0].clientX;ty=e.touches[0].clientY}},{passive:false});
+reset();playing=false;requestAnimationFrame(loop);
+</script></body></html>

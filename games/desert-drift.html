@@ -1,0 +1,180 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Desert Drift — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(180deg,#2b1055,#7a2e0e);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{margin:4px 0;font-size:clamp(24px,5vw,40px);text-shadow:0 3px 0 #0007}.sub{opacity:.92;text-align:center;margin-bottom:6px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}.pill{background:#0007;border:1px solid #fff5;padding:7px 13px;border-radius:999px;font-weight:800}
+#wrap{position:relative;width:min(960px,100%)}canvas{width:100%;display:block;border-radius:16px;box-shadow:0 12px 35px #0009;touch-action:none;background:#e8b26a}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1c0a02c9;border-radius:16px;text-align:center;padding:18px}
+.card{max-width:580px}.card h2{font-size:34px;margin:0 0 8px}.card p{line-height:1.55;font-size:17px}
+.big{font:inherit;font-weight:900;border:0;border-radius:999px;padding:13px 28px;background:linear-gradient(90deg,#ffd21f,#ff6a00);color:#351a00;cursor:pointer;box-shadow:0 5px 0 #8a3b00;font-size:17px}
+#touch{display:flex;justify-content:space-between;width:min(960px,100%);margin-top:10px;gap:10px}
+.tgroup{display:flex;gap:8px}.tbtn{font:inherit;font-weight:900;font-size:20px;border:2px solid #fff6;background:#ffffff26;color:#fff;border-radius:16px;padding:16px 20px;cursor:pointer;user-select:none;touch-action:none}
+.tbtn.on{background:#ffd21f;color:#351a00}
+#msg{min-height:28px;font-size:19px;font-weight:900;text-align:center;text-shadow:0 2px 3px #000;margin-top:6px}
+</style></head><body>
+<h1>🏜️ DESERT DRIFT</h1><div class="sub">Slide around the canyon circuit. 3 laps, 4 checkpoints each. Sand is slow — stay on the road!</div>
+<div id="hud"><span class="pill">🏁 Lap <b id="lap">1/3</b></span><span class="pill">⏱️ <b id="time">0.0</b>s</span><span class="pill">⚡ Best lap <b id="best">—</b></span><span class="pill">🚗 <b id="speed">0</b> km/h</span><span class="pill">⭐ Drift pts <b id="score">0</b></span></div>
+<div id="wrap"><canvas id="c" width="960" height="560"></canvas>
+<div id="overlay"><div class="card"><h2 id="ovTitle">🏜️ Desert Drift</h2><p id="ovText"><b>WASD / Arrow keys</b> to drive. Hold <b>SHIFT</b> (or DRIFT button) while turning to slide and earn drift points!<br>Follow the glowing checkpoint arrow. Complete <b>3 laps</b> as fast as you can.<br>Press <b>R</b> to reset to the track if you get stuck.</p><button class="big" id="startBtn">▶ START ENGINE</button></div></div></div>
+<div id="msg">Follow the ⭐ checkpoint!</div>
+<div id="touch">
+ <div class="tgroup"><button class="tbtn" data-k="left">◀</button><button class="tbtn" data-k="right">▶</button></div>
+ <div class="tgroup"><button class="tbtn" data-k="drift">💨 DRIFT</button><button class="tbtn" data-k="down">🛑</button><button class="tbtn" data-k="up">⛽ GAS</button></div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=960,H=560,$=id=>document.getElementById(id);
+// track: ring between outer and inner rounded rects
+const OUTER={x:70,y:45,w:820,h:470,r:150},INNER={x:215,y:170,w:530,h:220,r:95};
+const CPS=[{x:822,y:280},{x:480,y:108},{x:138,y:280},{x:480,y:452}]; // right, top, left, bottom(finish)
+let state='menu',keys={},touch={};
+let car,lap,cp,time,lapStart,bestLap,score,driftChain,skids=[],dust=[];
+function resetCar(){car={x:480,y:452,a:0,vx:0,vy:0};}
+function reset(){resetCar();lap=1;cp=0;time=0;lapStart=0;bestLap=null;score=0;driftChain=0;skids=[];dust=[];hud();}
+reset();
+function fmt(t){return t.toFixed(1);}
+function hud(){$('lap').textContent=Math.min(lap,3)+'/3';$('time').textContent=fmt(time);
+ $('best').textContent=bestLap?fmt(bestLap)+'s':'—';$('score').textContent=Math.floor(score);
+ const sp=car?Math.hypot(car.vx,car.vy):0;$('speed').textContent=Math.round(sp*.55);}
+function start(){reset();state='race';$('overlay').style.display='none';$('msg').textContent='🏁 GO! Head right to the ⭐ checkpoint!';}
+$('startBtn').onclick=start;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(k==='r'&&state==='race')respawn();
+ if((k===' '||k==='enter')&&(state==='menu'||state==='over'))start();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('.tbtn').forEach(b=>{const k=b.dataset.k;
+ const on=e=>{e.preventDefault();touch[k]=true;b.classList.add('on');};
+ const off=e=>{e.preventDefault();touch[k]=false;b.classList.remove('on');};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);
+ b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);});
+function input(name){
+ if(name==='up')return keys['arrowup']||keys['w']||touch.up;
+ if(name==='down')return keys['arrowdown']||keys['s']||touch.down;
+ if(name==='left')return keys['arrowleft']||keys['a']||touch.left;
+ if(name==='right')return keys['arrowright']||keys['d']||touch.right;
+ if(name==='drift')return keys['shift']||touch.drift;
+ return false;}
+function inRR(px,py,r){if(px<r.x||px>r.x+r.w||py<r.y||py>r.y+r.h)return false;
+ const cx=Math.max(r.x+r.r,Math.min(r.x+r.w-r.r,px)),cy=Math.max(r.y+r.r,Math.min(r.y+r.h-r.r,py));
+ return Math.hypot(px-cx,py-cy)<=r.r||(px>=r.x+r.r&&px<=r.x+r.w-r.r)||(py>=r.y+r.r&&py<=r.y+r.h-r.r);}
+function onRoad(px,py){return inRR(px,py,OUTER)&&!inRR(px,py,INNER);}
+function respawn(){const prev=CPS[(cp+3)%4];car.x=prev.x;car.y=prev.y;car.vx=car.vy=0;
+ const nxt=CPS[cp];car.a=Math.atan2(nxt.y-prev.y,nxt.x-prev.x);$('msg').textContent='🔧 Back on track!';}
+function update(dt){
+ if(state!=='race')return;
+ time+=dt;
+ const fx=Math.cos(car.a),fy=Math.sin(car.a);
+ let fwd=car.vx*fx+car.vy*fy;           // forward speed
+ let latx=car.vx-fx*fwd,laty=car.vy-fy*fwd; // sideways slide
+ const road=onRoad(car.x,car.y);
+ const drifting=input('drift')&&Math.abs(fwd)>90;
+ // steering scales with speed, sharper while drifting
+ const steer=(input('left')?-1:0)+(input('right')?1:0);
+ car.a+=steer*dt*(drifting?3.4:2.35)*Math.min(1,Math.abs(fwd)/140)*(fwd<0?-1:1);
+ const nfx=Math.cos(car.a),nfy=Math.sin(car.a);
+ if(input('up'))fwd+=dt*(road?330:190);
+ if(input('down'))fwd-=dt*(fwd>10?420:170);
+ fwd-=fwd*dt*(road?.55:1.5);            // drag (sand drags hard)
+ fwd=Math.max(-130,Math.min(road?430:230,fwd));
+ const grip=drifting?1.1:(road?7.5:3.2); // low grip = slide
+ const keep=Math.exp(-grip*dt);latx*=keep;laty*=keep;
+ car.vx=nfx*fwd+latx;car.vy=nfy*fwd+laty;
+ car.x+=car.vx*dt;car.y+=car.vy*dt;
+ car.x=Math.max(24,Math.min(W-24,car.x));car.y=Math.max(24,Math.min(H-24,car.y));
+ // drift scoring + effects
+ const slide=Math.hypot(latx,laty);
+ if(slide>70&&Math.abs(fwd)>110){driftChain+=dt;score+=dt*slide*.9;
+   skids.push({x:car.x-nfx*16,y:car.y-nfy*16,a:car.a,life:2.2});
+   if(dust.length<70)dust.push({x:car.x-nfx*20,y:car.y-nfy*20,vx:-car.vx*.15+(Math.random()*30-15),vy:-car.vy*.15+(Math.random()*30-15),r:5+Math.random()*7,life:.7});
+ }else if(driftChain>1.2){$('msg').textContent='💨 Drift chain x'+driftChain.toFixed(1)+'s! Keep sliding!';driftChain=0;}
+ else driftChain=0;
+ skids.forEach(s=>s.life-=dt);skids=skids.filter(s=>s.life>0).slice(-260);
+ dust.forEach(d=>{d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=14*dt;d.life-=dt;});dust=dust.filter(d=>d.life>0);
+ // checkpoint
+ const target=CPS[cp];
+ if(Math.hypot(car.x-target.x,car.y-target.y)<78){
+   if(cp===3){ // crossed finish
+     const lt=time-lapStart;lapStart=time;
+     if(!bestLap||lt<bestLap)bestLap=lt;
+     if(lap>=3)return finish();
+     lap++;$('msg').textContent='🏁 Lap '+lap+'! Last lap '+fmt(lt)+'s — push harder!';
+   }else $('msg').textContent='⭐ Checkpoint! '+(3-cp)+' to the finish line.';
+   cp=(cp+1)%4;score+=150;
+ }
+ hud();
+}
+function finish(){
+ state='over';score+=Math.max(0,900-time*6);
+ const rank=time<75?'👑 DESERT LEGEND! Unreal pace.':time<100?'⭐ Canyon champion!':time<140?'👍 Clean driving!':'😅 The cacti saw some things…';
+ $('ovTitle').textContent='🏁 Race Complete!';
+ $('ovText').innerHTML=rank+'<br><br>Total time: <b>'+fmt(time)+'s</b><br>Best lap: <b>'+fmt(bestLap)+'s</b><br>Drift score: <b>'+Math.floor(score)+'</b>';
+ $('startBtn').textContent='↻ RACE AGAIN';$('overlay').style.display='flex';hud();
+}
+function rrPath(r){x.beginPath();x.moveTo(r.x+r.r,r.y);x.arcTo(r.x+r.w,r.y,r.x+r.w,r.y+r.h,r.r);
+ x.arcTo(r.x+r.w,r.y+r.h,r.x,r.y+r.h,r.r);x.arcTo(r.x,r.y+r.h,r.x,r.y,r.r);x.arcTo(r.x,r.y,r.x+r.w,r.y,r.r);x.closePath();}
+// deterministic desert decorations
+const DEC=[];for(let i=0;i<90;i++){const px=(i*173)%W,py=(i*271)%H;DEC.push({x:px,y:py,t:i%5});}
+function draw(){
+ // sand
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f2c078');g.addColorStop(1,'#dd9448');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='#00000010';for(let i=0;i<40;i++){x.beginPath();x.ellipse((i*211)%W,(i*149)%H,60,12,(i%5)*.6,0,7);x.fill();}
+ // road
+ rrPath(OUTER);x.fillStyle='#4a4a55';x.fill();
+ rrPath(INNER);x.fillStyle='#eab26c';x.fill();
+ // road edges
+ x.lineWidth=6;x.strokeStyle='#fff';rrPath(OUTER);x.stroke();rrPath(INNER);x.stroke();
+ x.lineWidth=3;x.strokeStyle='#ff4040';x.setLineDash([18,18]);rrPath({x:OUTER.x+8,y:OUTER.y+8,w:OUTER.w-16,h:OUTER.h-16,r:OUTER.r-8});x.stroke();x.setLineDash([]);
+ // centre dashes
+ x.strokeStyle='#ffd21faa';x.lineWidth=5;x.setLineDash([26,30]);
+ rrPath({x:142,y:108,w:676,h:345,r:122});x.stroke();x.setLineDash([]);
+ // decorations off-road only
+ DEC.forEach(d=>{if(onRoad(d.x,d.y))return;
+   if(d.t===0){x.strokeStyle='#2e8b47';x.lineWidth=6;x.lineCap='round';
+     x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x,d.y-24);x.moveTo(d.x,d.y-14);x.lineTo(d.x-10,d.y-14);x.lineTo(d.x-10,d.y-22);
+     x.moveTo(d.x,d.y-18);x.lineTo(d.x+10,d.y-18);x.lineTo(d.x+10,d.y-27);x.stroke();}
+   else if(d.t===1){x.fillStyle='#b07a45';x.beginPath();x.ellipse(d.x,d.y,13,8,0,0,7);x.fill();}
+   else{x.fillStyle='#c98d4e';x.beginPath();x.arc(d.x,d.y,4,0,7);x.fill();}});
+ // infield sign
+ x.fillStyle='#7a3b12';x.fillRect(452,246,56,10);x.fillStyle='#a85a1e';rrPath({x:392,y:196,w:176,h:56,r:10});x.fill();
+ x.fillStyle='#fff3d6';x.font='bold 21px system-ui';x.textAlign='center';x.fillText('🏜️ DESERT',480,220);x.font='bold 15px system-ui';x.fillText('DRIFT CIRCUIT',480,240);
+ // start/finish line
+ x.save();x.translate(480,452);for(let r=0;r<8;r++)for(let c=0;c<2;c++){x.fillStyle=(r+c)%2?'#111':'#fff';x.fillRect(-8+c*8,-62+r*15.5,8,15.5);}x.restore();
+ // checkpoints
+ CPS.forEach((p,i)=>{const active=i===cp&&state==='race';
+   x.beginPath();x.arc(p.x,p.y,active?30+Math.sin(performance.now()/180)*5:17,0,7);
+   x.fillStyle=active?'#ffd21f':'#ffffff55';x.fill();x.lineWidth=4;x.strokeStyle=active?'#fff':'#ffffff88';x.stroke();
+   x.font=(active?'30px':'18px')+' system-ui';x.textAlign='center';x.textBaseline='middle';
+   x.fillText(i===3?'🏁':'⭐',p.x,p.y+1);x.textBaseline='alphabetic';});
+ // skid marks + dust
+ x.strokeStyle='#1a1a1a88';x.lineWidth=5;x.lineCap='round';
+ skids.forEach(s=>{x.globalAlpha=Math.min(.6,s.life*.4);x.beginPath();
+   x.moveTo(s.x-Math.cos(s.a)*8,s.y-Math.sin(s.a)*8);x.lineTo(s.x+Math.cos(s.a)*8,s.y+Math.sin(s.a)*8);x.stroke();});
+ x.globalAlpha=1;
+ dust.forEach(d=>{x.fillStyle='rgba(230,190,130,'+(d.life*.55)+')';x.beginPath();x.arc(d.x,d.y,d.r,0,7);x.fill();});
+ drawCar();
+ // direction arrow to checkpoint
+ if(state==='race'){const t=CPS[cp],a=Math.atan2(t.y-car.y,t.x-car.x);
+   const ax=car.x+Math.cos(a)*52,ay=car.y+Math.sin(a)*52;
+   x.save();x.translate(ax,ay);x.rotate(a);x.fillStyle='#ffd21f';x.strokeStyle='#8a5a00';x.lineWidth=2;
+   x.beginPath();x.moveTo(16,0);x.lineTo(-8,-10);x.lineTo(-3,0);x.lineTo(-8,10);x.closePath();x.fill();x.stroke();x.restore();}
+ if(state==='race'&&!onRoad(car.x,car.y)){x.fillStyle='#7a2e0e';x.font='bold 20px system-ui';x.textAlign='center';
+   x.fillText('⚠️ SAND! Get back on the road!',480,34);}
+}
+function drawCar(){
+ x.save();x.translate(car.x,car.y);x.rotate(car.a);
+ x.fillStyle='#0006';x.beginPath();x.ellipse(2,5,30,16,0,0,7);x.fill();
+ x.fillStyle='#16161c';[[-17,-15],[13,-15],[-17,9],[13,9]].forEach(w=>{rrPath({x:w[0],y:w[1],w:15,h:8,r:3});x.fill();});
+ const g=x.createLinearGradient(-28,0,28,0);g.addColorStop(0,'#c2185b');g.addColorStop(.55,'#ff2e7e');g.addColorStop(1,'#ff7a00');
+ x.fillStyle=g;rrPath({x:-29,y:-14,w:58,h:28,r:11});x.fill();
+ x.fillStyle='#fff';x.fillRect(-29,-3,58,6);
+ x.fillStyle='#123a5c';rrPath({x:-11,y:-11,w:24,h:22,r:7});x.fill();
+ x.fillStyle='#bfe8ff';rrPath({x:2,y:-9,w:9,h:18,r:4});x.fill();
+ x.fillStyle='#2b2b33';x.fillRect(-31,-16,7,32); // spoiler
+ x.fillStyle='#ffe98a';x.beginPath();x.arc(27,-9,4,0,7);x.arc(27,9,4,0,7);x.fill();
+ x.restore();
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+hud();requestAnimationFrame(loop);
+</script></body></html>

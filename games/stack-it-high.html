@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Stack It High — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#0c4a6e,#312e81 55%,#701a3a);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{margin:4px 0 2px;font-size:clamp(28px,6vw,44px);background:linear-gradient(90deg,#fde047,#fb923c,#f472b6,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.88;margin:0 0 10px;text-align:center}.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+.pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:6px 14px;border-radius:999px;font-weight:700}
+.wrap{position:relative;width:min(94vw,420px)}canvas{width:100%;aspect-ratio:420/560;display:block;border-radius:18px;border:3px solid #f472b6;box-shadow:0 18px 50px rgba(0,0,0,.55);touch-action:none;cursor:pointer}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(15,10,45,.8);border-radius:18px;padding:20px}
+.overlay h2{margin:0 0 8px;font-size:30px}.overlay p{margin:4px 0;line-height:1.5;max-width:330px}
+button{cursor:pointer;border:0;border-radius:999px;padding:12px 26px;font-size:17px;font-weight:800;color:#500724;background:linear-gradient(90deg,#fde047,#f472b6);box-shadow:0 6px 18px rgba(244,114,182,.5);margin-top:14px}
+button:active{transform:scale(.96)}
+.drop{width:min(94vw,420px);margin-top:10px;padding:16px;font-size:19px}
+.guide{width:min(94vw,420px);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 18px;margin:12px 0 4px;line-height:1.55;font-size:14px}.guide h3{margin:2px 0 8px;font-size:16px}.guide table{width:100%;border-collapse:collapse}.guide td{padding:5px 4px;border-top:1px solid rgba(255,255,255,.14);vertical-align:top}.guide td:first-child{font-weight:700;white-space:nowrap;padding-right:12px}.guide p{margin:8px 0 2px;opacity:.88}.tips{width:min(94vw,420px);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px 18px;margin-top:14px;line-height:1.55;font-size:14px}.tips h3{margin:2px 0 6px;font-size:16px}.tips ul{margin:0;padding-left:18px}.small{font-size:13px;opacity:.8;margin-top:10px;text-align:center}a{color:#f9a8d4}
+</style></head><body>
+<h1>🏗️ Stack It High</h1><p class="sub">Time the drop. Perfect landings grow your block!</p>
+<div class="hud"><span class="pill">Height: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span><span class="pill">✨ Perfects: <span id="perfects">0</span></span><span class="pill">Combo: <span id="combo">×1</span></span></div>
+<div class="wrap"><canvas id="c" width="420" height="560"></canvas>
+<div class="overlay" id="ov"><h2 id="ovTitle">Stack It High</h2><p id="ovText">A block slides back and forth — <b>click, tap, or press Space</b> to drop it.<br>Overhang gets sliced off, so the tower gets thinner!<br>Land it <b>perfectly</b> for bonus points, a combo multiplier, and a slightly wider block. Miss completely and it's over.</p><button id="startBtn">▶ Start Stacking</button></div></div>
+<button class="drop" id="dropBtn">⬇ DROP BLOCK</button>
+<div class="tips"><h3>🏗️ Pro tips</h3><ul><li>Watch the dashed guide lines — they mark the edges of the block below.</li><li>Perfect drops grow the block back and raise your combo multiplier.</li><li>The block speeds up as the tower grows. Every 10 floors is a milestone!</li><li>A tiny overhang is fine; a total miss ends the run.</li></ul></div>
+<div class="guide"><h3>🏗️ Scoring & controls</h3><table><tr><td>Drop</td><td>Click or tap the tower, press Space or Down, or hit the big DROP button.</td></tr><tr><td>Clean landing</td><td>+10 points. Any overhang is sliced off and tumbles away.</td></tr><tr><td>Perfect landing</td><td>Within a few pixels of exact: combo points, a wider block, and sparkle effects.</td></tr><tr><td>Combo</td><td>Consecutive perfects multiply the bonus. One sloppy drop resets it.</td></tr><tr><td>Milestones</td><td>Every 10 floors celebrates — and the sliding block keeps getting faster.</td></tr><tr><td>Game over</td><td>Missing the tower completely. Your best height is saved on this device.</td></tr></table><p>Stack It High is a Jakobe Games original. One button, endless towers — how high can you build before it topples?</p></div>
+<p class="small"><a href="../index.html">← Jakobe Games</a></p>
+<script>
+"use strict";
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this}}
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,$=id=>document.getElementById(id);
+const BH=30,GROUND=H-56;
+let stack,moving,falling,particles,floaters,score,perfects,combo,playing,cameraY,cameraTarget,last=0,shake=0;
+let best=+(localStorage.getItem('stackItHighBest')||0);$('best').textContent=best;
+let AC=null;function beep(f,d,type){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.1,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.1));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.1))}catch(e){}}
+function colFor(i){return'hsl('+((i*24+8)%360)+',85%,60%)'}
+function colDark(i){return'hsl('+((i*24+8)%360)+',80%,42%)'}
+function newMoving(){
+ const top=stack[stack.length-1],speed=Math.min(430,175+stack.length*11);
+ const fromLeft=stack.length%2===0;
+ moving={x:fromLeft?-top.w:W,w:top.w,dir:fromLeft?1:-1,speed,idx:stack.length};
+}
+function reset(){
+ stack=[{x:W/2-105,w:210,idx:0}];falling=[];particles=[];floaters=[];
+ score=0;perfects=0;combo=0;cameraY=0;cameraTarget=0;shake=0;newMoving();updateHud();
+}
+function updateHud(){$('score').textContent=stack?stack.length-1:0;$('best').textContent=best;
+ $('perfects').textContent=perfects;$('combo').textContent='×'+(1+Math.min(combo,8))}
+function floater(x,y,text,col){floaters.push({x,y,text,col,l:1})}
+function burst(x,y,col){for(let i=0;i<18;i++)particles.push({x,y,vx:(Math.random()-.5)*300,vy:-Math.random()*260-40,l:.7,col})}
+function drop(){
+ if(!playing||!moving)return;
+ const top=stack[stack.length-1];
+ const left=Math.max(moving.x,top.x),right=Math.min(moving.x+moving.w,top.x+top.w);
+ const overlap=right-left,offset=moving.x-top.x;
+ const yWorld=GROUND-(stack.length)*BH; // top surface y of new block (world coords, camera applied in draw)
+ if(overlap<=2){ // total miss
+   falling.push({x:moving.x,w:moving.w,y:yWorld,vy:60,vx:moving.dir*90,rot:0,vr:moving.dir*2.2,idx:moving.idx});
+   moving=null;beep(140,.45,'sawtooth');shake=10;setTimeout(gameOver,650);return;
+ }
+ if(Math.abs(offset)<=5){ // PERFECT
+   combo++;perfects++;score+=10*combo;
+   const grow=Math.min(14,W*.72-top.w);
+   const nw=Math.max(top.w,Math.min(top.w+grow,W*.72));
+   stack.push({x:top.x-(nw-top.w)/2,w:nw,idx:moving.idx});
+   burst(top.x+top.w/2,yWorld,'#fde047');
+   floater(W/2,yWorld-16,'✨ PERFECT +'+(10*combo),'#fde047');
+   beep(760+combo*60,.18,'triangle');setTimeout(()=>beep(1140+combo*60,.16,'triangle'),70);
+ }else{
+   combo=0;score+=10;
+   // sliced-off piece falls
+   if(offset>0)falling.push({x:right,w:moving.x+moving.w-right,y:yWorld,vy:40,vx:70,rot:0,vr:2,idx:moving.idx});
+   else falling.push({x:moving.x,w:left-moving.x,y:yWorld,vy:40,vx:-70,rot:0,vr:-2,idx:moving.idx});
+   stack.push({x:left,w:overlap,idx:moving.idx});
+   floater(left+overlap/2,yWorld-14,'+10','#fff');
+   beep(300,.09,'square');shake=Math.min(6,Math.abs(offset)/9);
+ }
+ if(stack.length-1>best){best=stack.length-1;localStorage.setItem('stackItHighBest',best)}
+ const floors=stack.length-1;
+ if(floors>0&&floors%10===0){floater(W/2,yWorld-52,'🎉 '+floors+' FLOORS!','#7dd3fc');burst(W/2,yWorld,'#7dd3fc');burst(W/2-70,yWorld,'#f472b6');burst(W/2+70,yWorld,'#fde047');beep(880,.25,'triangle')}
+ cameraTarget=Math.max(0,(stack.length-9)*BH);
+ newMoving();updateHud();
+}
+function gameOver(){
+ if(!playing)return;playing=false;
+ $('ovTitle').textContent='🏚️ Tower Toppled!';
+ $('ovText').innerHTML='You stacked <b>'+(stack.length-1)+'</b> blocks high with <b>'+perfects+'</b> perfect landings.<br>Score: <b>'+score+'</b> &nbsp;•&nbsp; Best height: <b>'+best+'</b>';
+ $('startBtn').textContent='↻ Stack Again';$('ov').style.display='flex';updateHud();
+}
+function update(dt){
+ if(moving&&playing){moving.x+=moving.dir*moving.speed*dt;
+   if(moving.x+moving.w>W+30){moving.x=W+30-moving.w;moving.dir=-1}
+   if(moving.x<-30){moving.x=-30;moving.dir=1}}
+ falling.forEach(f=>{f.vy+=950*dt;f.y+=f.vy*dt;f.x+=f.vx*dt;f.rot+=f.vr*dt});
+ falling=falling.filter(f=>f.y-cameraY<H+90);
+ cameraY+=(cameraTarget-cameraY)*Math.min(1,dt*5);
+ if(shake>0)shake=Math.max(0,shake-dt*26);
+}
+function drawBlock(x,y,w,idx,alpha){
+ ctx.save();if(alpha!==undefined)ctx.globalAlpha=alpha;
+ const g=ctx.createLinearGradient(x,y,x,y+BH);g.addColorStop(0,colFor(idx));g.addColorStop(1,colDark(idx));
+ ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,w,BH-2,5);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.roundRect(x+3,y+3,Math.max(0,w-6),7,3);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.16)';for(let wx=x+12;wx<x+w-10;wx+=26)ctx.fillRect(wx,y+14,11,10);
+ ctx.restore();
+}
+function draw(t){
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ const alt=Math.min(1,cameraY/1400);
+ sky.addColorStop(0,'hsl('+(210-alt*60)+',75%,'+(32-alt*20)+'%)');
+ sky.addColorStop(.65,'hsl('+(265-alt*40)+',65%,'+(34-alt*14)+'%)');
+ sky.addColorStop(1,'hsl(335,70%,36%)');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // stars appear as you climb
+ ctx.fillStyle='#fff';for(let i=0;i<60;i++){const sx=(i*73)%W,sy=((i*131)-cameraY*.25)%H;
+   ctx.globalAlpha=alt*(.4+((i*7)%10)/16);ctx.fillRect(sx,sy<0?sy+H:sy,2,2)}
+ ctx.globalAlpha=1;
+ // sun / moon + clouds
+ ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(W-62,72,30,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.85)';
+ [[70,90],[300,150],[130,230]].forEach((c,i)=>{const cy=((c[1]+cameraY*.45)%(H+80))-40;
+   ctx.beginPath();ctx.ellipse(c[0]+Math.sin(t/2400+i)*9,cy,42,15,0,0,7);ctx.ellipse(c[0]+26,cy+5,30,12,0,0,7);ctx.fill()});
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ // ground (only near base)
+ const gy=GROUND+cameraY;
+ if(gy<H+40){ctx.fillStyle='#1f2937';ctx.fillRect(0,gy,W,H-gy+40);
+   ctx.fillStyle='#374151';ctx.fillRect(0,gy,W,8);
+   ctx.fillStyle='#fbbf24';for(let x=6;x<W;x+=34)ctx.fillRect(x,gy+18,18,4)}
+ // tower
+ stack.forEach((b,i)=>{const y=GROUND-(i+1)*BH+cameraY;if(y>-BH-10&&y<H+10)drawBlock(b.x,y,b.w,b.idx)});
+ // guide lines from moving block
+ if(moving&&playing){const top=stack[stack.length-1],y=GROUND-(stack.length+1)*BH+cameraY;
+   ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([5,6]);ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(top.x,y+BH);ctx.lineTo(top.x,y+BH+26);
+   ctx.moveTo(top.x+top.w,y+BH);ctx.lineTo(top.x+top.w,y+BH+26);ctx.stroke();ctx.setLineDash([]);
+   drawBlock(moving.x,y,moving.w,moving.idx)}
+ // falling slices
+ falling.forEach(f=>{ctx.save();ctx.translate(f.x+f.w/2,f.y+cameraY+BH/2);ctx.rotate(f.rot);
+   ctx.translate(-f.w/2,-BH/2);drawBlock(0,0,f.w,f.idx,.92);ctx.restore()});
+ particles=particles.filter(p=>p.l>0);particles.forEach(p=>{p.x+=p.vx/60;p.y+=p.vy/60;p.vy+=9;p.l-=.02;
+   ctx.globalAlpha=Math.max(0,p.l*1.4);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y+cameraY,3.4,0,7);ctx.fill()});ctx.globalAlpha=1;
+ floaters=floaters.filter(f=>f.l>0);floaters.forEach(f=>{f.y-=34/60;f.l-=.016;
+   ctx.globalAlpha=Math.max(0,f.l);ctx.fillStyle=f.col;ctx.font='bold 21px system-ui';ctx.textAlign='center';
+   ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=4;ctx.strokeText(f.text,f.x,f.y+cameraY);ctx.fillText(f.text,f.x,f.y+cameraY)});ctx.globalAlpha=1;
+ ctx.restore();
+ // height meter
+ if(stack.length>1){ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 15px system-ui';ctx.textAlign='left';
+   ctx.fillText('🏢 '+(stack.length-1)+' floors',12,26)}
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw(t);requestAnimationFrame(loop)}
+function start(){reset();playing=true;$('ov').style.display='none';beep(620,.1,'triangle')}
+$('startBtn').addEventListener('click',e=>{e.stopPropagation();start()});
+cv.addEventListener('pointerdown',()=>{if(playing)drop()});
+$('dropBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(playing)drop();else start()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+ if(k===' '||k==='arrowdown'){e.preventDefault();if(playing)drop();else start()}
+ if(k==='enter'&&!playing)start()});
+reset();playing=false;requestAnimationFrame(loop);
+</script></body></html>

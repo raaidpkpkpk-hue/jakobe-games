@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Reaction Rocket — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#2b3a8f,#070b26 70%);color:#fff;min-height:100vh;padding:12px;display:flex;flex-direction:column;align-items:center}
+h1{margin:2px 0;font-size:clamp(26px,6vw,42px);text-shadow:0 3px 0 #0008}.sub{opacity:.9;text-align:center;margin-bottom:6px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}.pill{background:#ffffff1c;border:1px solid #fff4;padding:7px 14px;border-radius:999px;font-weight:800}
+#arena{position:relative;width:min(640px,100%);min-height:430px;background:linear-gradient(180deg,#101a4d,#1b2a6b);border:2px solid #6ea8ff66;border-radius:20px;overflow:hidden;box-shadow:0 14px 35px #000a}
+.star{position:absolute;color:#fff;opacity:.7;pointer-events:none}
+#big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;cursor:pointer;user-select:none}
+#rocket{font-size:96px;line-height:1;transition:transform .25s}
+#bigText{font-size:clamp(24px,5vw,36px);font-weight:900;text-shadow:0 3px 6px #000}
+#bigSub{opacity:.9;font-size:16px}
+#grid{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;padding:16px}
+.cell{border-radius:16px;background:#ffffff14;border:2px dashed #ffffff33;display:flex;align-items:center;justify-content:center;font-size:56px;cursor:pointer;user-select:none}
+.cell.on{background:radial-gradient(circle,#ffd21f,#ff8a00);border-style:solid;border-color:#fff;box-shadow:0 0 24px #ffd21faa}
+.cell.hit{background:#37e05a}.cell.miss{background:#ff404066}
+#msg{min-height:30px;font-size:20px;font-weight:900;text-align:center;margin-top:10px;text-shadow:0 2px 3px #000}
+#overlay{position:fixed;inset:0;background:#05081fd9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.card{text-align:center;max-width:560px;background:#141d52;border:2px solid #6ea8ff88;border-radius:22px;padding:26px;box-shadow:0 18px 45px #000a}.card h2{margin:0 0 8px;font-size:34px}.card p{line-height:1.55;font-size:17px}
+.bigbtn{font:inherit;font-weight:900;border:0;border-radius:999px;padding:14px 30px;background:linear-gradient(90deg,#ffd21f,#ff8a00);color:#351a00;cursor:pointer;box-shadow:0 5px 0 #9a4b00;font-size:18px}
+</style></head><body>
+<h1>🚀 REACTION ROCKET</h1><div class="sub">10 mini-challenges: launch on green, whack the stars. How fast are you?</div>
+<div id="hud"><span class="pill">Round <b id="round">0/10</b></span><span class="pill">⭐ Score <b id="score">0</b></span><span class="pill">⚡ Best <b id="best">—</b></span><span class="pill">🎯 Avg <b id="avg">—</b></span></div>
+<div id="arena">
+ <div id="big"><div id="rocket">🚀</div><div id="bigText">Ready?</div><div id="bigSub"></div></div>
+ <div id="grid"></div>
+</div>
+<div id="msg"></div>
+<div id="overlay"><div class="card"><h2 id="ovTitle">🚀 Reaction Rocket</h2><p id="ovText"><b>Launch rounds:</b> wait for the rocket to turn <span style="color:#5ee06a"><b>GREEN</b></span>, then tap / click / press <b>SPACE</b> as fast as you can. Tap too early = false start!<br><br><b>Whack rounds:</b> tap the ⭐ star before it vanishes (or press keys <b>1–9</b>).<br><br>Under 200ms = lightning. Can you beat 150ms?</p><button class="bigbtn" id="startBtn">▶ LAUNCH</button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// starfield
+for(let i=0;i<45;i++){const s=document.createElement('div');s.className='star';s.textContent='✦';
+ s.style.left=((i*137)%100)+'%';s.style.top=((i*89)%100)+'%';s.style.fontSize=(8+(i%4)*4)+'px';$('arena').appendChild(s);}
+// whack grid
+const cells=[];
+for(let i=0;i<9;i++){const c=document.createElement('div');c.className='cell';c.textContent='';
+ c.addEventListener('pointerdown',e=>{e.preventDefault();whack(i);});$('grid').appendChild(c);cells.push(c);}
+let state='menu',round=0,score=0,times=[],best=null;
+let goTime=0,waitTimer=null,whackTimer=null,activeCell=-1,roundDone=false;
+const TOTAL=10;
+function hud(){$('round').textContent=Math.min(round+(state==='menu'?0:1),TOTAL)+'/'+TOTAL;$('score').textContent=score;
+ $('best').textContent=best?best+'ms':'—';
+ $('avg').textContent=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length)+'ms':'—';}
+function showBig(rocket,text,sub,bg){$('grid').style.display='none';$('big').style.display='flex';
+ $('rocket').textContent=rocket;$('bigText').textContent=text;$('bigSub').textContent=sub||'';
+ $('arena').style.background=bg||'linear-gradient(180deg,#101a4d,#1b2a6b)';}
+function start(){round=0;score=0;times=[];best=null;$('overlay').style.display='none';nextRound();}
+function nextRound(){
+ clearTimeout(waitTimer);clearTimeout(whackTimer);roundDone=false;activeCell=-1;
+ if(round>=TOTAL)return gameOver();
+ hud();
+ if(round%2===0)launchRound();else whackRound();
+}
+function launchRound(){
+ state='wait';
+ showBig('🚀','Wait for green…','Round '+(round+1)+' — do NOT tap yet!','linear-gradient(180deg,#5c1020,#8f1d2c)');
+ $('rocket').style.transform='scale(1)';
+ $('msg').textContent='🔴 Hold… hold…';
+ waitTimer=setTimeout(()=>{
+   state='go';goTime=performance.now();
+   showBig('🚀','GO! TAP!','','linear-gradient(180deg,#0d5c2a,#1d9e4b)');
+   $('rocket').style.transform='scale(1.25) rotate(-8deg)';
+   $('msg').textContent='🟢 NOW!';
+   waitTimer=setTimeout(()=>{if(state==='go')finishRound(null,'🐢 Too slow! The rocket left without you.');},2500);
+ },900+Math.random()*2200);
+}
+function whackRound(){
+ state='whack';
+ $('big').style.display='none';$('grid').style.display='grid';
+ $('arena').style.background='linear-gradient(180deg,#101a4d,#1b2a6b)';
+ cells.forEach(c=>{c.className='cell';c.textContent='';});
+ $('msg').textContent='⭐ Round '+(round+1)+' — whack the star! (keys 1–9 work too)';
+ const delay=350+Math.random()*900;
+ whackTimer=setTimeout(()=>{
+   activeCell=Math.floor(Math.random()*9);goTime=performance.now();
+   cells[activeCell].classList.add('on');cells[activeCell].textContent='⭐';
+   const windowMs=Math.max(650,1250-round*60);
+   whackTimer=setTimeout(()=>{if(state==='whack'&&!roundDone){
+     cells[activeCell].classList.remove('on');cells[activeCell].classList.add('miss');cells[activeCell].textContent='💨';
+     finishRound(null,'💨 The star escaped!');}},windowMs);
+ },delay);
+}
+function whack(i){
+ if(state!=='whack'||roundDone||activeCell<0)return;
+ if(i===activeCell){
+   const ms=Math.round(performance.now()-goTime);roundDone=true;clearTimeout(whackTimer);
+   cells[i].classList.remove('on');cells[i].classList.add('hit');cells[i].textContent='💥';
+   finishRound(ms,'⭐ Whacked in '+ms+'ms!');
+ }else{
+   cells[i].classList.add('miss');score=Math.max(0,score-25);
+   $('msg').textContent='❌ Wrong cell! −25 pts';hud();
+   setTimeout(()=>cells[i].classList.remove('miss'),300);
+ }
+}
+function tapBig(){
+ if(state==='wait'){clearTimeout(waitTimer);finishRound(null,'🚫 FALSE START! Too eager, pilot.');}
+ else if(state==='go'){const ms=Math.round(performance.now()-goTime);clearTimeout(waitTimer);finishRound(ms,'🚀 Launched in '+ms+'ms!');}
+}
+$('big').addEventListener('pointerdown',e=>{e.preventDefault();tapBig();});
+addEventListener('keydown',e=>{
+ if(e.key===' '){e.preventDefault();if(state==='menu'||state==='over')start();else tapBig();}
+ if(e.key>='1'&&e.key<='9')whack(+e.key-1);
+});
+function finishRound(ms,msg){
+ if(roundDone&&ms===null&&state==='whack')return;
+ roundDone=true;state='between';round++;
+ let pts=0;
+ if(ms!==null){times.push(ms);if(!best||ms<best)best=ms;
+   pts=Math.max(50,600-ms);score+=pts;
+   msg+='  +'+pts+' pts'+(ms<180?' ⚡ LIGHTNING!':ms<250?' 🔥 Fast!':ms<350?' 👍 Nice.':'');
+ }
+ $('msg').textContent=msg;hud();
+ setTimeout(nextRound,1250);
+}
+function gameOver(){
+ state='over';
+ const avg=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):0;
+ const rank=best&&best<170?'⚡ SUPERHUMAN reflexes!':best&&best<220?'🚀 Rocket-grade reactions!':best&&best<300?'👍 Sharp pilot!':'😅 The rocket is patient. Mostly.';
+ $('ovTitle').textContent='🏁 Mission Complete';
+ $('ovText').innerHTML=rank+'<br><br>⭐ Score: <b>'+score+'</b><br>⚡ Best reaction: <b>'+(best?best+'ms':'—')+'</b><br>🎯 Average: <b>'+(avg?avg+'ms':'—')+'</b> over '+times.length+' hits';
+ $('startBtn').textContent='↻ FLY AGAIN';$('overlay').style.display='flex';
+ showBig('🏆','Mission complete!','Score '+score);hud();
+}
+$('startBtn').onclick=start;hud();
+</script></body></html>

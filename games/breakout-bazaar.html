@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Breakout Bazaar — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 550px at 15% 0,#831843,transparent),radial-gradient(900px 550px at 90% 100%,#164e63,transparent),#12071f;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{margin:4px 0 2px;font-size:clamp(28px,6vw,44px);background:linear-gradient(90deg,#f0abfc,#fb7185,#fbbf24,#34d399,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.85;margin:0 0 10px;text-align:center}.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:999px;font-weight:700}
+.wrap{position:relative;width:min(94vw,460px)}canvas{width:100%;aspect-ratio:460/560;display:block;border-radius:18px;border:3px solid #e879f9;box-shadow:0 18px 50px rgba(0,0,0,.55);background:#1b1030;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(18,5,32,.8);border-radius:18px;padding:20px}
+.overlay h2{margin:0 0 8px;font-size:30px}.overlay p{margin:4px 0;line-height:1.5;max-width:340px}
+button{cursor:pointer;border:0;border-radius:999px;padding:12px 26px;font-size:17px;font-weight:800;color:#3b0764;background:linear-gradient(90deg,#f0abfc,#fbbf24);box-shadow:0 6px 18px rgba(232,121,249,.45);margin-top:14px}
+button:active{transform:scale(.96)}.guide{width:min(94vw,460px);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 18px;margin:12px 0 4px;line-height:1.55;font-size:14px}.guide h3{margin:2px 0 8px;font-size:16px}.guide table{width:100%;border-collapse:collapse}.guide td{padding:5px 4px;border-top:1px solid rgba(255,255,255,.14);vertical-align:top}.guide td:first-child{font-weight:700;white-space:nowrap;padding-right:12px}.guide p{margin:8px 0 2px;opacity:.88}.tips{width:min(94vw,460px);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px 18px;margin-top:14px;line-height:1.55;font-size:14px}.tips h3{margin:2px 0 6px;font-size:16px}.tips ul{margin:0;padding-left:18px}.small{font-size:13px;opacity:.75;margin-top:10px;text-align:center}a{color:#f0abfc}
+.legend{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:13px}.legend span{background:rgba(255,255,255,.1);padding:4px 10px;border-radius:999px}
+</style></head><body>
+<h1>🧱 Breakout Bazaar</h1><p class="sub">Smash the market stalls, catch the power-ups!</p>
+<div class="hud"><span class="pill">Score: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span><span class="pill">Level: <span id="level">1</span></span><span class="pill">❤️ <span id="lives">3</span></span></div>
+<div class="wrap"><canvas id="c" width="460" height="560"></canvas>
+<div class="overlay" id="ov"><h2 id="ovTitle">Breakout Bazaar</h2><p id="ovText">Move the paddle with <b>mouse, touch-drag, or ← → / A D</b>.<br><b>Click / tap / Space</b> to launch the ball.<br>Clear every brick to reach the next level. Catch falling capsules for power-ups!</p><button id="startBtn">▶ Start Game</button></div></div>
+<div class="legend"><span>🟪 W = Wide paddle</span><span>🟦 M = Multi-ball</span><span>🟩 S = Slow ball</span><span>🟥 + = Extra life</span></div>
+<div class="tips"><h3>🧱 Pro tips</h3><ul><li>Hit the ball with the paddle edge to aim it into corners.</li><li>Bricks smashed without touching the paddle build a combo — every 4th in a row pays double.</li><li>Striped bricks take two hits and crack after the first.</li><li>Multi-ball is chaos insurance: one ball can fall while others keep scoring.</li></ul></div>
+<div class="guide"><h3>🧱 Scoring & controls</h3><table><tr><td>Move</td><td>Mouse, touch-drag, or Left/Right arrow keys and A/D.</td></tr><tr><td>Launch</td><td>Click, tap, or press Space. The ball sticks to the paddle until you launch.</td></tr><tr><td>Bricks</td><td>10 points each; striped two-hit bricks pay 25. Smashed in a combo, every 4th brick pays double.</td></tr><tr><td>Power-ups</td><td>W widens the paddle, M splits the ball, S slows everything down, + adds a life.</td></tr><tr><td>Levels</td><td>Clear every brick for +100 and a fresh, taller wall. Later levels add gaps and tougher bricks.</td></tr><tr><td>Lives</td><td>You start with 3. The run ends when the last ball falls past the paddle.</td></tr></table><p>Breakout Bazaar is a Jakobe Games original. Angle your shots off the paddle edges to reach stubborn corner bricks.</p></div>
+<p class="small">P = pause &nbsp;•&nbsp; <a href="../index.html">← Jakobe Games</a></p>
+<script>
+"use strict";
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,$=id=>document.getElementById(id);
+const COLS=9,BW=46,BH=20,GAP=4,OX=(W-COLS*(BW+GAP)+GAP)/2,OY=56;
+const COLORS=['#ef4444','#f97316','#facc15','#22c55e','#06b6d4','#8b5cf6','#ec4899'];
+let paddle,balls,bricks,drops,score,lives,level,combo=0,playing,paused,launched,keys={},particles=[],wideUntil=0,slowUntil=0,last=0;
+let best=+(localStorage.getItem('breakoutBazaarBest')||0);$('best').textContent=best;
+let AC=null;function beep(f,d){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.07));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.07))}catch(e){}}
+function makeLevel(lv){
+ bricks=[];const rows=Math.min(5+lv,8);
+ for(let r=0;r<rows;r++)for(let c=0;c<COLS;c++){
+   if(lv>=2&&(r+c)%7===3&&lv%2===0)continue;               // gaps on even levels
+   if(lv>=3&&r===2&&(c===0||c===COLS-1))continue;
+   const tough=(lv>=2&&r===0&&c%3===1)||(lv>=4&&r===1&&c%4===2);
+   bricks.push({x:OX+c*(BW+GAP),y:OY+r*(BH+GAP),w:BW,h:BH,hp:tough?2:1,max:tough?2:1,col:COLORS[r%COLORS.length],alive:true});
+ }
+}
+function resetBall(){balls=[{x:paddle.x+paddle.w/2,y:paddle.y-10,vx:0,vy:0,r:8}];launched=false}
+function reset(){paddle={x:W/2-45,y:H-34,w:90,h:14,speed:520};score=0;lives=3;level=1;combo=0;drops=[];particles=[];wideUntil=0;slowUntil=0;paused=false;makeLevel(level);resetBall();updateHud()}
+function updateHud(){$('score').textContent=score;$('level').textContent=level;$('lives').textContent=Math.max(0,lives);$('best').textContent=best}
+function launch(){if(!launched&&playing){launched=true;const sp=340+level*22,a=-Math.PI/2+(Math.random()*.5-.25);balls[0].vx=Math.cos(a)*sp;balls[0].vy=Math.sin(a)*sp;beep(660,.08)}}
+function burst(x,y,col){for(let i=0;i<10;i++)particles.push({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.6,col})}
+function maybeDrop(x,y){if(Math.random()<.16){const types=['W','M','S','+'];drops.push({x,y,vy:150,type:types[(Math.random()*types.length)|0]})}}
+function applyDrop(t){beep(920,.14);
+ if(t==='W'){paddle.w=140;wideUntil=performance.now()+12000}
+ else if(t==='S'){slowUntil=performance.now()+9000;balls.forEach(b=>{b.vx*=.65;b.vy*=.65})}
+ else if(t==='+'){lives=Math.min(6,lives+1)}
+ else if(t==='M'&&launched){const src=balls[0];[-.55,.55].forEach(a=>{const sp=Math.hypot(src.vx,src.vy)||360,ang=Math.atan2(src.vy,src.vx)+a;balls.push({x:src.x,y:src.y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:8})})}
+ updateHud()}
+function nextLevel(){level++;score+=100;beep(1040,.25);drops=[];paddle.w=90;makeLevel(level);resetBall();updateHud()}
+function loseLife(){lives--;beep(170,.35);updateHud();if(lives<=0)return gameOver();drops=[];paddle.w=90;resetBall()}
+function gameOver(){playing=false;if(score>best){best=score;localStorage.setItem('breakoutBazaarBest',best)}
+ $('ovTitle').textContent='🏮 Bazaar Closed!';$('ovText').innerHTML='Game over! Score <b>'+score+'</b> • Reached level <b>'+level+'</b><br>Best score: <b>'+best+'</b>';$('startBtn').textContent='↻ Play Again';$('ov').style.display='flex';updateHud()}
+function update(dt,now){
+ if(keys.left)paddle.x-=paddle.speed*dt;if(keys.right)paddle.x+=paddle.speed*dt;
+ paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
+ if(wideUntil&&now>wideUntil){paddle.w=90;wideUntil=0}
+ if(!launched){balls[0].x=paddle.x+paddle.w/2;balls[0].y=paddle.y-10;return}
+ const speedCap=now<slowUntil?300:620;
+ for(const b of balls){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  const sp=Math.hypot(b.vx,b.vy);if(sp>speedCap){b.vx*=speedCap/sp;b.vy*=speedCap/sp}
+  if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx);beep(300,.04)}
+  if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx);beep(300,.04)}
+  if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy);beep(300,.04)}
+  // paddle bounce with angle control
+  if(b.vy>0&&b.y+b.r>=paddle.y&&b.y-b.r<=paddle.y+paddle.h&&b.x>=paddle.x-b.r&&b.x<=paddle.x+paddle.w+b.r){
+    const rel=Math.max(-1,Math.min(1,(b.x-(paddle.x+paddle.w/2))/(paddle.w/2)));
+    const sp2=Math.min(speedCap,Math.hypot(b.vx,b.vy)*1.015+4),ang=-Math.PI/2+rel*1.05;
+    b.vx=Math.cos(ang)*sp2;b.vy=Math.sin(ang)*sp2;b.y=paddle.y-b.r-1;combo=0;beep(440,.05);
+  }
+  // bricks
+  for(const br of bricks){if(!br.alive)continue;
+    if(b.x+b.r>br.x&&b.x-b.r<br.x+br.w&&b.y+b.r>br.y&&b.y-b.r<br.y+br.h){
+      const overlapL=b.x+b.r-br.x,overlapR=br.x+br.w-(b.x-b.r),overlapT=b.y+b.r-br.y,overlapB=br.y+br.h-(b.y-b.r);
+      const m=Math.min(overlapL,overlapR,overlapT,overlapB);
+      if(m===overlapL||m===overlapR)b.vx*=-1;else b.vy*=-1;
+      br.hp--;beep(br.hp>0?520:760,.06);
+      if(br.hp<=0){br.alive=false;combo++;score+=(br.max===2?25:10)*(combo%4===0?2:1);burst(br.x+br.w/2,br.y+br.h/2,br.col);maybeDrop(br.x+br.w/2,br.y+br.h/2);updateHud()}
+      break;
+    }
+  }
+ }
+ balls=balls.filter(b=>b.y-b.r<=H+20);
+ if(balls.length===0)return loseLife();
+ if(bricks.every(b=>!b.alive))return nextLevel();
+ for(const d of drops){d.y+=d.vy*dt;
+   if(d.y>paddle.y-8&&d.y<paddle.y+paddle.h+10&&d.x>paddle.x-10&&d.x<paddle.x+paddle.w+10){d.caught=true;applyDrop(d.type)}}
+ drops=drops.filter(d=>!d.caught&&d.y<H+20);
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a1450');g.addColorStop(1,'#12071f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<40;i++){ctx.fillRect((i*97)%W,(i*173)%H,2,2)}
+ for(const br of bricks){if(!br.alive)continue;ctx.fillStyle=br.col;rr(br.x,br.y,br.w,br.h,5);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,.35)';rr(br.x+3,br.y+3,br.w-6,6,3);ctx.fill();
+   if(br.max===2){ctx.strokeStyle=br.hp===2?'#fff':'rgba(0,0,0,.55)';ctx.lineWidth=2;rr(br.x+2,br.y+2,br.w-4,br.h-4,4);ctx.stroke();
+     if(br.hp===1){ctx.beginPath();ctx.moveTo(br.x+8,br.y+3);ctx.lineTo(br.x+22,br.y+11);ctx.lineTo(br.x+14,br.y+17);ctx.stroke()}}}
+ const dropCols={W:'#a855f7',M:'#38bdf8',S:'#22c55e','+':'#ef4444'};
+ for(const d of drops){ctx.fillStyle=dropCols[d.type];rr(d.x-15,d.y-11,30,22,11);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.type,d.x,d.y+1)}
+ particles=particles.filter(p=>p.l>0);particles.forEach(p=>{p.x+=p.vx/60;p.y+=p.vy/60;p.l-=.02;ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)});ctx.globalAlpha=1;
+ const pg=ctx.createLinearGradient(paddle.x,0,paddle.x+paddle.w,0);pg.addColorStop(0,'#e879f9');pg.addColorStop(.5,'#fbbf24');pg.addColorStop(1,'#38bdf8');
+ ctx.fillStyle=pg;rr(paddle.x,paddle.y,paddle.w,paddle.h,7);ctx.fill();
+ for(const b of balls){const bg=ctx.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,b.r+2);bg.addColorStop(0,'#fff');bg.addColorStop(1,'#f59e0b');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill()}
+ if(playing&&!launched){ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText('Click / tap / Space to launch!',W/2,H-70)}
+ if(paused&&playing){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('⏸ Paused',W/2,H/2)}
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(playing&&!paused)update(dt,t);draw();requestAnimationFrame(loop)}
+function start(){reset();playing=true;$('ov').style.display='none';beep(620,.1)}
+$('startBtn').addEventListener('click',e=>{e.stopPropagation();start()});
+function pointerX(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*W}
+cv.addEventListener('pointermove',e=>{paddle.x=Math.max(0,Math.min(W-paddle.w,pointerX(e)-paddle.w/2))});
+cv.addEventListener('pointerdown',e=>{paddle.x=Math.max(0,Math.min(W-paddle.w,pointerX(e)-paddle.w/2));launch()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+ if(['arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;
+ if(k===' '){if(playing)launch();else start()}
+ if(k==='p'&&playing)paused=!paused;if(k==='enter'&&!playing)start()});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false});
+reset();playing=false;requestAnimationFrame(loop);
+</script></body></html>

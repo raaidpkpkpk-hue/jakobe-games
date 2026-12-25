@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Rhythm Rain — Jakobe Games</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#1e1b4b,#7c3aed 60%,#db2777);min-height:100vh;color:#fff;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:clamp(24px,5vw,40px);text-shadow:2px 2px #0007}.sub{font-weight:700;color:#e9d5ff;margin:2px 0 8px;text-align:center}
+#wrap{position:relative;width:min(640px,100%)}canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 10px 30px #0008;touch-action:none;background:#171233}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;font-weight:800;color:#123}.pill{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px #0004}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#1e1b4be6;color:#fff;border-radius:16px;text-align:center;padding:20px;z-index:3}
+.overlay h2{font-size:clamp(26px,6vw,42px)}.overlay p{max-width:520px;line-height:1.55;font-size:clamp(14px,2.5vw,17px)}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;cursor:pointer;box-shadow:0 4px 0 #9d174d}button:active{transform:translateY(3px);box-shadow:none}
+#lanes{display:flex;width:min(640px,100%);gap:8px;margin-top:10px}.lane{flex:1;padding:18px 0;font-size:20px;user-select:none;touch-action:none}
+.lane:nth-child(1){background:#06b6d4;box-shadow:0 4px 0 #155e75}.lane:nth-child(2){background:#22c55e;box-shadow:0 4px 0 #14532d}
+.lane:nth-child(3){background:#f59e0b;box-shadow:0 4px 0 #92400e}.lane:nth-child(4){background:#ec4899;box-shadow:0 4px 0 #831843}
+.hidden{display:none!important}#mute{background:#ffffff33;box-shadow:none;padding:8px 18px}
+</style></head><body>
+<h1>🎵 Rhythm Rain</h1><div class="sub">Tap the notes as they hit the rings — feel the beat!</div>
+<div id="hud"><span class="pill">⭐ <span id="score">0</span></span><span class="pill">🔥 Combo <span id="combo">0</span></span><span class="pill">🎯 <span id="acc">100</span>%</span><span class="pill">🏆 Best <span id="best">0</span></span></div>
+<div id="wrap"><canvas id="c" width="640" height="640"></canvas>
+<div class="overlay" id="start"><h2>🎵 Rhythm Rain</h2><p>Notes rain down 4 lanes. Tap a lane (or press <b>D F J K</b> / <b>1 2 3 4</b> / arrow keys) exactly when a note crosses its glowing ring.<br>🌟 Perfect = 300 &nbsp; 👍 Good = 100 &nbsp; 💨 Miss breaks your combo.<br>The song speeds up — survive to the end for a grade! Pick Chill, normal Play, or Turbo speed.</p><button id="play">▶ Play Song</button><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="chill">😌 Chill</button><button id="turbo">🚀 Turbo</button></div><button id="mute">🔊 Sound: On</button></div>
+<div class="overlay hidden" id="over"><h2 id="grade">🎉</h2><p id="final"></p><button id="again">↻ Play Again</button></div>
+</div>
+<div id="lanes"><button class="lane" data-l="0">D</button><button class="lane" data-l="1">F</button><button class="lane" data-l="2">J</button><button class="lane" data-l="3">K</button></div>
+<script>
+"use strict";
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=640,H=640,TARGET_Y=540,LANE_W=140,X0=40;
+var $=function(id){return document.getElementById(id)};
+var COLORS=['#06b6d4','#22c55e','#f59e0b','#ec4899'],KEYS=['D','F','J','K'],FREQS=[262,330,392,523];
+var best=+(localStorage.getItem('rhythmRainBest')||0);$('best').textContent=best;
+var state='menu',notes=[],parts=[],floats=[],score,combo,maxCombo,hits,perfects,misses,spawned,songT,lastTs=0,nextBeat,beatCount,flash=[0,0,0,0],muted=false,audio=null,rain=[],diff=1;
+for(var i=0;i<70;i++)rain.push({x:Math.random()*W,y:Math.random()*H,s:6+Math.random()*8});
+var SONG_LEN=62; // seconds
+function laneX(l){return X0+l*LANE_W+LANE_W/2}
+function ensureAudio(){
+ if(muted)return;
+ try{
+  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+ }catch(e){audio=null}
+}
+function tone(freq,dur,type,vol){
+ if(muted||!audio)return;
+ try{
+  var o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.type=type||'sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+(dur||0.25));
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+(dur||0.25));
+ }catch(e){}
+}
+function reset(){
+ notes=[];parts=[];floats=[];score=0;combo=0;maxCombo=0;hits=0;perfects=0;misses=0;spawned=0;
+ songT=0;nextBeat=0.6;beatCount=0;flash=[0,0,0,0];updateHUD();
+}
+function updateHUD(){
+ $('score').textContent=score;$('combo').textContent=combo;
+ var judged=hits+misses;
+ $('acc').textContent=judged?Math.round((perfects+ (hits-perfects)*0.6)/judged*100):100;
+ $('best').textContent=best;
+}
+function speed(){return (300+songT*3.2)*diff} // px/sec, ramps up
+function spawnNote(){
+ // melodic-ish pattern: avoid 3 same lane in a row
+ var lane=Math.floor(Math.random()*4);
+ var recent=notes.slice(-2);
+ if(recent.length===2&&recent[0].lane===lane&&recent[1].lane===lane)lane=(lane+1+Math.floor(Math.random()*3))%4;
+ notes.push({lane:lane,y:-40,hit:false,missed:false});
+ spawned++;
+ // occasional double note later in the song
+ if(songT>28&&Math.random()<0.16){
+  var l2=(lane+1+Math.floor(Math.random()*3))%4;
+  notes.push({lane:l2,y:-40,hit:false,missed:false});spawned++;
+ }
+}
+function addFloat(x,y,text,col){floats.push({x:x,y:y,text:text,col:col,life:42})}
+function burst(x,y,col){for(var i=0;i<12;i++)parts.push({x:x,y:y,vx:(Math.random()-.5)*6,vy:(Math.random()-.7)*6,life:26,col:col})}
+function tap(lane){
+ flash[lane]=8;
+ if(state!=='play')return;
+ ensureAudio();
+ var bestNote=null,bestDist=1e9;
+ notes.forEach(function(n){
+  if(n.lane!==lane||n.hit||n.missed)return;
+  var d=Math.abs(n.y-TARGET_Y);
+  if(d<bestDist){bestDist=d;bestNote=n}
+ });
+ if(bestNote&&bestDist<=64){
+  bestNote.hit=true;hits++;combo++;maxCombo=Math.max(maxCombo,combo);
+  var perfect=bestDist<=26;
+  if(perfect){perfects++;score+=300+Math.min(200,combo*2);addFloat(laneX(lane),TARGET_Y-70,'PERFECT!','#fde047')}
+  else{score+=100+Math.min(100,combo);addFloat(laneX(lane),TARGET_Y-70,'Good','#a5f3fc')}
+  burst(laneX(lane),TARGET_Y,COLORS[lane]);
+  tone(FREQS[lane],0.28,'triangle',0.22);
+ }else{
+  combo=0;addFloat(laneX(lane),TARGET_Y-70,'✖','#fca5a5');tone(140,0.12,'sawtooth',0.05);
+ }
+ updateHUD();
+}
+function gameOver(){
+ if(state==='over')return;state='over';
+ if(score>best){best=score;localStorage.setItem('rhythmRainBest',best)}
+ var judged=hits+misses,acc=judged?(perfects+(hits-perfects)*0.6)/judged:0;
+ var grade=acc>=0.92?'S 🌟':acc>=0.8?'A 🎉':acc>=0.65?'B 👍':acc>=0.5?'C 🙂':'D 💪';
+ $('grade').textContent='Grade '+grade;
+ $('final').innerHTML='Score: <b>'+score+'</b> &nbsp; 🏆 Best: '+best+'<br>🔥 Max combo: '+maxCombo+
+  '<br>🌟 Perfect: '+perfects+' &nbsp; 👍 Good: '+(hits-perfects)+' &nbsp; 💨 Miss: '+misses+
+  '<br>🎯 Accuracy: '+Math.round(acc*100)+'%';
+ $('over').classList.remove('hidden');updateHUD();
+}
+function step(dt){
+ rain.forEach(function(r){r.y+=r.s;r.x-=2;if(r.y>H){r.y=-10;r.x=Math.random()*(W+80)}});
+ for(var i=0;i<4;i++)if(flash[i]>0)flash[i]--;
+ parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=0.25;p.life--});
+ parts=parts.filter(function(p){return p.life>0});
+ floats.forEach(function(f){f.y-=1.1;f.life--});
+ floats=floats.filter(function(f){return f.life>0});
+ if(state!=='play')return;
+ songT+=dt;
+ // beat scheduling: interval shrinks from .62s to .42s
+ if(songT>=nextBeat&&songT<SONG_LEN-2.2){
+  spawnNote();beatCount++;
+  tone(beatCount%4===0?98:73,0.1,'sine',0.10); // soft kick
+  var interval=Math.max(0.34,0.62-songT*0.0035)/diff;
+  nextBeat=songT+interval;
+ }
+ var sp=speed();
+ notes.forEach(function(n){
+  if(n.hit)return;
+  n.y+=sp*dt;
+  if(!n.missed&&n.y>TARGET_Y+72){
+   n.missed=true;misses++;combo=0;
+   addFloat(laneX(n.lane),TARGET_Y-70,'MISS','#f87171');updateHUD();
+  }
+ });
+ notes=notes.filter(function(n){return !n.hit&&n.y<H+60});
+ if(songT>=SONG_LEN&&notes.length===0)gameOver();
+}
+function draw(){
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#171233');g.addColorStop(1,'#3b0764');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // rain
+ ctx.strokeStyle='#93c5fd55';ctx.lineWidth=2;ctx.beginPath();
+ rain.forEach(function(r){ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-4,r.y+14)});ctx.stroke();
+ // lanes
+ for(var l=0;l<4;l++){
+  var x=X0+l*LANE_W;
+  ctx.fillStyle=flash[l]>0?COLORS[l]+'55':'#ffffff10';
+  ctx.fillRect(x+4,0,LANE_W-8,H);
+  ctx.strokeStyle=COLORS[l]+'88';ctx.lineWidth=2;ctx.strokeRect(x+4,-4,LANE_W-8,H+8);
+  // target ring
+  ctx.beginPath();ctx.arc(laneX(l),TARGET_Y,44,0,7);
+  ctx.fillStyle=flash[l]>0?COLORS[l]:'#ffffff22';ctx.fill();
+  ctx.strokeStyle=COLORS[l];ctx.lineWidth=5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='900 26px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(KEYS[l],laneX(l),TARGET_Y);
+ }
+ // notes
+ notes.forEach(function(n){
+  if(n.hit)return;
+  var x=laneX(n.lane);
+  ctx.save();ctx.shadowColor=COLORS[n.lane];ctx.shadowBlur=n.missed?0:18;
+  ctx.beginPath();ctx.arc(x,n.y,38,0,7);
+  ctx.fillStyle=n.missed?'#64748b':COLORS[n.lane];ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();
+  ctx.shadowBlur=0;ctx.font='30px serif';ctx.fillText('🎵',x,n.y+2);
+  ctx.restore();
+ });
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/26);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,7);ctx.fill()});
+ ctx.globalAlpha=1;
+ floats.forEach(function(f){
+  ctx.globalAlpha=Math.min(1,f.life/24);ctx.fillStyle=f.col;
+  ctx.font='900 27px system-ui';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y);
+ });
+ ctx.globalAlpha=1;
+ if(state==='play'){
+  if(combo>=5){ctx.fillStyle='#fde047';ctx.font='900 34px system-ui';ctx.textAlign='center';
+   ctx.fillText('🔥 '+combo+' COMBO',W/2,52)}
+  // song progress
+  ctx.fillStyle='#0007';ctx.fillRect(70,14,500,12);
+  ctx.fillStyle='#ec4899';ctx.fillRect(71,15,498*Math.min(1,songT/SONG_LEN),10);
+ }
+}
+function loop(ts){
+ var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+ step(dt);draw();requestAnimationFrame(loop);
+}
+function start(){ensureAudio();reset();state='play';$('start').classList.add('hidden');$('over').classList.add('hidden')}
+$('play').onclick=function(){diff=1;start()};$('again').onclick=start;
+$('chill').onclick=function(){diff=0.75;start()};$('turbo').onclick=function(){diff=1.3;start()};
+$('mute').onclick=function(){muted=!muted;this.textContent=muted?'🔇 Sound: Off':'🔊 Sound: On';if(!muted)ensureAudio()};
+document.querySelectorAll('.lane').forEach(function(b){
+ b.addEventListener('pointerdown',function(e){e.preventDefault();tap(+b.getAttribute('data-l'))});
+});
+cv.addEventListener('pointerdown',function(e){
+ var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;
+ var lane=Math.floor((x-X0)/LANE_W);
+ if(lane>=0&&lane<4)tap(lane);
+});
+document.addEventListener('keydown',function(e){
+ if(e.repeat)return;
+ var k=e.key.toLowerCase(),map={d:0,f:1,j:2,k:3,'1':0,'2':1,'3':2,'4':3,arrowleft:0,arrowdown:1,arrowup:2,arrowright:3};
+ if(k in map){tap(map[k]);e.preventDefault()}
+ if(k==='enter'&&state!=='play')start();
+});
+reset();state='menu';requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fishing Frenzy — Jakobe Games</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#fde68a,#38bdf8 55%,#0369a1);min-height:100vh;color:#123;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:clamp(24px,5vw,40px);color:#075985;text-shadow:2px 2px #fff9}.sub{font-weight:700;color:#0c4a6e;margin:2px 0 8px;text-align:center}
+#wrap{position:relative;width:min(960px,100%)}canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 10px 30px #0005;touch-action:none;background:#7dd3fc}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;font-weight:800}.pill{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px #0002}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#082f49d9;color:#fff;border-radius:16px;text-align:center;padding:20px;z-index:3}
+.overlay h2{font-size:clamp(26px,6vw,44px)}.overlay p{max-width:580px;line-height:1.55;font-size:clamp(14px,2.5vw,18px)}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;cursor:pointer;box-shadow:0 4px 0 #9d174d}button:active{transform:translateY(3px);box-shadow:none}
+#touch{display:flex;width:min(960px,100%);margin-top:10px;gap:10px}.tbtn{flex:1;padding:16px 6px;font-size:19px;background:#0284c7;box-shadow:0 4px 0 #075985;user-select:none;touch-action:none}.tbtn.big{flex:1.6;background:#f59e0b;box-shadow:0 4px 0 #92400e}
+.hidden{display:none!important}#msg{min-height:26px;font-weight:900;color:#fff;text-shadow:1px 1px #0369a1;font-size:19px;margin-top:6px;text-align:center}
+.legend{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}.legend span{background:#ffffffdd;border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
+</style></head><body>
+<h1>🎣 Fishing Frenzy</h1><div class="sub">Cast deep, steer the hook, reel in the big ones — 75 seconds!</div>
+<div id="hud"><span class="pill">⭐ Score <span id="score">0</span></span><span class="pill">🐟 Caught <span id="caught">0</span></span><span class="pill">🔥 Streak <span id="streak">0</span></span><span class="pill">⏰ <span id="time">75</span>s</span><span class="pill">🏆 Best <span id="best">0</span></span></div>
+<div id="wrap"><canvas id="c" width="960" height="540"></canvas>
+<div class="overlay" id="start"><h2>🎣 Fishing Frenzy</h2><p>Press <b>CAST</b> (or Space) to drop your hook. Steer it with <b>← →</b> / A D or the buttons, then press <b>REEL</b> (Space again) to haul up. Touch a fish to hook it!<br>Deeper fish are worth more, and every 3rd catch in a row earns a 🔥 +50 streak bonus. Watch out for 🥾 boots and 🪼 jellyfish — they cost points and time!</p><button id="play">▶ Start Fishing</button></div>
+<div class="overlay hidden" id="over"><h2>🏁 Time's Up!</h2><p id="final"></p><button id="again">↻ Fish Again</button></div>
+</div>
+<div id="msg">Ready?</div>
+<div id="touch"><button class="tbtn" id="bl">◀ Left</button><button class="tbtn big" id="bcast">🎣 CAST / REEL</button><button class="tbtn" id="br">Right ▶</button></div>
+<div class="legend"><span>🐠 Clownfish 30</span><span>🐟 Trout 50</span><span>🐡 Puffer 90</span><span>🦈 Shark 200</span><span>✨ Golden Koi 350</span><span>🥾 Boot −40</span><span>🪼 Jelly −60</span></div>
+<script>
+"use strict";
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=960,H=540,SURFACE=150;
+var $=function(id){return document.getElementById(id)};
+var best=+(localStorage.getItem('fishingFrenzyBest')||0);$('best').textContent=best;
+var TYPES=[
+ {emoji:'🐠',name:'Clownfish',pts:30,minD:190,maxD:300,speed:1.6,size:34,weight:30},
+ {emoji:'🐟',name:'Trout',pts:50,minD:260,maxD:390,speed:2.0,size:40,weight:28},
+ {emoji:'🐡',name:'Pufferfish',pts:90,minD:340,maxD:460,speed:1.3,size:44,weight:16},
+ {emoji:'🦈',name:'Shark',pts:200,minD:420,maxD:500,speed:2.7,size:58,weight:8},
+ {emoji:'✨',name:'Golden Koi',pts:350,minD:300,maxD:490,speed:3.1,size:42,weight:4,gold:true},
+ {emoji:'🥾',name:'Old Boot',pts:-40,minD:380,maxD:505,speed:0.5,size:36,weight:8,bad:true},
+ {emoji:'🪼',name:'Jellyfish',pts:-60,minD:230,maxD:430,speed:0.9,size:42,weight:6,bad:true}
+];
+var state='menu',frame=0,fish=[],bubbles=[],parts=[],score,caught,streak=0,timeLeft,lastTs=0,boatX=480,keys={};
+var hook={x:480,y:SURFACE,mode:'ready',fish:null}; // ready|dropping|reeling
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pickType(){
+ var tot=0,i;for(i=0;i<TYPES.length;i++)tot+=TYPES[i].weight;
+ var r=Math.random()*tot;
+ for(i=0;i<TYPES.length;i++){r-=TYPES[i].weight;if(r<=0)return TYPES[i]}
+ return TYPES[0];
+}
+function spawnFish(anywhere){
+ var t=pickType(),dir=Math.random()<.5?-1:1;
+ fish.push({t:t,x:anywhere?rnd(40,W-40):(dir>0?-50:W+50),y:rnd(t.minD,t.maxD),
+  dir:dir,speed:t.speed*rnd(.8,1.25),wob:Math.random()*6,hooked:false});
+}
+function reset(){
+ score=0;caught=0;streak=0;timeLeft=75;frame=0;fish=[];bubbles=[];parts=[];boatX=480;
+ hook={x:480,y:SURFACE,mode:'ready',fish:null};
+ for(var i=0;i<11;i++)spawnFish(true);
+ for(var j=0;j<26;j++)bubbles.push({x:rnd(0,W),y:rnd(SURFACE,H),r:rnd(2,6),s:rnd(.4,1.2)});
+ msg('Cast your line! 🎣');updateHUD();
+}
+function msg(s){$('msg').textContent=s}
+function updateHUD(){$('score').textContent=score;$('caught').textContent=caught;$('streak').textContent=streak;$('time').textContent=Math.max(0,Math.ceil(timeLeft));$('best').textContent=best}
+function burst(x,y,col,n){for(var i=0;i<(n||14);i++)parts.push({x:x,y:y,vx:rnd(-3,3),vy:rnd(-3,1),life:30,col:col})}
+function action(){
+ if(state!=='play')return;
+ if(hook.mode==='ready'){hook.mode='dropping';hook.x=boatX+70;hook.y=SURFACE+6;msg('Hook dropping… steer with ← →');burst(hook.x,SURFACE,'#fff',8)}
+ else if(hook.mode==='dropping'){hook.mode='reeling';msg(hook.fish?'Reeling in your catch!':'Reeling up…')}
+}
+function landCatch(){
+ var f=hook.fish;
+ if(f){
+  score=Math.max(0,score+f.t.pts);
+  if(f.t.bad){streak=0;timeLeft=Math.max(0,timeLeft-3);msg('Oh no — a '+f.t.name+'! '+f.t.pts+' pts, −3s 😖');burst(boatX,SURFACE-30,'#ef4444',18)}
+  else{caught++;streak++;var bonus=streak%3===0?50:0;score+=bonus;msg('You caught a '+f.t.name+'! +'+f.t.pts+' pts'+(bonus?' 🔥 streak bonus +50!':'')+' 🎉');burst(boatX,SURFACE-30,f.t.gold?'#fde047':'#22c55e',f.t.gold?30:16)}
+  fish.splice(fish.indexOf(f),1);spawnFish(false);
+ }else msg('Nothing that time — cast again!');
+ hook.fish=null;hook.mode='ready';hook.y=SURFACE;updateHUD();
+}
+function gameOver(){
+ if(state==='over')return;state='over';
+ if(score>best){best=score;localStorage.setItem('fishingFrenzyBest',best)}
+ $('final').innerHTML='Final score: <b>'+score+'</b><br>🐟 '+caught+' fish caught<br>🏆 Best: '+best+(score>=best&&score>0?'<br>🌟 New best!':'');
+ $('over').classList.remove('hidden');updateHUD();
+}
+function step(dt){
+ frame++;
+ bubbles.forEach(function(b){b.y-=b.s;if(b.y<SURFACE+6){b.y=H-4;b.x=rnd(0,W)}});
+ parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.life--});
+ parts=parts.filter(function(p){return p.life>0});
+ fish.forEach(function(f){
+  if(f.hooked){f.x=hook.x;f.y=hook.y+16;return}
+  f.x+=f.dir*f.speed;f.wob+=0.05;
+  if(f.x<-70||f.x>W+70){var i=fish.indexOf(f);fish.splice(i,1);spawnFish(false)}
+ });
+ if(state!=='play')return;
+ timeLeft-=dt;if(timeLeft<=0){timeLeft=0;updateHUD();gameOver();return}
+ if(frame%10===0)updateHUD();
+ // boat movement (also steers hook horizontally)
+ var mv=(keys.left?-4.2:0)+(keys.right?4.2:0);
+ boatX=Math.max(90,Math.min(W-130,boatX+mv));
+ if(hook.mode==='ready'){hook.x=boatX+70;hook.y=SURFACE}
+ else{
+  hook.x=Math.max(16,Math.min(W-16,hook.x+mv*1.15));
+  if(hook.mode==='dropping'){
+   hook.y+=3.4;
+   if(hook.y>=H-24){hook.y=H-24;hook.mode='reeling';msg('Bottom! Reeling up…')}
+  }else{ // reeling
+   hook.y-=hook.fish?4.6:6.2;
+   if(hook.y<=SURFACE+4){landCatch();return}
+  }
+  if(!hook.fish){
+   for(var i=0;i<fish.length;i++){var f=fish[i];
+    var dx=f.x-hook.x,dy=(f.y)-hook.y;
+    if(dx*dx+dy*dy<Math.pow(f.t.size*0.62,2)){
+     f.hooked=true;hook.fish=f;
+     msg(f.t.bad?'Uh oh… something slimy! Reel it in!':'Hooked a '+f.t.name+'! Press REEL! 🎣');
+     burst(hook.x,hook.y,'#fde047',12);
+     if(hook.mode==='dropping')hook.mode='reeling';
+     break;
+    }
+   }
+  }
+ }
+}
+function draw(){
+ // sky
+ var sky=ctx.createLinearGradient(0,0,0,SURFACE);sky.addColorStop(0,'#fde68a');sky.addColorStop(1,'#bae6fd');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,SURFACE);
+ ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(880,58,36,0,7);ctx.fill();
+ ctx.fillStyle='#ffffffdd';
+ [[150,48],[420,34],[680,60]].forEach(function(c){ctx.beginPath();ctx.ellipse(c[0],c[1],52,17,0,0,7);ctx.ellipse(c[0]+34,c[1]+6,36,13,0,0,7);ctx.fill()});
+ // water
+ var wat=ctx.createLinearGradient(0,SURFACE,0,H);wat.addColorStop(0,'#38bdf8');wat.addColorStop(.5,'#0284c7');wat.addColorStop(1,'#0c2d4d');
+ ctx.fillStyle=wat;ctx.fillRect(0,SURFACE,W,H-SURFACE);
+ // light rays
+ ctx.fillStyle='#ffffff14';
+ for(var r=0;r<5;r++){ctx.beginPath();var rx=90+r*200+Math.sin(frame/60+r)*14;ctx.moveTo(rx,SURFACE);ctx.lineTo(rx+50,SURFACE);ctx.lineTo(rx+130,H);ctx.lineTo(rx+30,H);ctx.fill()}
+ // seaweed + sand
+ ctx.fillStyle='#d6b25e';ctx.fillRect(0,H-22,W,22);
+ ctx.strokeStyle='#16a34a';ctx.lineWidth=6;ctx.lineCap='round';
+ for(var s=0;s<9;s++){var sx=45+s*112;ctx.beginPath();ctx.moveTo(sx,H-18);
+  ctx.quadraticCurveTo(sx+Math.sin(frame/30+s)*12,H-70,sx+Math.sin(frame/24+s)*18,H-112-(s%3)*22);ctx.stroke()}
+ ctx.font='26px serif';ctx.fillText('🪸',120,H-24);ctx.fillText('🐚',760,H-24);ctx.fillText('⭐',520,H-22);
+ // bubbles
+ ctx.strokeStyle='#ffffff88';ctx.lineWidth=1.5;
+ bubbles.forEach(function(b){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke()});
+ // depth markers
+ ctx.fillStyle='#ffffffaa';ctx.font='bold 13px system-ui';ctx.textAlign='left';
+ ctx.fillText('— shallow (small pts)',10,250);ctx.fillText('— deep (big pts!)',10,470);
+ // fish
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ fish.forEach(function(f){
+  var y=f.y+Math.sin(f.wob)*5;
+  ctx.save();ctx.translate(f.x,y);
+  if(f.dir<0&&!f.hooked)ctx.scale(-1,1);
+  if(f.t.gold){ctx.shadowColor='#fde047';ctx.shadowBlur=22}
+  ctx.font=f.t.size+'px serif';ctx.fillText(f.t.emoji,0,0);
+  ctx.restore();
+  if(f.hooked){ctx.font='bold 15px system-ui';ctx.fillStyle='#fff';ctx.fillText('!',f.x,y-34)}
+ });
+ // surface waves
+ ctx.strokeStyle='#e0f2fe';ctx.lineWidth=4;ctx.beginPath();
+ for(var x=0;x<=W;x+=16)ctx.lineTo(x,SURFACE+Math.sin((x+frame*2.4)/30)*4);ctx.stroke();
+ // boat + fisher
+ var bob=Math.sin(frame/26)*4;
+ ctx.save();ctx.translate(boatX,SURFACE-8+bob);
+ ctx.fillStyle='#b45309';ctx.beginPath();ctx.moveTo(-72,0);ctx.lineTo(72,0);ctx.lineTo(48,30);ctx.lineTo(-48,30);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#92400e';ctx.fillRect(-72,-7,144,9);
+ ctx.font='44px serif';ctx.fillText('🧑‍🎣',-16,-32);
+ // rod
+ ctx.strokeStyle='#78350f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(2,-40);ctx.quadraticCurveTo(48,-66,70,-52);ctx.stroke();
+ ctx.restore();
+ // line + hook
+ var rodTipX=boatX+70,rodTipY=SURFACE-60+bob;
+ if(hook.mode!=='ready'||state==='play'){
+  ctx.strokeStyle='#f8fafc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rodTipX,rodTipY);ctx.lineTo(hook.x,hook.y);ctx.stroke();
+  ctx.font='24px serif';ctx.fillText('🪝',hook.x,hook.y+4);
+  if(hook.mode==='ready'){ctx.font='18px serif';ctx.fillText('🪱',hook.x,hook.y+22)}
+ }
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/30);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()});
+ ctx.globalAlpha=1;
+ // timer bar
+ if(state==='play'){
+  ctx.fillStyle='#0006';ctx.fillRect(230,12,500,16);
+  ctx.fillStyle=timeLeft<10?'#ef4444':'#22c55e';ctx.fillRect(232,14,496*Math.max(0,timeLeft/75),12);
+  ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText(Math.ceil(timeLeft)+'s',480,21);
+ }
+}
+function loop(ts){
+ var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+ step(dt);draw();requestAnimationFrame(loop);
+}
+function start(){reset();state='play';$('start').classList.add('hidden');$('over').classList.add('hidden')}
+$('play').onclick=start;$('again').onclick=start;
+$('bcast').addEventListener('pointerdown',function(e){e.preventDefault();action()});
+function bind(id,prop){var el=$(id);
+ el.addEventListener('pointerdown',function(e){e.preventDefault();keys[prop]=true});
+ ['pointerup','pointerleave','pointercancel'].forEach(function(ev){el.addEventListener(ev,function(){keys[prop]=false})});
+}
+bind('bl','left');bind('br','right');
+document.addEventListener('keydown',function(e){
+ var k=e.key.toLowerCase();
+ if(k==='arrowleft'||k==='a')keys.left=true;
+ if(k==='arrowright'||k==='d')keys.right=true;
+ if(k===' '||k==='arrowdown'||k==='s'){if(!e.repeat)action();e.preventDefault()}
+ if(k==='enter'&&state!=='play')start();
+});
+document.addEventListener('keyup',function(e){var k=e.key.toLowerCase();
+ if(k==='arrowleft'||k==='a')keys.left=false;
+ if(k==='arrowright'||k==='d')keys.right=false;
+});
+cv.addEventListener('pointerdown',function(e){
+ if(state!=='play')return;
+ var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;
+ boatX=Math.max(90,Math.min(W-130,x-70));
+});
+reset();state='menu';requestAnimationFrame(loop);
+</script></body></html>

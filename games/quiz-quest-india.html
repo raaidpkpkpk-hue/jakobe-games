@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Quiz Quest — Jakobe Games</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(160deg,#f97316,#ec4899 55%,#7c3aed);min-height:100vh;color:#fff;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:clamp(26px,5vw,42px);text-shadow:2px 2px #0006}.sub{font-weight:700;color:#ffedd5;margin:2px 0 10px;text-align:center}
+#card{width:min(760px,100%);background:#fffffff2;color:#1e293b;border-radius:20px;box-shadow:0 14px 36px #0006;padding:20px;position:relative}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;font-weight:800}
+.pill{background:#f1f5f9;border:2px solid #e2e8f0;border-radius:999px;padding:6px 14px}
+#barWrap{height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:6px}
+#bar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#84cc16);border-radius:999px;transition:width .1s linear}
+#progress{font-weight:800;color:#64748b;text-align:center;margin-bottom:10px}
+#cat{display:inline-block;background:#fef3c7;color:#92400e;font-weight:900;border-radius:999px;padding:4px 14px;font-size:14px;margin-bottom:8px}
+#question{font-size:clamp(20px,4vw,29px);font-weight:900;line-height:1.35;min-height:76px}
+#options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media(max-width:560px){#options{grid-template-columns:1fr}}
+.opt{font:inherit;text-align:left;font-weight:800;font-size:17px;padding:16px;border-radius:14px;border:3px solid #e2e8f0;background:#fff;color:#1e293b;cursor:pointer;transition:transform .08s,background .15s}
+.opt:hover:not(:disabled){border-color:#f59e0b;transform:translateY(-2px)}
+.opt .key{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:900;margin-right:10px;vertical-align:middle}
+.opt:nth-child(1) .key{background:#ef4444}.opt:nth-child(2) .key{background:#3b82f6}
+.opt:nth-child(3) .key{background:#f59e0b}.opt:nth-child(4) .key{background:#22c55e}
+.opt.right{background:#dcfce7;border-color:#22c55e}.opt.wrong{background:#fee2e2;border-color:#ef4444;animation:shake .35s}
+.opt:disabled{cursor:default;opacity:.92}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#feedback{min-height:52px;margin-top:14px;font-weight:800;font-size:17px;line-height:1.45;text-align:center}
+.bigBtn{font:inherit;font-weight:900;border:0;border-radius:999px;padding:14px 32px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;cursor:pointer;box-shadow:0 4px 0 #9d174d;font-size:18px;display:block;margin:8px auto}
+.bigBtn:active{transform:translateY(3px);box-shadow:none}
+.screen{text-align:center;padding:14px 6px}.screen h2{font-size:clamp(26px,6vw,40px);margin-bottom:12px}
+.screen p{line-height:1.6;font-size:17px;color:#334155;max-width:560px;margin:0 auto 10px}
+.hidden{display:none!important}
+#streakFire{color:#ea580c}
+footer{margin-top:12px;font-weight:700;color:#ffedd5;text-align:center}
+.confetti{position:absolute;top:-8px;width:10px;height:16px;border-radius:2px;pointer-events:none;animation:fall linear forwards;z-index:5}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:0}}
+</style></head><body>
+<h1>🧠 Quiz Quest</h1><div class="sub">India &amp; the world • 12 questions per quest • Beat the clock!</div>
+<div id="card">
+ <div id="hud"><span class="pill">⭐ Score <span id="score">0</span></span><span class="pill">🔥 Streak <span id="streak">0</span></span><span class="pill">✅ <span id="correct">0</span></span><span class="pill">⏰ <span id="time">15</span>s</span><span class="pill">🏆 Best <span id="best">0</span></span></div>
+ <div id="barWrap"><div id="bar"></div></div>
+ <div id="progress">Ready?</div>
+
+ <div class="screen" id="startScreen">
+  <h2>🗺️ Ready for the Quest?</h2>
+  <p>Answer <b>12 questions</b> about India, space, animals, sport and more. You get <b>15 seconds</b> each — faster answers earn more points!</p>
+  <p>🔥 Build a <b>streak</b> for bonus points, and use your one 🛟 <b>50:50 lifeline</b> wisely. Tap an answer, or press <b>1–4</b> / <b>A–D</b> on a keyboard.</p>
+  <button class="bigBtn" id="play">▶ Start Quiz</button>
+ </div>
+
+ <div id="quizScreen" class="hidden">
+  <span id="cat">Category</span>
+  <div id="question">Question?</div>
+  <div id="options"></div>
+  <div id="feedback"></div>
+  <button class="bigBtn" id="lifeline" style="background:linear-gradient(90deg,#06b6d4,#3b82f6);box-shadow:0 4px 0 #1e40af;padding:10px 22px;font-size:16px">🛟 50:50 Lifeline (1 per game)</button>
+  <button class="bigBtn hidden" id="next">Next ➜</button>
+ </div>
+
+ <div class="screen hidden" id="overScreen">
+  <h2 id="grade">🏆</h2>
+  <p id="final"></p>
+  <button class="bigBtn" id="again">↻ Play Again</button>
+ </div>
+</div>
+<footer>Jakobe Games • New questions every run — 28 in the bank!</footer>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+// [category, question, [options...], correctIndex, funFact]
+var BANK=[
+ ['🇮🇳 India','What is the capital of India?',['Mumbai','New Delhi','Kolkata','Chennai'],1,'New Delhi became the capital in 1911.'],
+ ['🇮🇳 India','Which river is the longest in India?',['Yamuna','Godavari','Ganga','Narmada'],2,'The Ganga flows about 2,525 km.'],
+ ['🇮🇳 India','The Taj Mahal is in which city?',['Jaipur','Agra','Lucknow','Delhi'],1,'It was built by Shah Jahan in memory of Mumtaz Mahal.'],
+ ['🇮🇳 India','Which is India\u2019s national animal?',['Lion','Elephant','Bengal Tiger','Leopard'],2,'India has the most wild tigers in the world.'],
+ ['🇮🇳 India','How many colours are in the Indian flag?',['2','3','4','5'],1,'Saffron, white and green — plus the navy-blue Ashoka Chakra.'],
+ ['🇮🇳 India','Which state is famous for the backwaters and houseboats?',['Goa','Kerala','Punjab','Assam'],1,'Kerala is called "God\u2019s Own Country".'],
+ ['🇮🇳 India','Who wrote the Indian national anthem?',['Mahatma Gandhi','Rabindranath Tagore','Jawaharlal Nehru','Subhas Chandra Bose'],1,'Tagore also wrote Bangladesh\u2019s anthem!'],
+ ['🇮🇳 India','Which festival is known as the Festival of Lights?',['Holi','Eid','Diwali','Pongal'],2,'Diwali celebrates light winning over darkness.'],
+ ['🚀 Space','Which planet is known as the Red Planet?',['Venus','Mars','Jupiter','Mercury'],1,'Mars looks red because of rusty iron dust.'],
+ ['🚀 Space','What is the closest star to Earth?',['Polaris','Sirius','The Sun','Alpha Centauri'],2,'Sunlight takes about 8 minutes to reach us.'],
+ ['🚀 Space','Which planet is the biggest in our solar system?',['Saturn','Neptune','Earth','Jupiter'],3,'Over 1,300 Earths could fit inside Jupiter.'],
+ ['🚀 Space','India\u2019s first satellite was named…',['Aryabhata','Rohini','INSAT','Chandrayaan'],0,'Aryabhata launched in 1975.'],
+ ['🐾 Animals','How many legs does a spider have?',['6','8','10','4'],1,'Spiders are arachnids, not insects.'],
+ ['🐾 Animals','Which is the fastest land animal?',['Lion','Horse','Cheetah','Gazelle'],2,'A cheetah can hit about 100 km/h in short bursts.'],
+ ['🐾 Animals','What do pandas mostly eat?',['Fish','Bamboo','Grass','Ants'],1,'A panda can eat 12 kg of bamboo a day!'],
+ ['🐾 Animals','Which bird cannot fly but swims brilliantly?',['Ostrich','Penguin','Kiwi','Emu'],1,'Penguins "fly" underwater with their flippers.'],
+ ['⚽ Sport','How many players does a cricket team field at once?',['9','10','11','12'],2,'Eleven players per side in cricket.'],
+ ['⚽ Sport','In football, how long is a normal match?',['60 minutes','80 minutes','90 minutes','100 minutes'],2,'Two halves of 45 minutes.'],
+ ['⚽ Sport','Which country invented chess (as chaturanga)?',['China','India','Persia','Egypt'],1,'Chess began in India around the 6th century.'],
+ ['🔬 Science','What is H\u2082O commonly called?',['Salt','Oxygen','Water','Hydrogen'],2,'Two hydrogen atoms + one oxygen = water.'],
+ ['🔬 Science','At what temperature does water boil at sea level?',['90°C','100°C','120°C','80°C'],1,'100°C — or 212°F.'],
+ ['🔬 Science','Which gas do plants absorb from the air?',['Oxygen','Nitrogen','Carbon dioxide','Helium'],2,'Plants use CO\u2082 for photosynthesis.'],
+ ['🌍 World','Which is the largest ocean on Earth?',['Atlantic','Indian','Arctic','Pacific'],3,'The Pacific covers about a third of Earth\u2019s surface.'],
+ ['🌍 World','The Great Wall is in which country?',['Japan','China','Korea','Mongolia'],1,'It stretches over 21,000 km with all its branches.'],
+ ['🌍 World','Which is the tallest mountain on Earth?',['K2','Mount Everest','Kilimanjaro','Mont Blanc'],1,'Everest stands about 8,849 m tall.'],
+ ['🎬 Fun','How many minutes are there in a full day?',['1,200','1,440','1,600','2,400'],1,'24 × 60 = 1,440 minutes.'],
+ ['🎬 Fun','Which colour do you get by mixing blue and yellow paint?',['Purple','Orange','Green','Brown'],2,'Blue + yellow = green.'],
+ ['🎬 Fun','How many sides does a hexagon have?',['5','6','7','8'],1,'"Hexa" means six in Greek.']
+];
+var PER_GAME=12,TIME_PER_Q=15;
+var best=+(localStorage.getItem('quizQuestBest')||0);$('best').textContent=best;
+var state='menu',questions=[],qi=0,score=0,streak=0,bestStreak=0,correct=0,timeLeft=TIME_PER_Q,timer=null,answered=false,lifelineUsed=false;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function updateHUD(){
+ $('score').textContent=score;$('streak').textContent=streak;$('correct').textContent=correct;
+ $('time').textContent=Math.max(0,Math.ceil(timeLeft));$('best').textContent=best;
+ var pct=Math.max(0,timeLeft/TIME_PER_Q*100);
+ var bar=$('bar');bar.style.width=pct+'%';
+ bar.style.background=timeLeft<=5?'linear-gradient(90deg,#ef4444,#f97316)':'linear-gradient(90deg,#22c55e,#84cc16)';
+}
+function start(){
+ var picked=shuffle(BANK.slice()).slice(0,PER_GAME);
+ questions=picked.map(function(q){
+  var opts=q[2].map(function(text,i){return{text:text,right:i===q[3]}});
+  return{cat:q[0],text:q[1],opts:shuffle(opts),fact:q[4]};
+ });
+ qi=0;score=0;streak=0;bestStreak=0;correct=0;lifelineUsed=false;state='play';
+ $('startScreen').classList.add('hidden');$('overScreen').classList.add('hidden');
+ $('quizScreen').classList.remove('hidden');
+ showQuestion();
+}
+function showQuestion(){
+ answered=false;timeLeft=TIME_PER_Q;
+ var q=questions[qi];
+ $('progress').textContent='Question '+(qi+1)+' of '+PER_GAME;
+ $('cat').textContent=q.cat;
+ $('question').textContent=q.text;
+ $('feedback').textContent='';
+ $('next').classList.add('hidden');
+ $('lifeline').classList.toggle('hidden',lifelineUsed);
+ var box=$('options');box.innerHTML='';
+ var letters=['A','B','C','D'];
+ q.opts.forEach(function(opt,i){
+  var b=document.createElement('button');
+  b.className='opt';
+  var k=document.createElement('span');k.className='key';k.textContent=letters[i];
+  b.appendChild(k);b.appendChild(document.createTextNode(opt.text));
+  b.onclick=function(){answer(i)};
+  box.appendChild(b);
+ });
+ updateHUD();
+ clearInterval(timer);
+ var last=Date.now();
+ timer=setInterval(function(){
+  var now=Date.now();timeLeft-=(now-last)/1000;last=now;
+  if(timeLeft<=0){timeLeft=0;updateHUD();answer(-1)}
+  else updateHUD();
+ },100);
+}
+function confetti(){
+ var card=$('card'),cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#ec4899'];
+ for(var i=0;i<26;i++){
+  var d=document.createElement('div');d.className='confetti';
+  d.style.left=Math.random()*96+'%';d.style.background=cols[i%cols.length];
+  d.style.animationDuration=(1.1+Math.random())+'s';
+  card.appendChild(d);
+  (function(el){setTimeout(function(){el.remove()},2400)})(d);
+ }
+}
+function answer(idx){
+ if(state!=='play'||answered)return;
+ answered=true;clearInterval(timer);
+ var q=questions[qi],btns=$('options').children;
+ var rightIdx=-1;
+ q.opts.forEach(function(o,i){if(o.right)rightIdx=i});
+ for(var i=0;i<btns.length;i++){
+  btns[i].disabled=true;
+  if(i===rightIdx)btns[i].classList.add('right');
+  else if(i===idx)btns[i].classList.add('wrong');
+ }
+ if(idx===rightIdx){
+  correct++;streak++;bestStreak=Math.max(bestStreak,streak);
+  var pts=100+Math.round(timeLeft)*10+Math.min(100,(streak-1)*25);
+  score+=pts;
+  $('feedback').innerHTML='✅ Correct! +'+pts+' points'+(streak>=2?' &nbsp;<span id="streakFire">🔥 '+streak+' streak!</span>':'')+'<br><span style="color:#64748b">'+q.fact+'</span>';
+  if(streak>=3)confetti();
+ }else{
+  streak=0;
+  $('feedback').innerHTML=(idx===-1?'⏰ Time up!':'❌ Not quite!')+' The answer was <b>'+q.opts[rightIdx].text+'</b>.<br><span style="color:#64748b">'+q.fact+'</span>';
+ }
+ $('next').textContent=qi+1>=PER_GAME?'See Results 🏁':'Next ➜';
+ $('next').classList.remove('hidden');$('lifeline').classList.add('hidden');
+ updateHUD();
+}
+function next(){
+ qi++;
+ if(qi>=PER_GAME)gameOver();else showQuestion();
+}
+function gameOver(){
+ state='over';clearInterval(timer);
+ if(score>best){best=score;localStorage.setItem('quizQuestBest',best)}
+ $('quizScreen').classList.add('hidden');$('overScreen').classList.remove('hidden');
+ $('progress').textContent='Quest complete!';
+ var pct=correct/PER_GAME;
+ var title=pct===1?'🏆 PERFECT! Quiz Master!':pct>=0.75?'🌟 Amazing, Quiz Star!':pct>=0.5?'👍 Great effort!':pct>=0.25?'🙂 Good try, explorer!':'💪 Keep practising!';
+ $('grade').textContent=title;
+ $('final').innerHTML='Score: <b>'+score+'</b> &nbsp; 🏆 Best: '+best+'<br>✅ '+correct+' / '+PER_GAME+' correct'+
+  '<br>🔥 Best streak: '+bestStreak+'<br>'+(score>=best&&score>0?'🌟 New personal best!':'Play again for fresh questions!');
+ if(pct>=0.5)confetti();
+ updateHUD();
+}
+$('play').onclick=start;$('again').onclick=start;$('next').onclick=next;
+$('lifeline').onclick=function(){
+ if(state!=='play'||answered||lifelineUsed)return;
+ lifelineUsed=true;this.classList.add('hidden');
+ var q=questions[qi],wrong=[];
+ q.opts.forEach(function(o,i){if(!o.right)wrong.push(i)});
+ shuffle(wrong);
+ var btns=$('options').children;
+ [wrong[0],wrong[1]].forEach(function(i){btns[i].disabled=true;btns[i].style.opacity='0.25'});
+ $('feedback').textContent='🛟 50:50 used — two wrong answers removed!';
+};
+document.addEventListener('keydown',function(e){
+ var k=e.key.toLowerCase();
+ if(state==='play'&&!answered){
+  var map={'1':0,'2':1,'3':2,'4':3,a:0,b:1,c:2,d:3};
+  if(k in map)answer(map[k]);
+ }else if(k==='enter'||k===' '){
+  if(state==='play'&&answered)next();
+  else if(state!=='play')start();
+  e.preventDefault();
+ }
+});
+updateHUD();
+</script></body></html>

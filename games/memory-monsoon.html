@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Memory Monsoon — Jakobe Games</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Arial,sans-serif;background:linear-gradient(170deg,#0d2b45,#145374 55%,#1b7f79);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;overflow-x:hidden}
+#rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.drop{position:absolute;top:-14vh;width:2px;height:13vh;background:linear-gradient(180deg,transparent,rgba(174,226,255,.65));border-radius:2px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(125vh)}}
+main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%}
+h1{font-size:clamp(26px,6vw,40px);text-shadow:0 3px 0 rgba(0,0,0,.35);text-align:center}
+.sub{opacity:.88;margin:2px 0 10px;font-size:14px;text-align:center}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:999px;font-weight:700}
+#timerBar{width:min(94vw,520px);height:12px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin-bottom:12px}
+#timerFill{height:100%;width:100%;background:linear-gradient(90deg,#29b6f6,#69f0ae);border-radius:99px;transition:width .25s linear}
+#board{display:grid;gap:10px;width:min(94vw,520px)}
+.card{aspect-ratio:3/4;perspective:600px;cursor:pointer;background:none;border:0;padding:0}
+.inner{display:block;position:relative;width:100%;height:100%;transition:transform .38s;transform-style:preserve-3d}
+.card.flipped .inner,.card.matched .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:clamp(30px,9vw,52px);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.back{background:linear-gradient(150deg,#1565c0,#29b6f6);border:2px solid rgba(255,255,255,.55)}
+.front{background:linear-gradient(160deg,#fffde7,#fff3c4);transform:rotateY(180deg);border:2px solid #ffd54f}
+.card.matched{cursor:default}
+.card.matched .front{background:linear-gradient(160deg,#c8e6c9,#a5d6a7);border-color:#66bb6a;animation:pop .45s}
+@keyframes pop{40%{transform:rotateY(180deg) scale(1.12)}}
+.card.wrong .front{background:linear-gradient(160deg,#ffcdd2,#ef9a9a);border-color:#e53935}
+#msg{min-height:28px;font-size:19px;font-weight:800;margin:12px 0 4px;text-align:center;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+#overlay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(6,26,42,.78);padding:22px;gap:12px}
+#overlay h2{font-size:32px}#overlay p{line-height:1.6;max-width:430px}
+button.big{background:linear-gradient(180deg,#4fc3f7,#0288d1);border:0;color:#fff;font-weight:900;font-size:19px;padding:13px 34px;border-radius:999px;cursor:pointer;box-shadow:0 5px 0 #01579b}
+button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #01579b}
+.levels{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.levels button{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.45);color:#fff;font-weight:800;font-size:15px;padding:9px 18px;border-radius:999px;cursor:pointer}
+.levels button.sel{background:#ffb300;color:#3e2723;border-color:#ffb300}
+.tip{font-size:13px;opacity:.78;margin-top:10px;text-align:center}
+</style></head><body>
+<div id="rain"></div>
+<main>
+<h1>🌧️ MEMORY MONSOON</h1><div class="sub">Flip the cards. Find every matching pair before the rain stops!</div>
+<div id="hud"><span class="pill">🌦️ Level <span id="level">1</span></span><span class="pill">🏆 <span id="score">0</span></span><span class="pill">👆 Moves <span id="moves">0</span></span><span class="pill">⏰ <span id="time">90</span>s</span><span class="pill">✅ Pairs <span id="pairs">0/6</span></span></div>
+<div id="timerBar"><div id="timerFill"></div></div>
+<div id="board"></div>
+<div id="msg">Pick a level and start! ☔</div>
+<div class="levels" id="levelBtns">
+<button data-lv="1">🌦️ Easy · 6 pairs</button>
+<button data-lv="2">🌧️ Medium · 8 pairs</button>
+<button data-lv="3">⛈️ Storm · 10 pairs</button>
+</div>
+<div class="tip">Tap / click cards &nbsp;•&nbsp; Arrow keys + Enter work too &nbsp;•&nbsp; Fewer moves = bigger bonus</div>
+</main>
+<div id="overlay"><h2 id="ovTitle">🌧️ Memory Monsoon</h2><p id="ovText">The monsoon has scattered picture cards everywhere!<br>Flip two cards at a time and match all the pairs.<br>Match quickly for combo bonuses — beat the timer to clear the level and unlock a bigger storm.</p><button class="big" id="startBtn">▶ START LEVEL 1</button></div>
+<script>
+"use strict";
+// gentle CSS rain (cheap: 36 divs, transform-only animation)
+(function(){var rain=document.getElementById('rain');for(var i=0;i<36;i++){var d=document.createElement('div');d.className='drop';
+d.style.left=(Math.random()*100)+'vw';d.style.animationDuration=(0.7+Math.random()*0.7)+'s';
+d.style.animationDelay=(-Math.random()*1.4)+'s';d.style.opacity=0.35+Math.random()*0.5;rain.appendChild(d)}})();
+var ICONS=['☔','🌈','🐸','🦚','🍵','🪁','🐘','🌴','🍋','🚂','🎈','🦋','🍉','⚽','🎸','🚀'];
+var LEVELS={1:{pairs:6,cols:4,time:90,name:'Easy'},2:{pairs:8,cols:4,time:105,name:'Medium'},3:{pairs:10,cols:5,time:120,name:'Storm'}};
+var level=1,score=0,moves=0,matched=0,timeLeft=90,timeMax=90,state='menu';
+var first=null,second=null,lock=false,streak=0,timer=null,focusIdx=0,best=+(localStorage.getItem('mmBest')||0);
+var board=document.getElementById('board'),msg=document.getElementById('msg');
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function syncHud(){var cfg=LEVELS[level];
+document.getElementById('level').textContent=level+' · '+cfg.name;
+document.getElementById('score').textContent=score;document.getElementById('moves').textContent=moves;
+document.getElementById('time').textContent=Math.max(0,Math.ceil(timeLeft));
+document.getElementById('pairs').textContent=matched+'/'+cfg.pairs;
+document.getElementById('timerFill').style.width=Math.max(0,timeLeft/timeMax*100)+'%';
+document.getElementById('timerFill').style.background=timeLeft<15?'linear-gradient(90deg,#ff1744,#ff9100)':'linear-gradient(90deg,#29b6f6,#69f0ae)';
+var btns=document.querySelectorAll('#levelBtns button');
+btns.forEach(function(b){b.classList.toggle('sel',+b.dataset.lv===level)})}
+function buildBoard(){var cfg=LEVELS[level];
+var picks=shuffle(ICONS.slice()).slice(0,cfg.pairs);
+var deck=shuffle(picks.concat(picks));
+board.style.gridTemplateColumns='repeat('+cfg.cols+',1fr)';
+board.innerHTML='';first=null;second=null;lock=false;matched=0;moves=0;streak=0;focusIdx=0;
+deck.forEach(function(icon,i){var card=document.createElement('button');card.className='card';card.type='button';
+card.dataset.icon=icon;card.dataset.idx=i;card.setAttribute('aria-label','Hidden card '+(i+1));
+card.innerHTML='<span class="inner"><span class="face back">🌧️</span><span class="face front">'+icon+'</span></span>';
+card.addEventListener('click',function(){flip(card)});
+board.appendChild(card)});
+syncHud()}
+function startLevel(lv,keepScore){level=lv;if(!keepScore)score=0;
+var cfg=LEVELS[level];timeLeft=cfg.time;timeMax=cfg.time;state='play';
+document.getElementById('overlay').style.display='none';
+buildBoard();msg.textContent='Find the pairs! 🌈';
+clearInterval(timer);timer=setInterval(tick,250);syncHud()}
+function tick(){if(state!=='play')return;timeLeft-=0.25;
+if(timeLeft<=0){timeLeft=0;syncHud();endLevel(false);return}syncHud()}
+function flip(card){if(state!=='play'||lock||card.classList.contains('flipped')||card.classList.contains('matched'))return;
+card.classList.add('flipped');
+if(!first){first=card;return}
+second=card;moves++;lock=true;syncHud();
+if(first.dataset.icon===second.dataset.icon){streak++;matched++;
+var pts=100+(streak-1)*25;score+=pts;
+first.classList.add('matched');second.classList.add('matched');
+msg.textContent=streak>1?'🔥 Streak ×'+streak+'! +'+pts:'✅ Match! +'+pts;
+first=null;second=null;lock=false;syncHud();
+if(matched>=LEVELS[level].pairs)setTimeout(function(){endLevel(true)},550)}
+else{streak=0;first.classList.add('wrong');second.classList.add('wrong');msg.textContent='❌ Not a match… remember those spots!';
+var a=first,b=second;first=null;second=null;
+setTimeout(function(){a.classList.remove('flipped','wrong');b.classList.remove('flipped','wrong');lock=false},780)}}
+function endLevel(won){if(state!=='play')return;state='over';clearInterval(timer);
+var ov=document.getElementById('overlay'),title=document.getElementById('ovTitle'),
+text=document.getElementById('ovText'),btn=document.getElementById('startBtn');
+if(won){var timeBonus=Math.ceil(timeLeft)*5,moveBonus=Math.max(0,(LEVELS[level].pairs*3-moves))*15;
+score+=timeBonus+moveBonus;
+if(score>best){best=score;localStorage.setItem('mmBest',best)}
+title.textContent=level>=3?'🏆 Monsoon Master!':'🎉 Level '+level+' Cleared!';
+text.innerHTML='Moves: <b>'+moves+'</b> &nbsp; Time left: <b>'+Math.ceil(timeLeft)+'s</b><br>Time bonus +'+timeBonus+' &nbsp;•&nbsp; Sharp-memory bonus +'+moveBonus+'<br>Score: <b>'+score+'</b> &nbsp; Best: <b>'+best+'</b>';
+btn.textContent=level>=3?'↻ PLAY AGAIN (LEVEL 1)':'▶ NEXT: LEVEL '+(level+1);
+btn.onclick=function(){if(level>=3)startLevel(1,false);else startLevel(level+1,true)}}
+else{title.textContent='⏰ The Rain Stopped…';
+text.innerHTML='You matched <b>'+matched+' of '+LEVELS[level].pairs+'</b> pairs in '+moves+' moves.<br>Score: <b>'+score+'</b> &nbsp; Best: <b>'+best+'</b><br>Tip: say each card\'s spot out loud as you flip it!';
+btn.textContent='↻ RETRY LEVEL '+level;
+btn.onclick=function(){startLevel(level,false)}}
+syncHud();ov.style.display='flex'}
+document.getElementById('startBtn').onclick=function(){startLevel(level,false)};
+document.querySelectorAll('#levelBtns button').forEach(function(b){
+b.addEventListener('click',function(){startLevel(+b.dataset.lv,false)})});
+// keyboard: arrows move focus, Enter/Space flips (native button click also works)
+window.addEventListener('keydown',function(e){var cards=board.children;if(!cards.length)return;
+var cols=LEVELS[level].cols;
+if(e.key==='ArrowRight'){focusIdx=Math.min(cards.length-1,focusIdx+1);cards[focusIdx].focus();e.preventDefault()}
+else if(e.key==='ArrowLeft'){focusIdx=Math.max(0,focusIdx-1);cards[focusIdx].focus();e.preventDefault()}
+else if(e.key==='ArrowDown'){focusIdx=Math.min(cards.length-1,focusIdx+cols);cards[focusIdx].focus();e.preventDefault()}
+else if(e.key==='ArrowUp'){focusIdx=Math.max(0,focusIdx-cols);cards[focusIdx].focus();e.preventDefault()}});
+buildBoard();syncHud();
+</script></body></html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Cricket Smash — Jakobe Games</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial,sans-serif;background:linear-gradient(170deg,#0b3d2e,#14532d 55%,#1b5e20);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:clamp(25px,6vw,38px);text-shadow:0 3px 0 rgba(0,0,0,.35)}.sub{opacity:.87;margin:2px 0 8px;font-size:14px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}.pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:999px;font-weight:700}
+#wrap{position:relative;width:min(94vw,460px)}canvas{width:100%;display:block;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);touch-action:none;cursor:pointer}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(6,32,20,.74);border-radius:16px;padding:20px;gap:10px}
+#overlay h2{font-size:30px}#overlay p{line-height:1.55;max-width:350px}
+button{background:linear-gradient(180deg,#ffca28,#fb8c00);border:0;color:#3e2723;font-weight:900;font-size:19px;padding:13px 34px;border-radius:999px;cursor:pointer;box-shadow:0 5px 0 #bf360c}button:active{transform:translateY(3px);box-shadow:0 2px 0 #bf360c}
+#hitBtn{margin-top:12px;font-size:22px;padding:15px 52px}
+.tip{font-size:13px;opacity:.78;margin-top:8px;text-align:center}
+</style></head><body>
+<h1>🏏 CRICKET SMASH</h1><div class="sub">Time your swing. Smash fours and sixes!</div>
+<div id="hud"><span class="pill">🏏 <span id="runs">0</span>/<span id="wkts">0</span></span><span class="pill">🎯 Overs <span id="overs">0.0</span></span><span class="pill">⭐ Best <span id="best">0</span></span></div>
+<div id="wrap"><canvas id="c" width="460" height="600"></canvas>
+<div id="overlay"><h2 id="ovTitle">🏏 Ready to Bat?</h2><p id="ovText">The bowler charges in from the top. Press <b>SPACE</b>, tap the pitch, or hit the big button <b>exactly as the ball reaches the golden zone</b>.<br>Perfect timing = <b>SIX!</b> 🎆 &nbsp; Good = <b>FOUR!</b><br>Miss completely and you might lose your wicket.<br>You have <b>3 overs (18 balls)</b> and <b>3 wickets</b>. Chase the biggest total!</p><button id="startBtn">▶ START INNINGS</button></div></div>
+<button id="hitBtn">🏏 SWING!</button>
+<div class="tip">Space / tap pitch / SWING button &nbsp;•&nbsp; Watch the swing — balls curve!</div>
+<script>
+"use strict";
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=460,H=600;
+var PITCH_X=W/2,BOWLER_Y=118,BAT_Y=492,ZONE_Y=492,TOTAL_BALLS=18,MAX_WKTS=3;
+var state='menu',runs=0,wkts=0,balls=0,best=+(localStorage.getItem('csBest')||0);
+var phase='wait',phaseT=0,ball=null,shot=null,parts=[],banner=null,swingT=0,frame=0,lastResult='';
+document.getElementById('best').textContent=best;
+function rnd(a,b){return a+Math.random()*(b-a)}
+function syncHud(){document.getElementById('runs').textContent=runs;document.getElementById('wkts').textContent=wkts;
+document.getElementById('overs').textContent=Math.floor(balls/6)+'.'+(balls%6)}
+function start(){runs=0;wkts=0;balls=0;ball=null;shot=null;parts=[];banner=null;state='play';
+document.getElementById('overlay').style.display='none';syncHud();nextBall(70)}
+function nextBall(delay){phase='wait';phaseT=delay||55;ball=null;shot=null}
+function bowl(){phase='ball';
+var pace=rnd(4.6,6.4)+balls*0.07;              // gets quicker
+ball={x:PITCH_X+rnd(-26,26),y:BOWLER_Y+26,vy:pace,swing:rnd(-0.55,0.55),r:11,bounced:false,spin:rnd(0,6)}}
+function endInnings(){state='over';phase='done';
+if(runs>best){best=runs;localStorage.setItem('csBest',best);document.getElementById('best').textContent=best}
+var verdict=runs>=70?'👑 Century-class smashing!':runs>=45?'🎉 Brilliant innings!':runs>=25?'👏 Solid batting!':'🌱 The nets await, champ.';
+document.getElementById('ovTitle').textContent=wkts>=MAX_WKTS?'🏏 All Out!':'🏏 Innings Complete!';
+document.getElementById('ovText').innerHTML='Final score: <b>'+runs+'/'+wkts+'</b> in '+(Math.floor(balls/6)+'.'+(balls%6))+' overs<br>'+verdict+'<br>Best total: <b>'+best+'</b>';
+document.getElementById('startBtn').textContent='↻ BAT AGAIN';
+setTimeout(function(){if(state==='over')document.getElementById('overlay').style.display='flex'},900)}
+function showBanner(text,col){banner={text:text,col:col,life:95}}
+function confetti(x,y){var cols=['#ff5252','#ffd740','#69f0ae','#40c4ff','#e040fb'];
+for(var i=0;i<46;i++)parts.push({x:x,y:y,vx:rnd(-4.5,4.5),vy:rnd(-7,-1),life:rnd(30,65),col:cols[i%cols.length],r:rnd(2.5,5)})}
+function resolveBall(scored,wicket,label,col,shotVx,shotVy){balls++;runs+=scored;if(wicket)wkts++;
+lastResult=label;showBanner(label,col);syncHud();
+if(shotVx!==undefined)shot={x:ball?ball.x:PITCH_X,y:ZONE_Y,vx:shotVx,vy:shotVy,r:10};
+ball=null;phase='result';phaseT=88;
+if(scored===6)confetti(PITCH_X,300);if(scored===4)confetti(PITCH_X,380)}
+function swing(){if(state!=='play')return;swingT=14;
+if(phase!=='ball'||!ball)return;                 // practice swing, no penalty
+var dy=ball.y-ZONE_Y,ad=Math.abs(dy);
+if(ad<=17){resolveBall(6,false,'SIX! 🎆','#ffd740',rnd(-3.4,3.4),-11.5)}                 // perfect
+else if(ad<=36){resolveBall(4,false,'FOUR! 🔥','#69f0ae',rnd(-6,6),-7.5)}                  // great
+else if(ad<=58){var r=Math.random()<0.5?2:1;resolveBall(r,false,r+(r>1?' RUNS':' RUN')+' 🏃','#b3e5fc',rnd(-5,5),-4.5)}
+else if(ad<=86){resolveBall(0,false,'DOT BALL •','#eceff1',rnd(-2.4,2.4),-2.6)}            // edged, safe
+else if(dy<0){/* swung way too early: ball still coming, no resolve yet */showBanner('Too early! 😬','#ffccbc');banner.life=34}
+else{resolveBall(0,true,'WICKET! 💥','#ff5252')}}                                            // swung too late
+function ballPastBat(){ // no swing at all
+if(Math.random()<0.62)resolveBall(0,true,'BOWLED! 💥','#ff5252');
+else resolveBall(0,false,'LEFT ALONE •','#eceff1')}
+function update(){frame++;if(swingT>0)swingT--;
+if(state==='play'){
+if(phase==='wait'){if(--phaseT<=0)bowl()}
+else if(phase==='ball'&&ball){ball.y+=ball.vy;ball.x+=ball.swing;ball.spin+=0.3;
+if(ball.y>392&&!ball.bounced){ball.bounced=true;ball.swing*=1.7;for(var i=0;i<7;i++)parts.push({x:ball.x,y:ball.y+9,vx:rnd(-1.6,1.6),vy:rnd(-1.8,-0.3),life:16,col:'#d7ccc8',r:2.4})}
+if(ball.y>ZONE_Y+64)ballPastBat()}
+else if(phase==='result'){if(--phaseT<=0){if(wkts>=MAX_WKTS||balls>=TOTAL_BALLS)endInnings();else nextBall(46)}}}
+if(shot){shot.x+=shot.vx;shot.y+=shot.vy;shot.vy+=0.24;if(shot.y>H+30||shot.x<-30||shot.x>W+30)shot=null}
+for(var k=parts.length-1;k>=0;k--){var p=parts[k];p.x+=p.vx;p.y+=p.vy;p.vy+=0.13;p.life--;if(p.life<=0)parts.splice(k,1)}
+if(banner){banner.life--;if(banner.life<=0)banner=null}
+draw();requestAnimationFrame(update)}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawStumps(x,y,s){ctx.fillStyle='#ffca28';[-13,0,13].forEach(function(o){rr(x+o*s-3*s,y-34*s,6*s,34*s,2);ctx.fill()});
+ctx.fillStyle='#fb8c00';ctx.fillRect(x-15*s,y-38*s,13*s,4*s);ctx.fillRect(x+2*s,y-38*s,13*s,4*s)}
+function drawBowler(){var run=phase==='wait'?Math.sin(frame*0.32)*3:0;
+ctx.save();ctx.translate(PITCH_X,BOWLER_Y+run);
+ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,44,22,6,0,0,7);ctx.fill();
+ctx.strokeStyle='#eceff1';ctx.lineWidth=9;ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(-11,42);ctx.moveTo(6,14);ctx.lineTo(13,40);ctx.stroke(); // legs
+ctx.fillStyle='#1565c0';rr(-15,-16,30,34,9);ctx.fill();                                            // jersey
+ctx.fillStyle='#ffcc80';ctx.beginPath();ctx.arc(0,-28,12,0,7);ctx.fill();                            // head
+ctx.fillStyle='#0d47a1';ctx.beginPath();ctx.arc(0,-33,12,Math.PI,0);ctx.fill();ctx.fillRect(-12,-35,24,4); // cap
+var armA=phase==='ball'?2.4:-0.7+Math.sin(frame*0.32)*0.5;
+ctx.strokeStyle='#ffcc80';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(12,-10);
+ctx.lineTo(12+Math.sin(armA)*22,-10-Math.cos(armA)*22);ctx.stroke();
+ctx.restore();drawStumps(PITCH_X,BOWLER_Y-58,0.8)}
+function drawBatsman(){ctx.save();ctx.translate(PITCH_X+42,BAT_Y+18);
+ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,52,26,7,0,0,7);ctx.fill();
+// pads + legs
+ctx.fillStyle='#fafafa';rr(-17,14,13,38,5);ctx.fill();rr(5,14,13,38,5);ctx.fill();
+ctx.strokeStyle='#cfd8dc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,24);ctx.lineTo(-10,46);ctx.moveTo(11,24);ctx.lineTo(11,46);ctx.stroke();
+ctx.fillStyle='#2e7d32';rr(-16,-22,32,40,10);ctx.fill();                                            // jersey
+ctx.fillStyle='#ffcc80';ctx.beginPath();ctx.arc(0,-36,13,0,7);ctx.fill();                            // head
+ctx.fillStyle='#1b5e20';ctx.beginPath();ctx.arc(0,-40,14,Math.PI*0.95,Math.PI*2.05);ctx.fill();     // helmet
+ctx.fillStyle='#90a4ae';for(var i=0;i<3;i++)ctx.fillRect(-11,-38+i*6,22,2);                          // grille
+// bat: swings when swingT active
+var t=swingT>0?(14-swingT)/14:0,ang=swingT>0?(-2.1+t*3.1):0.55;
+ctx.save();ctx.translate(-14,-8);ctx.rotate(ang);
+ctx.strokeStyle='#8d6e63';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,20);ctx.stroke();
+ctx.fillStyle='#d7a86e';rr(-6,18,12,46,4);ctx.fill();ctx.fillStyle='#b07d48';ctx.fillRect(-1.5,22,3,38);
+ctx.restore();
+ctx.strokeStyle='#ffcc80';ctx.lineWidth=7;ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(-12,-14);ctx.lineTo(-16,-2);ctx.stroke();
+ctx.restore();drawStumps(PITCH_X-6,BAT_Y+52,1)}
+function drawBall(b,col){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(b.x+3,b.y+12,b.r*0.85,4,0,0,7);ctx.fill();
+ctx.fillStyle=col||'#e53935';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.8;ctx.setLineDash([3,3]);
+ctx.beginPath();ctx.arc(b.x,b.y,b.r*0.62,(b.spin||0),(b.spin||0)+4.4);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(b.x-3.5,b.y-4,3,0,7);ctx.fill()}
+function draw(){// stadium + outfield
+var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#123a6d');g.addColorStop(0.2,'#2e7d32');g.addColorStop(1,'#43a047');
+ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// crowd dots
+for(var i=0;i<130;i++){ctx.fillStyle=['#ffecb3','#ffcdd2','#bbdefb','#c8e6c9','#fff'][i%5];
+ctx.globalAlpha=0.75;ctx.beginPath();ctx.arc((i*37)%W,8+((i*53)%58),2.6,0,7);ctx.fill()}ctx.globalAlpha=1;
+ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(0,70,W,4);
+// mowing stripes
+for(var s=0;s<6;s++){if(s%2)continue;ctx.fillStyle='rgba(255,255,255,.05)';ctx.fillRect(s*80,74,80,H-74)}
+// boundary rope
+ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([12,8]);
+ctx.beginPath();ctx.ellipse(W/2,340,W/2-14,252,0,0,7);ctx.stroke();ctx.setLineDash([]);
+// pitch
+var pg=ctx.createLinearGradient(0,80,0,H);pg.addColorStop(0,'#e6cf9e');pg.addColorStop(1,'#d9b978');
+ctx.fillStyle=pg;rr(PITCH_X-58,84,116,486,10);ctx.fill();
+ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;
+ctx.beginPath();ctx.moveTo(PITCH_X-58,150);ctx.lineTo(PITCH_X+58,150);ctx.moveTo(PITCH_X-58,540);ctx.lineTo(PITCH_X+58,540);ctx.stroke();
+// golden timing zone
+var pulse=0.55+Math.sin(frame*0.14)*0.2;
+ctx.fillStyle='rgba(255,213,79,'+(phase==='ball'?pulse:0.35)+')';
+rr(PITCH_X-58,ZONE_Y-17,116,34,8);ctx.fill();
+ctx.strokeStyle='#ffb300';ctx.lineWidth=2.5;ctx.stroke();
+ctx.fillStyle='#6d4c00';ctx.font='bold 12px Arial';ctx.textAlign='center';
+ctx.fillText('★ PERFECT ZONE ★',PITCH_X,ZONE_Y+4);
+drawBowler();drawBatsman();
+if(ball)drawBall(ball);
+if(shot)drawBall(shot,'#c62828');
+parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/50);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalAlpha=1;
+// balls remaining dots
+ctx.textAlign='left';ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 13px Arial';
+ctx.fillText('Ball '+(Math.min(balls+ (state==='play'?1:0),TOTAL_BALLS))+' / '+TOTAL_BALLS,14,96);
+for(var d=0;d<TOTAL_BALLS;d++){ctx.fillStyle=d<balls?'#ffd740':'rgba(255,255,255,.4)';
+ctx.beginPath();ctx.arc(18+d*13,112,4.2,0,7);ctx.fill()}
+if(banner){var sc=banner.life>82?1+(banner.life-82)*0.02:1;
+ctx.save();ctx.translate(W/2,300);ctx.scale(sc,sc);ctx.globalAlpha=Math.min(1,banner.life/26);
+ctx.font='900 46px Arial';ctx.textAlign='center';ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,.55)';
+ctx.strokeText(banner.text,0,0);ctx.fillStyle=banner.col;ctx.fillText(banner.text,0,0);ctx.restore();ctx.globalAlpha=1}
+if(state==='play'&&phase==='wait'){ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='bold 17px Arial';ctx.textAlign='center';
+ctx.fillText('Bowler running in… get ready!',W/2,300)}}
+document.getElementById('startBtn').addEventListener('click',start);
+document.getElementById('hitBtn').addEventListener('pointerdown',function(e){e.preventDefault();if(state==='play')swing()});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();if(state==='play')swing()});
+window.addEventListener('keydown',function(e){
+if(e.key===' '||e.key==='Enter'){if(state==='play')swing();else start();e.preventDefault()}});
+syncHud();draw();requestAnimationFrame(update);
+</script></body></html>
