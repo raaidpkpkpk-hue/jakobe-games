@@ -179,6 +179,27 @@ html.low-power .facts b{text-shadow:none}
 .sites-link .sites-go{margin-left:auto;font-size:18px;color:#ffd98a}
 @media(max-width:520px){.sites-top{top:12px;left:14px}.sites-btn{min-height:48px;padding:7px 16px 7px 8px;font-size:13.5px}.sites-btn .sites-orb{width:32px;height:32px;font-size:17px}}
 html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* stats showcase (bottom) */
+.stats{margin:8px auto 34px}
+.stats-box{border:1px solid rgba(255,255,255,.22);border-radius:26px;padding:26px 22px;background:linear-gradient(145deg,rgba(255,176,46,.20),rgba(255,79,163,.20) 52%,rgba(139,92,255,.28));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.low-power .stats-box{box-shadow:none}
+.stats-box h2{margin:0 0 4px;font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1}
+.stats-sub{margin:0 0 18px;color:#ffe9f4;opacity:.92}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stat-card{background:rgba(10,10,32,.55);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:18px;text-align:center}
+.stat-ic{font-size:30px;line-height:1}
+.stat-num{font-family:var(--display);font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1.05;background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat-label{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:13px;color:#fff}
+.stat-note{font-size:13px;color:#e8dcff;opacity:.9}
+.most-card{text-align:left;display:flex;flex-direction:column;gap:6px}
+.most-title{font-family:var(--display);font-size:clamp(20px,3vw,27px);font-weight:800;line-height:1.15;color:#fff}
+.most-play{margin-top:auto;min-height:52px;border:0;border-radius:999px;cursor:pointer;font:800 17px var(--body);color:#24102e;background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);padding:12px 20px}
+.most-play:active{transform:scale(.98)}
+.stats-top{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.stats-top li{display:flex;justify-content:space-between;gap:12px;background:rgba(10,10,32,.45);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;font-weight:600}
+.stats-foot{margin:14px 2px 0;font-size:13px;color:#ffe9f4;opacity:.85}
+@media(max-width:760px){.stats-grid{grid-template-columns:1fr}.stat-card{padding:16px}}
 </style>
 </head>
 <body>
@@ -196,7 +217,7 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
       <h3>✨ Explore my websites</h3>
       <p>More worlds I built — tap one and jump in!</p>
       <a class="sites-link" role="menuitem" href="https://raaidpkpkpk-hue.github.io/ai-horizon/" target="_blank" rel="noopener noreferrer"><span class="sites-ic" aria-hidden="true">🤖</span><span><strong>The AI Horizon</strong><small>Everything about AI — why, what, how</small></span><span class="sites-go" aria-hidden="true">→</span></a>
-      <a class="sites-link" role="menuitem" href="https://jakobe-games.vercel.app" target="_blank" rel="noopener noreferrer"><span class="sites-ic" aria-hidden="true">🎮</span><span><strong>Jakobe Games</strong><small>19 free games, play in your browser</small></span><span class="sites-go" aria-hidden="true">→</span></a>
+      <a class="sites-link" role="menuitem" href="https://jakobe-games.vercel.app" target="_blank" rel="noopener noreferrer"><span class="sites-ic" aria-hidden="true">🎮</span><span><strong>Jakobe Games</strong><small>20 free games, play in your browser</small></span><span class="sites-go" aria-hidden="true">→</span></a>
       <a class="sites-link" role="menuitem" href="https://aboutgta6.netlify.app/" target="_blank" rel="noopener noreferrer"><span class="sites-ic" aria-hidden="true">🌴</span><span><strong>About GTA 6</strong><small>Vice Dossier — Leonida Archives</small></span><span class="sites-go" aria-hidden="true">→</span></a>
     </div>
   </div>
@@ -211,7 +232,21 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
   <div class="bar"><h2>Pick a game</h2><div class="chips" id="chips" role="group" aria-label="Filter by genre"></div></div>
   <div class="grid" id="grid"></div>
 </main>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-25f</span></div></footer>
+
+<section class="wrap stats" id="stats" aria-label="Site stats">
+  <div class="stats-box">
+    <h2>📊 Jakobe in numbers</h2>
+    <p class="stats-sub">See how many players came, how much they played, and the crowd favourite.</p>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-ic" aria-hidden="true">👀</div><div class="stat-num" id="statVisits">–</div><div class="stat-label">Visitors came</div><div class="stat-note">total visits to Jakobe</div></div>
+      <div class="stat-card"><div class="stat-ic" aria-hidden="true">🎮</div><div class="stat-num" id="statPlays">–</div><div class="stat-label">Total plays</div><div class="stat-note">games started by players</div></div>
+      <div class="stat-card most-card"><div class="stat-label">🏆 Most played</div><div class="most-title" id="mostTitle">Counting…</div><div class="stat-note" id="mostNote">Finding the crowd favourite</div><button class="most-play" id="mostPlay" type="button">▶ Play it now</button></div>
+    </div>
+    <ol class="stats-top" id="statsTop" aria-label="Top played games"></ol>
+    <p class="stats-foot" id="statsFoot">Live counts from all visitors · counting started 25 Dec 2026</p>
+  </div>
+</section>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-25g</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -546,6 +581,105 @@ function set(o){t.className='sites-top'+(o?' open':'');b.setAttribute('aria-expa
 b.addEventListener('click',function(e){e.stopPropagation();set(t.className.indexOf('open')<0)});
 document.addEventListener('click',function(e){if(!t.contains(e.target))set(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});})();
+</script>
+
+<script>
+(function(){
+var NS='jakobe-games-rida',API='https://abacus.jasoncameron.dev';
+var visitsEl=document.getElementById('statVisits'),playsEl=document.getElementById('statPlays');
+var mostTitle=document.getElementById('mostTitle'),mostNote=document.getElementById('mostNote');
+var mostPlay=document.getElementById('mostPlay'),topEl=document.getElementById('statsTop'),foot=document.getElementById('statsFoot');
+if(!visitsEl||typeof GAMES==='undefined')return;
+function slug(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)}
+var local={visits:0,plays:0,games:{}};
+try{var saved=JSON.parse(localStorage.getItem('jk-stats')||'null');if(saved)local=saved}catch(e){}
+function saveLocal(){try{localStorage.setItem('jk-stats',JSON.stringify(local))}catch(e){}}
+var state={visits:null,plays:null,games:{},global:true,mostIndex:GAMES.length-1};
+function fmt(n){return Number(n||0).toLocaleString('en-IN')}
+function show(el,n){if(el)el.textContent=fmt(n)}
+function call(path){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort()},4500):0;
+  return fetch(API+path,ctl?{signal:ctl.signal}:undefined).then(function(r){
+    clearTimeout(timer);
+    if(r.status===404)return{value:0};
+    if(!r.ok)throw new Error(r.status);
+    return r.json();
+  }).then(function(j){return typeof j.value==='number'?j.value:0});
+}
+function fallback(){
+  state.global=false;
+  if(state.visits===null)state.visits=local.visits;
+  if(state.plays===null)state.plays=local.plays;
+  GAMES.forEach(function(g){var k=slug(g.title);if(state.games[k]==null)state.games[k]=local.games[k]||0});
+  foot.textContent='Showing counts from this device (live counter unreachable) · counting started 25 Dec 2026';
+  render();
+}
+function render(){
+  show(visitsEl,state.visits);show(playsEl,state.plays);
+  var ranked=GAMES.map(function(g,i){return{i:i,title:g.title,n:state.games[slug(g.title)]||0}})
+    .sort(function(a,b){return b.n-a.n});
+  var top=ranked[0];
+  if(top&&top.n>0){
+    state.mostIndex=top.i;mostTitle.textContent=top.title;
+    mostNote.textContent=fmt(top.n)+(top.n===1?' play':' plays')+' — the crowd favourite!';
+  }else{
+    state.mostIndex=GAMES.length-1;mostTitle.textContent=GAMES[state.mostIndex].title;
+    mostNote.textContent='No plays counted yet — be the first!';
+  }
+  topEl.innerHTML='';
+  ranked.slice(0,3).forEach(function(r,idx){
+    var li=document.createElement('li');
+    var a=document.createElement('span');a.textContent=['🥇','🥈','🥉'][idx]+' '+r.title;
+    var b=document.createElement('span');b.textContent=fmt(r.n)+(r.n===1?' play':' plays');
+    li.appendChild(a);li.appendChild(b);topEl.appendChild(li);
+  });
+}
+mostPlay.addEventListener('click',function(){if(window.openGame)window.openGame(state.mostIndex)});
+/* count a play whenever any game opens */
+var origOpen=window.openGame;
+if(origOpen&&!origOpen.__jkStats){
+  var wrapped=function(i){
+    try{
+      var g=GAMES[i];if(g){
+        var k=slug(g.title);
+        local.plays=(local.plays||0)+1;local.games[k]=(local.games[k]||0)+1;saveLocal();
+        if(state.plays!==null)state.plays++;
+        state.games[k]=(state.games[k]||0)+1;render();
+        call('/hit/'+NS+'/plays-total').catch(function(){});
+        call('/hit/'+NS+'/game-'+k).catch(function(){});
+      }
+    }catch(e){}
+    return origOpen(i);
+  };
+  wrapped.__jkStats=true;window.openGame=wrapped;
+}
+/* visits: once per browser session */
+var firstVisit=false;
+try{firstVisit=!sessionStorage.getItem('jk-visited');if(firstVisit)sessionStorage.setItem('jk-visited','1')}catch(e){firstVisit=true}
+if(firstVisit){local.visits=(local.visits||0)+1;saveLocal()}
+call((firstVisit?'/hit/':'/get/')+NS+'/visits').then(function(v){state.visits=v;render()}).catch(fallback);
+call('/get/'+NS+'/plays-total').then(function(v){state.plays=v;render()}).catch(fallback);
+/* per-game counts only when the stats section nears the screen (light on low-end) */
+var gamesLoaded=false;
+function loadGames(){
+  if(gamesLoaded)return;gamesLoaded=true;
+  var jobs=GAMES.map(function(g){
+    var k=slug(g.title);
+    return call('/get/'+NS+'/game-'+k).then(function(v){state.games[k]=v}).catch(function(){state.games[k]=local.games[k]||0;state.global=false});
+  });
+  Promise.all(jobs).then(function(){
+    if(!state.global)foot.textContent='Some counts are from this device (live counter unreachable) · counting started 25 Dec 2026';
+    render();
+  });
+}
+var section=document.getElementById('stats');
+if(section&&'IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(en){if(en[0].isIntersecting){loadGames();io.disconnect()}},{rootMargin:'500px'});
+  io.observe(section);
+}else{setTimeout(loadGames,1500)}
+render();
+})();
 </script>
 </body>
 </html>
