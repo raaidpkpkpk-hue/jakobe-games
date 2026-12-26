@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Merge Mania 2048 — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#1e1b4b,#7c2d12 55%,#831843);color:#fff;min-height:100vh}
+.wrap{max-width:500px;margin:0 auto;padding:16px 14px 28px}h1{margin:2px 0;font-size:36px;text-shadow:0 3px 12px #0009}.sub{opacity:.92;margin:0 0 12px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.pill{background:#ffffff22;border:1px solid #ffffff44;padding:8px 13px;border-radius:999px;font-weight:800}
+button{font:inherit;font-weight:900;border:0;border-radius:12px;padding:11px 18px;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#451a03;box-shadow:0 4px 0 #92400e,0 8px 18px #0006;cursor:pointer}button:active{transform:translateY(3px);box-shadow:0 1px 0 #92400e}
+#msg{text-align:center;min-height:30px;font-size:19px;font-weight:900;margin:12px 0;text-shadow:0 2px 8px #000}
+#board{position:relative;width:min(92vw,440px);aspect-ratio:1;margin:0 auto;background:linear-gradient(145deg,#312e81cc,#111827dd);border:2px solid #ffffff33;border-radius:20px;box-shadow:0 22px 50px #000a,inset 0 2px 12px #fff2;padding:10px;touch-action:none}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px;height:100%}
+.cell{background:#ffffff14;border-radius:14px;box-shadow:inset 0 2px 8px #0007}
+.tile{position:absolute;display:grid;place-items:center;border-radius:14px;font-weight:1000;text-shadow:0 2px 4px #0005;box-shadow:0 6px 14px #0007,inset 0 2px 0 #fff7;transition:left .16s ease,top .16s ease,transform .16s;z-index:2}
+.tile.pop{animation:pop .22s ease}@keyframes pop{50%{transform:scale(1.18)}}.tile.new{animation:born .22s ease}@keyframes born{from{transform:scale(.3);opacity:0}}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:18px auto 0}.pad button{padding:13px 0;font-size:20px;background:linear-gradient(180deg,#e0e7ff,#818cf8);color:#1e1b4b;box-shadow:0 4px 0 #3730a3}.pad .sp{visibility:hidden}
+.overlay{position:fixed;inset:0;background:#020617cc;display:grid;place-items:center;z-index:9;padding:18px}.card{background:linear-gradient(160deg,#312e81,#9a3412);border:1px solid #ffffff55;border-radius:22px;padding:24px;max-width:430px;text-align:center;box-shadow:0 24px 60px #000a}.card p{line-height:1.55}.hidden{display:none!important}
+.small{font-size:13px;opacity:.85;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><div><h1>🧩 Merge Mania 2048</h1><p class="sub">Slide. Merge. Reach the legendary 2048 tile!</p></div><button id="newBtn">↻ New</button></div>
+<div class="top"><span class="pill">⭐ Score <b id="score">0</b></span><span class="pill">🏆 Best <b id="best">0</b></span><span class="pill">🎯 Best Tile <b id="btile">2</b></span></div>
+<div id="msg">Swipe or use arrow keys!</div>
+<div id="board"><div class="grid" id="grid"></div></div>
+<div class="pad"><span class="sp"></span><button data-dir="up">▲</button><span class="sp"></span><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div>
+<p class="small">Arrow keys / WASD / swipe / buttons. Equal tiles merge into double!</p></div>
+<div class="overlay" id="help"><div class="card"><h1>🧩 Merge Mania</h1><p>Every move slides <b>all tiles</b> that way. Two equal tiles merge into one worth double — <b>2+2=4, 4+4=8…</b> all the way to <b>2048</b>.</p><p>A new tile appears after each move. Don't let the board jam up!</p><button id="startBtn" style="font-size:19px;padding:13px 28px">▶ Start Merging</button></div></div>
+<div class="overlay hidden" id="end"><div class="card"><h1 id="endTitle">Game Over</h1><p id="endText"></p><button id="againBtn" style="font-size:18px">↻ Play Again</button> <button id="keepBtn" class="hidden">Keep Going →</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),board=$("board");
+for(let i=0;i<16;i++){const d=document.createElement("div");d.className="cell";$("grid").appendChild(d)}
+const COLORS={2:["#fef3c7","#92400e"],4:["#fde68a","#92400e"],8:["#fdba74","#7c2d12"],16:["#fb923c","#fff"],32:["#f97316","#fff"],64:["#ef4444","#fff"],128:["#eab308","#422006"],256:["#84cc16","#1a2e05"],512:["#22c55e","#052e16"],1024:["#06b6d4","#083344"],2048:["#a855f7","#fff"],4096:["#ec4899","#fff"],8192:["#111827","#fde68a"]};
+let grid,score,lock=false,best=+(localStorage.getItem("mmBest")||0),won=false,over=false,idSeq=1,tiles={};
+let audio=null;function snd(f,d=.1,type="triangle",v=.14){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function emptyCells(){const a=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!grid[r][c])a.push([r,c]);return a}
+function spawn(isNew){const e=emptyCells();if(!e.length)return;const[r,c]=e[Math.floor(Math.random()*e.length)];const v=Math.random()<.9?2:4;grid[r][c]={id:idSeq++,v,r,c,merged:false,isNew:!!isNew}}
+function reset(){grid=Array.from({length:4},()=>Array(4).fill(null));score=0;won=false;over=false;tiles={};document.querySelectorAll(".tile").forEach(t=>t.remove());spawn(true);spawn(true);$("end").classList.add("hidden");$("msg").textContent="Swipe or use arrow keys!";render()}
+function pos(r,c){const pad=10,gap=10,size=board.clientWidth-pad*2,cell=(size-gap*3)/4;return{x:pad+c*(cell+gap),y:pad+r*(cell+gap),cell}}
+function render(){const seen=new Set();let bt=2;
+ for(let r=0;r<4;r++)for(let c=0;c<4;c++){const t=grid[r][c];if(!t)continue;bt=Math.max(bt,t.v);seen.add(t.id);let el=tiles[t.id];
+  if(!el){el=document.createElement("div");el.className="tile"+(t.isNew?" new":"");board.appendChild(el);tiles[t.id]=el}
+  const p=pos(r,c),col=COLORS[t.v]||COLORS[8192];el.style.left=p.x+"px";el.style.top=p.y+"px";el.style.width=p.cell+"px";el.style.height=p.cell+"px";
+  el.style.background="linear-gradient(145deg,"+col[0]+","+col[0]+"cc)";el.style.color=col[1];el.style.fontSize=(t.v<100?p.cell*.46:t.v<1000?p.cell*.36:p.cell*.28)+"px";el.textContent=t.v;
+  if(t.merged){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")} t.merged=false;t.isNew=false}
+ Object.keys(tiles).forEach(id=>{if(!seen.has(+id)){tiles[id].remove();delete tiles[id]}});
+ best=Math.max(best,score);localStorage.setItem("mmBest",best);$("score").textContent=score;$("best").textContent=best;$("btile").textContent=bt}
+function move(dir){if(lock||over||!$("help").classList.contains("hidden"))return;
+ const vec={left:[0,-1],right:[0,1],up:[-1,0],down:[1,0]}[dir];let moved=false,gained=0,maxMerge=0;
+ const rows=dir==="down"?[3,2,1,0]:[0,1,2,3],cols=dir==="right"?[3,2,1,0]:[0,1,2,3];
+ for(const r of rows)for(const c of cols){let t=grid[r][c];if(!t)continue;let nr=r,nc=c;
+  while(true){const tr=nr+vec[0],tc=nc+vec[1];if(tr<0||tr>3||tc<0||tc>3)break;const occ=grid[tr][tc];
+   if(!occ){nr=tr;nc=tc}else if(occ.v===t.v&&!occ.merged&&occ!==t){nr=tr;nc=tc;break}else break}
+  if(nr===r&&nc===c)continue;const target=grid[nr][nc];grid[r][c]=null;moved=true;
+  if(target&&target.v===t.v){target.v*=2;target.merged=true;gained+=target.v;maxMerge=Math.max(maxMerge,target.v);
+   // remove the moving tile element after a slide illusion: move its el to target then drop
+   const el=tiles[t.id];if(el){const p=pos(nr,nc);el.style.left=p.x+"px";el.style.top=p.y+"px";setTimeout(()=>{el.remove();delete tiles[t.id]},150)}}
+  else{t.r=nr;t.c=nc;grid[nr][nc]=t}}
+ if(!moved){snd(170,.1,"sawtooth",.07);return}
+ lock=true;score+=gained;if(gained)snd(420+Math.log2(maxMerge)*70,.16,"triangle",.16);else snd(300,.07,"sine",.07);
+ if(gained)$("msg").textContent="✨ Merged! +"+gained;
+ render();
+ setTimeout(()=>{lock=false;spawn(true);render();
+  if(maxMerge>=2048&&!won){won=true;over=true;$("endTitle").textContent="🏆 YOU MADE 2048!";$("endText").textContent="Legendary merging! Score: "+score;$("keepBtn").classList.remove("hidden");$("end").classList.remove("hidden");[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>snd(f,.25),i*140));return}
+  if(!canMove()){over=true;$("endTitle").textContent="🧱 Board Jammed!";$("endText").textContent="No moves left. Final score: "+score+" • Best: "+best;$("keepBtn").classList.add("hidden");$("end").classList.remove("hidden");snd(180,.45,"sawtooth",.12)}},170)}
+function canMove(){if(emptyCells().length)return true;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const v=grid[r][c].v;if(c<3&&grid[r][c+1].v===v)return true;if(r<3&&grid[r+1][c].v===v)return true}return false}
+document.addEventListener("keydown",e=>{const m={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",a:"left",d:"right",w:"up",s:"down",A:"left",D:"right",W:"up",S:"down"};if(m[e.key]){e.preventDefault();move(m[e.key])}});
+document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>move(b.dataset.dir));
+let sx=0,sy=0;board.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+board.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"))},{passive:true});
+let mx=0,my=0,down=false;board.addEventListener("mousedown",e=>{down=true;mx=e.clientX;my=e.clientY});
+window.addEventListener("mouseup",e=>{if(!down)return;down=false;const dx=e.clientX-mx,dy=e.clientY-my;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"))});
+window.addEventListener("resize",render);
+$("newBtn").onclick=()=>{snd(700,.1);reset()};$("againBtn").onclick=()=>{snd(700,.1);reset()};
+$("keepBtn").onclick=()=>{over=false;$("end").classList.add("hidden");$("msg").textContent="Keep merging beyond 2048! 🔥"};
+$("startBtn").onclick=()=>{$("help").classList.add("hidden");snd(880,.15);reset()};
+reset();
+</script></body></html>

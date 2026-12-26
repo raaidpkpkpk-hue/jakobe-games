@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Word Monsoon — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#082f49,#0e7490 45%,#155e75);color:#fff;min-height:100vh;overflow-x:hidden}
+.rain{position:fixed;inset:0;pointer-events:none;opacity:.35;background:repeating-linear-gradient(105deg,transparent 0 18px,rgba(186,230,253,.35) 18px 19px,transparent 19px 36px);animation:rain .55s linear infinite}@keyframes rain{to{transform:translateY(36px)}}
+.wrap{max-width:520px;margin:0 auto;padding:14px 12px 24px;position:relative}
+h1{margin:4px 0 2px;font-size:34px;letter-spacing:.5px;text-shadow:0 3px 12px #0008}.sub{opacity:.9;margin:0 0 12px}
+.top{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.pill{background:#ffffff22;border:1px solid #ffffff44;padding:7px 12px;border-radius:999px;font-weight:700;backdrop-filter:blur(4px)}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#451a03;box-shadow:0 4px 0 #92400e,0 8px 18px #0006;cursor:pointer}button:active{transform:translateY(3px);box-shadow:0 1px 0 #92400e}
+#msg{min-height:28px;text-align:center;font-weight:800;font-size:18px;margin:10px 0;text-shadow:0 2px 6px #000}
+#board{display:grid;grid-template-rows:repeat(6,1fr);gap:7px;width:min(92vw,340px);margin:0 auto}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.tile{aspect-ratio:1;display:grid;place-items:center;font-size:30px;font-weight:900;text-transform:uppercase;background:#0f172acc;border:2px solid #ffffff55;border-radius:12px;box-shadow:inset 0 2px 8px #0008;transition:transform .15s}
+.tile.fill{border-color:#e0f2fe;transform:scale(1.06)}.tile.flip{animation:flip .55s ease both}@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.tile.g{background:linear-gradient(180deg,#22c55e,#15803d);border-color:#bbf7d0}.tile.y{background:linear-gradient(180deg,#eab308,#a16207);border-color:#fef08a}.tile.x{background:#334155;border-color:#64748b;color:#cbd5e1}
+.shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#kb{margin:16px auto 0;max-width:500px}.krow{display:flex;gap:5px;justify-content:center;margin:5px 0}
+.key{flex:1;max-width:44px;height:52px;padding:0;border-radius:9px;background:linear-gradient(180deg,#e2e8f0,#94a3b8);color:#0f172a;box-shadow:0 3px 0 #475569;font-size:15px}.key.wide{flex:1.6;max-width:72px;font-size:13px}
+.key.g{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff}.key.y{background:linear-gradient(180deg,#eab308,#a16207);color:#fff}.key.x{background:#334155;color:#94a3b8;box-shadow:0 3px 0 #0f172a}
+.overlay{position:fixed;inset:0;background:#020617cc;display:grid;place-items:center;z-index:5;padding:18px}.card{background:linear-gradient(160deg,#164e63,#0e7490);border:1px solid #ffffff55;border-radius:22px;padding:24px;max-width:430px;text-align:center;box-shadow:0 24px 60px #000a}.card p{line-height:1.55}.hidden{display:none!important}
+.legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:13px}.dot{width:16px;height:16px;border-radius:4px;display:inline-block;vertical-align:-3px;margin-right:4px}
+.confetti{position:fixed;width:9px;height:14px;z-index:6;pointer-events:none;border-radius:2px}
+</style></head><body><div class="rain"></div><div class="wrap">
+<div class="top"><div><h1>🌧️ Word Monsoon</h1><p class="sub">Guess the 5-letter word in 6 tries.</p></div><button id="newBtn">↻ New Game</button></div>
+<div class="top"><span class="pill">🏆 Score: <b id="score">0</b></span><span class="pill">🔥 Streak: <b id="streak">0</b></span><span class="pill">🎯 Tries: <b id="tries">6</b></span></div>
+<div id="msg">Type a word, then press ENTER</div><div id="board"></div><div id="kb"></div>
+<p style="text-align:center;opacity:.85;font-size:13px">Keyboard, mouse &amp; touch all work. Back to Jakobe Games via browser back.</p></div>
+<div class="overlay" id="help"><div class="card"><h1>🌧️ Word Monsoon</h1><p>A secret 5-letter word is hiding in the rain. You have <b>6 guesses</b>.</p>
+<p class="legend"><span><i class="dot" style="background:#22c55e"></i>Right spot</span><span><i class="dot" style="background:#eab308"></i>Wrong spot</span><span><i class="dot" style="background:#334155"></i>Not in word</span></p>
+<p>Use the on-screen keys or your real keyboard. Solve fast for more points!</p><button id="startBtn" style="font-size:19px;padding:13px 28px">▶ Start Playing</button></div></div>
+<script>
+"use strict";
+const WORDS="APPLE MANGO RIVER OCEAN TIGER PANDA ZEBRA LEMON PEACH GRAPE MELON BERRY CLOUD STORM RAINY SUNNY WINDY SNOWY FROST FLAME EMBER SPARK LIGHT NIGHT DREAM MAGIC MUSIC DANCE HAPPY SMILE LAUGH BRAVE SWIFT QUICK JUMPY VIVID ZESTY QUEEN ROYAL CROWN JEWEL PEARL CORAL AMBER IVORY TOPAZ PLANT BLOOM EARTH WATER STONE SANDY WAVES SHORE ISLES HILLS COAST CLIFF GROVE LOTUS TULIP MAPLE CEDAR BIRCH EAGLE OTTER KOALA CAMEL HORSE SHEEP CRANE ROBIN FINCH HERON".split(" ");
+let answer="",row=0,col=0,guess="",over=false,lock=false,score=+(localStorage.getItem("wmScore")||0),streak=+(localStorage.getItem("wmStreak")||0);
+let audio=null;function snd(f,d=.12,type="sine",v=.15){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+const $=id=>document.getElementById(id),board=$("board"),kb=$("kb");
+for(let r=0;r<6;r++){const d=document.createElement("div");d.className="row";for(let c=0;c<5;c++){const t=document.createElement("div");t.className="tile";t.id="t"+r+"-"+c;d.appendChild(t)}board.appendChild(d)}
+["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].forEach((line,i)=>{const d=document.createElement("div");d.className="krow";if(i===2){const e=document.createElement("button");e.className="key wide";e.textContent="ENTER";e.onclick=()=>press("ENTER");d.appendChild(e)}
+[...line].forEach(ch=>{const b=document.createElement("button");b.className="key";b.textContent=ch;b.id="k"+ch;b.onclick=()=>press(ch);d.appendChild(b)});
+if(i===2){const e=document.createElement("button");e.className="key wide";e.textContent="⌫ DEL";e.onclick=()=>press("DEL");d.appendChild(e)}kb.appendChild(d)});
+function hud(){$("score").textContent=score;$("streak").textContent=streak;$("tries").textContent=Math.max(0,6-row);localStorage.setItem("wmScore",score);localStorage.setItem("wmStreak",streak)}
+function msg(t){$("msg").textContent=t}
+function newGame(){lock=false;answer=WORDS[Math.floor(Math.random()*WORDS.length)];row=0;col=0;guess="";over=false;document.querySelectorAll(".tile").forEach(t=>{t.textContent="";t.className="tile"});document.querySelectorAll(".key").forEach(k=>k.classList.remove("g","y","x"));msg("Type a word, then press ENTER");hud()}
+function press(k){if(lock||over||!$("help").classList.contains("hidden"))return;
+ if(k==="DEL"){if(col>0){col--;guess=guess.slice(0,-1);const t=$("t"+row+"-"+col);t.textContent="";t.classList.remove("fill");snd(220,.06)}return}
+ if(k==="ENTER"){submit();return}
+ if(/^[A-Z]$/.test(k)&&col<5){guess+=k;const t=$("t"+row+"-"+col);t.textContent=k;t.classList.add("fill");col++;snd(520+col*40,.06,"triangle",.08)}}
+function submit(){if(guess.length<5){msg("Need 5 letters!");board.children[row].classList.remove("shake");void board.offsetWidth;board.children[row].classList.add("shake");snd(160,.18,"sawtooth",.1);return}
+ const res=Array(5).fill("x"),pool={};for(let i=0;i<5;i++){if(guess[i]===answer[i])res[i]="g";else pool[answer[i]]=(pool[answer[i]]||0)+1}
+ for(let i=0;i<5;i++){if(res[i]!=="g"&&pool[guess[i]]>0){res[i]="y";pool[guess[i]]--}}
+ for(let i=0;i<5;i++){(function(i){setTimeout(()=>{const t=$("t"+row+"-"+i);t.classList.add("flip",res[i]);const key=$("k"+guess[i]);if(key){if(res[i]==="g"){key.classList.remove("y","x");key.classList.add("g")}else if(res[i]==="y"&&!key.classList.contains("g")){key.classList.remove("x");key.classList.add("y")}else if(res[i]==="x"&&!key.classList.contains("g")&&!key.classList.contains("y"))key.classList.add("x")}
+ snd(res[i]==="g"?880:res[i]==="y"?620:300,.12,"triangle",.12)},i*180)})(i)}
+ lock=true;const won=guess===answer,curRow=row;setTimeout(()=>{if(won){over=true;const pts=(7-curRow)*100;score+=pts;streak++;msg("🎉 Monsoon Master! +"+pts+" pts — "+answer);[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>snd(f,.22,"triangle",.16),i*130));confetti()}
+ else if(curRow===5){over=true;streak=0;msg("💧 Out of tries! The word was "+answer);snd(180,.4,"sawtooth",.12)}
+ else{msg(["Keep going!","Nice try!","The rain is clearing…","Almost there!","Last chance!"][curRow]||"Keep going!")}row=curRow+1;col=0;guess="";lock=false;hud()},5*180+350)}
+function confetti(){const cols=["#22c55e","#eab308","#38bdf8","#f472b6","#a78bfa"];for(let i=0;i<60;i++){const d=document.createElement("div");d.className="confetti";d.style.background=cols[i%5];d.style.left=Math.random()*100+"vw";d.style.top="-20px";document.body.appendChild(d);d.animate([{transform:"translateY(0) rotate(0)"},{transform:"translateY(105vh) rotate("+(360+Math.random()*540)+"deg)"}],{duration:1800+Math.random()*1400,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>d.remove()}}
+document.addEventListener("keydown",e=>{if(e.key==="Enter")press("ENTER");else if(e.key==="Backspace")press("DEL");else if(/^[a-zA-Z]$/.test(e.key))press(e.key.toUpperCase())});
+$("newBtn").onclick=()=>{snd(700,.1);newGame()};$("startBtn").onclick=()=>{$("help").classList.add("hidden");snd(880,.15);newGame()};
+score=score||0;hud();newGame();
+</script></body></html>

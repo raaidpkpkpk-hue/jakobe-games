@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chess Clash — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(160deg,#1a1033,#3b1d5e 55%,#0f2a4a);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{margin:4px 0;font-size:clamp(24px,6vw,40px);background:linear-gradient(90deg,#ffd166,#ff6b9d,#7bf1a8);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.sub{opacity:.85;font-size:14px;margin-bottom:8px;text-align:center}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#status{font-size:18px;font-weight:800;min-height:26px;text-align:center}
+#wrap{position:relative;width:min(94vw,520px)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 6px #5b3a1e,0 0 0 9px #ffd166;touch-action:manipulation}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,9vw,52px);cursor:pointer;user-select:none;line-height:1}
+.light{background:linear-gradient(145deg,#f6dcb4,#ecc894)}.dark{background:linear-gradient(145deg,#a96f3f,#8a5527)}
+.sq.sel{box-shadow:inset 0 0 0 4px #00e5ff,inset 0 0 22px #00e5ff}
+.sq.last{box-shadow:inset 0 0 0 4px rgba(255,209,102,.9)}
+.sq.check{box-shadow:inset 0 0 0 4px #ff1744,inset 0 0 26px #ff1744}
+.sq .dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,180,90,.75);box-shadow:0 0 0 3px rgba(255,255,255,.6);pointer-events:none}
+.sq .ring{position:absolute;inset:4%;border:5px solid rgba(255,23,68,.85);border-radius:50%;pointer-events:none}
+.sq .coord{position:absolute;left:3px;top:2px;font-size:10px;font-weight:800;opacity:.65;pointer-events:none}
+.pw{color:#fff;text-shadow:0 2px 3px #000,0 0 6px rgba(0,0,0,.7)}.pb{color:#151515;text-shadow:0 1px 2px rgba(255,255,255,.55)}
+.cap{min-height:30px;font-size:24px;letter-spacing:2px;text-align:center}
+button{background:linear-gradient(135deg,#ff9a3d,#ff416c);color:#fff;border:0;border-radius:999px;padding:12px 26px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(255,65,108,.45);margin:5px}
+button:active{transform:scale(.96)}button.alt{background:linear-gradient(135deg,#11998e,#38ef7d);color:#063}
+#overlay{position:absolute;inset:0;background:rgba(10,5,30,.82);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:14px;padding:20px;z-index:5}
+#overlay h2{font-size:34px;margin:6px}#overlay p{line-height:1.55;max-width:420px}
+.hidden{display:none!important}.row{display:flex;flex-wrap:wrap;justify-content:center}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:#ffd166;color:#321;padding:10px 20px;border-radius:999px;font-weight:900;transition:.3s;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{transform:translateX(-50%)}
+</style></head><body>
+<h1>♞ Chess Clash</h1><div class="sub">You are White. Tap a piece, then tap a glowing square. Beat the greedy bot!</div>
+<div id="hud"><span class="pill">⚪ You</span><span class="pill" id="mat">Material: even</span><span class="pill" id="moves">Moves: 0</span></div>
+<div class="cap" id="capByBot" title="Pieces bot captured"></div>
+<div id="wrap"><div id="board"></div>
+<div id="overlay"><div style="font-size:58px">♞♟️♜</div><h2>Chess Clash</h2>
+<p>Full legal moves for every piece, check &amp; checkmate detection, pawns auto-promote to Queen.<br>
+The bot loves captures — bait it, trap it, mate it! No castling / en-passant in this quick-clash ruleset.</p>
+<button id="startBtn">▶ Start Game</button></div></div>
+<div class="cap" id="capByYou"></div>
+<div id="status">Press Start!</div>
+<div class="row"><button class="alt" id="restartBtn">↻ Restart</button><button class="alt" id="undoBtn">↩ Undo</button><button class="alt" id="hintBtn">💡 Hint</button></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
+let board,turn,selected,legalCache,lastMove,history,gameOver,started=false,moveCount;
+let AC=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();}
+function tone(f,d,type,v,slide){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime(v||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
+const sMove=()=>tone(320,.09,"triangle",.12,220),sCap=()=>{tone(180,.15,"sawtooth",.14,70);setTimeout(()=>tone(620,.1,"square",.07),60)},sSel=()=>tone(700,.05,"sine",.06),sCheck=()=>{tone(880,.14,"square",.1);setTimeout(()=>tone(880,.14,"square",.1),170)},sWin=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.14),i*140));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function startPos(){const back=["r","n","b","q","k","b","n","r"];board=Array.from({length:64},()=>null);
+ for(let c=0;c<8;c++){board[c]={t:back[c],c:"b"};board[8+c]={t:"p",c:"b"};board[48+c]={t:"p",c:"w"};board[56+c]={t:back[c],c:"w"};}
+ turn="w";selected=-1;lastMove=null;history=[];gameOver=false;moveCount=0;legalCache=legalMoves("w",board);render();setStatus("Your move, White!");}
+const rc=i=>[Math.floor(i/8),i%8], idx=(r,c)=>r*8+c, inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function attacked(bd,sq,by){const[r,c]=rc(sq);
+ // pawns
+ const pr=by==="w"?r+1:r-1;for(const dc of[-1,1])if(inside(pr,c+dc)){const p=bd[idx(pr,c+dc)];if(p&&p.c===by&&p.t==="p")return true;}
+ for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(inside(r+dr,c+dc)){const p=bd[idx(r+dr,c+dc)];if(p&&p.c===by&&p.t==="n")return true;}
+ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;if(inside(r+dr,c+dc)){const p=bd[idx(r+dr,c+dc)];if(p&&p.c===by&&p.t==="k")return true;}}
+ const rays=[[[ -1,0],[1,0],[0,-1],[0,1],"rq"],[[-1,-1],[-1,1],[1,-1],[1,1],"bq"]];
+ for(const set of rays){const types=set[4];for(let k=0;k<4;k++){let nr=r+set[k][0],nc=c+set[k][1];while(inside(nr,nc)){const p=bd[idx(nr,nc)];if(p){if(p.c===by&&types.includes(p.t))return true;break;}nr+=set[k][0];nc+=set[k][1];}}}
+ return false;}
+function kingSq(bd,color){for(let i=0;i<64;i++)if(bd[i]&&bd[i].t==="k"&&bd[i].c===color)return i;return -1;}
+const inCheck=(bd,color)=>attacked(bd,kingSq(bd,color),color==="w"?"b":"w");
+function pseudo(bd,i){const p=bd[i];if(!p)return[];const[r,c]=rc(i),out=[];
+ const add=(nr,nc)=>{if(!inside(nr,nc))return false;const q=bd[idx(nr,nc)];if(!q){out.push(idx(nr,nc));return true;}if(q.c!==p.c)out.push(idx(nr,nc));return false;};
+ if(p.t==="p"){const d=p.c==="w"?-1:1,start=p.c==="w"?6:1;
+  if(inside(r+d,c)&&!bd[idx(r+d,c)]){out.push(idx(r+d,c));if(r===start&&!bd[idx(r+2*d,c)])out.push(idx(r+2*d,c));}
+  for(const dc of[-1,1])if(inside(r+d,c+dc)){const q=bd[idx(r+d,c+dc)];if(q&&q.c!==p.c)out.push(idx(r+d,c+dc));}}
+ else if(p.t==="n"){for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);}
+ else if(p.t==="k"){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r+dr,c+dc);}
+ else{let dirs=[];if(p.t==="r"||p.t==="q")dirs.push([-1,0],[1,0],[0,-1],[0,1]);if(p.t==="b"||p.t==="q")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+  for(const[dr,dc]of dirs){let nr=r+dr,nc=c+dc;while(add(nr,nc)){nr+=dr;nc+=dc;}}}
+ return out;}
+function applyTo(bd,from,to){const nb=bd.slice();let p={...nb[from]};nb[from]=null;
+ if(p.t==="p"&&(to<8||to>=56))p={t:"q",c:p.c};nb[to]=p;return nb;}
+function legalMoves(color,bd){const out=[];for(let i=0;i<64;i++){const p=bd[i];if(!p||p.c!==color)continue;
+ for(const to of pseudo(bd,i)){const nb=applyTo(bd,i,to);if(!inCheck(nb,color))out.push({from:i,to,capture:bd[to]?bd[to].t:null});}}return out;}
+function setStatus(s){$("status").textContent=s;}
+function material(){let s=0;for(const p of board)if(p&&p.t!=="k")s+=(p.c==="w"?1:-1)*VAL[p.t];return s;}
+function render(){const el=$("board");el.innerHTML="";
+ const targets=selected>=0?legalCache.filter(m=>m.from===selected):[];
+ const chkSq=(inCheck(board,turn))?kingSq(board,turn):-1;
+ for(let i=0;i<64;i++){const[r,c]=rc(i),d=document.createElement("div");
+  d.className="sq "+(((r+c)%2)?"dark":"light")+(i===selected?" sel":"")+(lastMove&&(i===lastMove.from||i===lastMove.to)?" last":"")+(i===chkSq?" check":"");
+  if(c===0)d.innerHTML+='<span class="coord">'+(8-r)+'</span>';if(r===7)d.innerHTML+='<span class="coord" style="left:auto;right:3px;top:auto;bottom:2px">'+"abcdefgh"[c]+'</span>';
+  const p=board[i];if(p){const s=document.createElement("span");s.textContent=GLYPH[p.t];s.className=p.c==="w"?"pw":"pb";d.appendChild(s);}
+  const mv=targets.find(m=>m.to===i);if(mv)d.innerHTML+='<span class="'+(mv.capture?"ring":"dot")+'"></span>';
+  d.onclick=()=>tap(i);el.appendChild(d);}
+ // captured trays: missing pieces
+ const startCount={p:8,n:2,b:2,r:2,q:1};const now={w:{},b:{}};
+ for(const p of board)if(p)now[p.c][p.t]=(now[p.c][p.t]||0)+1;
+ const tray=color=>{let s="";for(const t of["q","r","b","n","p"]){const missing=Math.max(0,startCount[t]-(now[color][t]||0));s+=GLYPH[t].repeat(missing);}return s;};
+ $("capByYou").innerHTML='<span class="pb">'+tray("b")+'</span>';$("capByBot").innerHTML='<span class="pw">'+tray("w")+'</span>';
+ const m=material();$("mat").textContent="Material: "+(m===0?"even":(m>0?"You +"+(m/100):"Bot +"+(-m/100)));
+ $("moves").textContent="Moves: "+moveCount;}
+function tap(i){audio();if(!started||gameOver||turn!=="w")return;
+ if(selected>=0){const mv=legalCache.find(m=>m.from===selected&&m.to===i);if(mv){doMove(mv);return;}}
+ const p=board[i];if(p&&p.c==="w"){selected=(selected===i?-1:i);sSel();render();}
+ else{selected=-1;render();}}
+function doMove(mv){history.push(JSON.stringify({board,turn,lastMove,moveCount}));
+ const wasCap=!!board[mv.to],promo=board[mv.from].t==="p"&&(mv.to<8||mv.to>=56);
+ board=applyTo(board,mv.from,mv.to);lastMove=mv;selected=-1;moveCount++;turn=turn==="w"?"b":"w";
+ legalCache=legalMoves(turn,board);render();
+ if(promo)toast("👑 Promoted to Queen!");
+ const chk=inCheck(board,turn);
+ if(legalCache.length===0){gameOver=true;
+   if(chk){setStatus(turn==="b"?"🏆 CHECKMATE! You win!":"💀 Checkmate — bot wins. Rematch?");if(turn==="b"){sWin();confetti();}else tone(200,.6,"sawtooth",.12,60);}
+   else setStatus("🤝 Stalemate — it's a draw!");return;}
+ if(wasCap)sCap();else sMove();
+ if(chk){sCheck();toast("⚠️ CHECK!");}
+ if(turn==="b"){setStatus(chk?"Bot is in check… thinking 🤖":"Bot is thinking 🤖");setTimeout(botMove,480);}
+ else setStatus(chk?"⚠️ You're in check! Defend your king!":"Your move, White!");}
+function botMove(){if(gameOver||turn!=="b")return;const moves=legalMoves("b",board);if(!moves.length)return;
+ let best=null,bestScore=-1e9;
+ for(const mv of moves){let score=Math.random()*28;
+  if(mv.capture)score+=VAL[mv.capture]*1.6;               // greedy capture
+  const nb=applyTo(board,mv.from,mv.to);
+  if(inCheck(nb,"w"))score+=260;                          // loves giving check
+  const piece=board[mv.from];
+  if(piece.t==="p")score+=(Math.floor(mv.to/8))*7;        // push pawns
+  if(piece.t==="n"||piece.t==="b")score+=18;              // develop
+  const centre=[27,28,35,36];if(centre.includes(mv.to))score+=22;
+  // 1-ply safety: don't hang a big piece for free
+  if(attacked(nb,mv.to,"w"))score-=VAL[nb[mv.to].t]*0.55;
+  if(score>bestScore){bestScore=score;best=mv;}}
+ doMove(best);}
+function confetti(){for(let i=0;i<50;i++){const d=document.createElement("div");d.textContent=["🎉","⭐","♞","✨"][i%4];
+ d.style.cssText="position:fixed;top:-30px;left:"+(Math.random()*100)+"vw;font-size:"+(16+Math.random()*22)+"px;z-index:20;transition:all "+(1.4+Math.random())+"s ease-in;pointer-events:none";
+ document.body.appendChild(d);requestAnimationFrame(()=>{d.style.top="105vh";d.style.transform="rotate("+(Math.random()*540-270)+"deg)";});setTimeout(()=>d.remove(),2800);}}
+$("startBtn").onclick=()=>{audio();started=true;$("overlay").classList.add("hidden");startPos();tone(523,.15,"triangle",.12);};
+$("restartBtn").onclick=()=>{audio();started=true;$("overlay").classList.add("hidden");startPos();toast("New game! Good luck ♞");};
+$("undoBtn").onclick=()=>{audio();if(history.length<2||turn!=="w")return;history.pop();const s=JSON.parse(history.pop());
+ board=s.board;turn=s.turn;lastMove=s.lastMove;moveCount=s.moveCount;gameOver=false;selected=-1;legalCache=legalMoves(turn,board);render();setStatus("Undone. Your move!");sMove();};
+$("hintBtn").onclick=()=>{audio();if(!started||gameOver||turn!=="w")return;
+ let best=null,bs=-1e9;for(const mv of legalCache){let sc=Math.random()*10+(mv.capture?VAL[mv.capture]:0);
+  const nb=applyTo(board,mv.from,mv.to);if(inCheck(nb,"b"))sc+=200;if(attacked(nb,mv.to,"b"))sc-=VAL[nb[mv.to].t]*.5;
+  if(sc>bs){bs=sc;best=mv;}}
+ if(best){selected=best.from;render();const name=i=>"abcdefgh"[i%8]+(8-Math.floor(i/8));
+  toast("💡 Try "+GLYPH[board[best.from].t]+" "+name(best.from)+" → "+name(best.to));sSel();}};
+document.addEventListener("keydown",e=>{if(e.key==="r"||e.key==="R")$("restartBtn").click();if(e.key==="Escape"){selected=-1;render();}});
+startPos();
+</script></body></html>

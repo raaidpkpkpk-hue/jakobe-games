@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Block Fall — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;overflow:hidden;background:radial-gradient(900px 600px at 50% -10%,#312e81,#090418 68%)}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:9px 14px}h1{margin:0;font-size:clamp(18px,3.4vw,27px);background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6,#facc15);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:6px 11px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
+button{border:0;border-radius:999px;padding:9px 15px;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#6366f1,#db2777);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4)}button:active{transform:scale(.94)}
+#main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:2px 10px}
+.panel{background:rgba(18,10,48,.78);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:12px;text-align:center;min-width:104px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.panel h3{margin:0 0 8px;font-size:12px;letter-spacing:1.5px;color:#c4b5fd}.panel .big{font-size:24px;font-weight:900}.panel .lab{font-size:11px;color:#a5b4fc;letter-spacing:1px;margin-top:10px}
+#boardBox{position:relative}#cv{display:block;border-radius:14px;box-shadow:0 22px 55px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.16),0 0 34px rgba(99,102,241,.45);touch-action:none;background:#0b0620}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:clamp(24px,6vw,42px);text-shadow:0 5px 24px #000;pointer-events:none;padding:12px}
+#touch{display:none;gap:9px;justify-content:center;padding:8px 10px 14px}
+#touch button{width:62px;height:58px;border-radius:18px;font-size:22px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);box-shadow:none}
+#touch button.drop{background:linear-gradient(180deg,#f59e0b,#db2777);width:76px}
+@media(pointer:coarse){#touch{display:flex}}
+#overlay{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,3,24,.55);backdrop-filter:blur(3px)}
+.card{max-width:520px;width:100%;text-align:center;background:rgba(22,13,56,.94);border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.card h2{margin:0 0 8px;font-size:34px}.card p{color:#ddd6fe;line-height:1.55}
+.keys{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:13px 0}.keys span{background:#fff1;border:1px solid #fff3;padding:6px 10px;border-radius:10px;font-size:13px}
+footer{text-align:center;color:#a5b4fc;font-size:12.5px;padding:0 10px 9px}
+@media(max-width:640px){.panel{min-width:78px;padding:9px}.panel .big{font-size:18px}.hideS{display:none}footer{display:none}}
+</style></head><body><div id="wrap">
+<header><h1>🧱 BLOCK FALL</h1><span class="pill" id="scorePill">Score 0</span><span class="pill hideS" id="bestPill">Best 0</span><span style="flex:1"></span><button id="pauseBtn">⏸</button><button id="soundBtn">🔊</button><button id="restartBtn">↻ Restart</button></header>
+<div id="main">
+ <div class="panel"><h3>HOLD</h3><canvas id="holdCv" width="84" height="70"></canvas><div class="lab">SCORE</div><div class="big" id="score">0</div><div class="lab">LINES</div><div class="big" id="lines">0</div></div>
+ <div id="boardBox"><canvas id="cv"></canvas><div id="msg"></div></div>
+ <div class="panel"><h3>NEXT</h3><canvas id="nextCv" width="84" height="196"></canvas><div class="lab">LEVEL</div><div class="big" id="level">1</div><div class="lab">COMBO</div><div class="big" id="combo">×0</div></div>
+</div>
+<div id="touch"><button data-k="left">◀</button><button data-k="right">▶</button><button data-k="down">▼</button><button data-k="rot">⟳</button><button data-k="hold">⇄</button><button class="drop" data-k="drop">DROP</button></div>
+<footer>← → move • ↓ soft drop • SPACE hard drop • ↑ / X rotate • Z rotate back • C hold • P pause</footer>
+<div id="overlay"><div class="card"><h2>Block Fall</h2><p>Stack the falling blocks, fill complete rows to clear them, and chase the mighty <b>4-line BLOCK FALL</b>. Every 10 lines the speed rises. Don't reach the top!</p>
+<div class="keys"><span>← → Move</span><span>↑ Rotate</span><span>↓ Soft drop</span><span>SPACE Hard drop</span><span>C Hold</span><span>👆 Buttons / swipe</span></div>
+<button id="playBtn" style="font-size:18px;padding:13px 36px">▶ PLAY</button></div></div>
+</div>
+<script>
+"use strict";
+const COLS=10,ROWS=20,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let CELL=26;
+function resize(){
+ const main=document.getElementById('main').getBoundingClientRect();
+ const touchH=matchMedia('(pointer:coarse)').matches?82:34;
+ const availH=Math.min(main.height,innerHeight-120-touchH),availW=innerWidth-250;
+ CELL=Math.max(15,Math.floor(Math.min(availH/ROWS,availW/COLS,34)));
+ const d=Math.min(devicePixelRatio||1,2);
+ cv.width=COLS*CELL*d;cv.height=ROWS*CELL*d;cv.style.width=COLS*CELL+'px';cv.style.height=ROWS*CELL+'px';
+ ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',resize);
+let AC=null,muted=false;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.09,type='square',v=.09,slide=0){if(muted||!audio())return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+// Original palette/shapes (standard falling-block set)
+const SHAPES={
+ I:{c:'#22d3ee',m:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]]},
+ O:{c:'#facc15',m:[[1,1],[1,1]]},
+ T:{c:'#c084fc',m:[[0,1,0],[1,1,1],[0,0,0]]},
+ S:{c:'#4ade80',m:[[0,1,1],[1,1,0],[0,0,0]]},
+ Z:{c:'#f87171',m:[[1,1,0],[0,1,1],[0,0,0]]},
+ J:{c:'#60a5fa',m:[[1,0,0],[1,1,1],[0,0,0]]},
+ L:{c:'#fb923c',m:[[0,0,1],[1,1,1],[0,0,0]]}
+};
+const KEYS=Object.keys(SHAPES);
+let state='menu',grid=[],bag=[],queue=[],cur=null,holdPiece=null,canHold=true;
+let score=0,lines=0,level=1,combo=-1,dropAcc=0,lockAcc=0,particles=[],flashRows=[],flashT=0,shake=0;
+let best=+(localStorage.getItem('blockfall_best')||0);
+function emptyGrid(){return Array.from({length:ROWS},()=>Array(COLS).fill(null))}
+function refillBag(){const b=[...KEYS];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}bag.push(...b)}
+function nextType(){if(bag.length<7)refillBag();return bag.shift()}
+function spawn(type){
+ const m=SHAPES[type].m.map(r=>[...r]);
+ cur={type,m,x:Math.floor((COLS-m[0].length)/2),y:type==='I'?-1:0};
+ canHold=canHold;lockAcc=0;
+ if(collides(cur.m,cur.x,cur.y)){ // try one up, else game over
+   cur.y--;if(collides(cur.m,cur.x,cur.y))gameOver();
+ }
+ drawPreviews();
+}
+function newPiece(){spawn(queue.shift());queue.push(nextType());drawPreviews()}
+function collides(m,px,py){
+ for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++){if(!m[y][x])continue;
+  const gx=px+x,gy=py+y;
+  if(gx<0||gx>=COLS||gy>=ROWS)return true;
+  if(gy>=0&&grid[gy][gx])return true}
+ return false;
+}
+function rotate(dir){
+ if(!cur||state!=='play')return;
+ const m=cur.m,n=m.length,rm=Array.from({length:n},()=>Array(n).fill(0));
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)rm[dir>0?x:n-1-x][dir>0?n-1-y:y]=m[y][x];
+ for(const kick of[0,-1,1,-2,2]){if(!collides(rm,cur.x+kick,cur.y)){cur.m=rm;cur.x+=kick;lockAcc=0;tone(520,.05,'square',.05);return}}
+}
+function move(dx){if(cur&&state==='play'&&!collides(cur.m,cur.x+dx,cur.y)){cur.x+=dx;lockAcc=Math.min(lockAcc,.25);tone(300,.03,'square',.025)}}
+function softDrop(){if(cur&&state==='play'&&!collides(cur.m,cur.x,cur.y+1)){cur.y++;score+=1;dropAcc=0;updateHud()}}
+function ghostY(){let y=cur.y;while(!collides(cur.m,cur.x,y+1))y++;return y}
+function hardDrop(){
+ if(!cur||state!=='play')return;
+ const gy=ghostY(),dist=gy-cur.y;score+=dist*2;cur.y=gy;
+ for(let x=0;x<cur.m[0].length;x++)for(let y=0;y<cur.m.length;y++)if(cur.m[y][x])burst((cur.x+x+.5)*CELL,(cur.y+y+1)*CELL,SHAPES[cur.type].c,3);
+ tone(140,.12,'square',.14,-60);shake=Math.min(6,2+dist*.15);lockPiece();
+}
+function burst(x,y,c,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*190,vy:-Math.random()*170,l:rnd(.3,.7),c,s:rnd(2,5)})}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function lockPiece(){
+ let topped=false;
+ for(let y=0;y<cur.m.length;y++)for(let x=0;x<cur.m[y].length;x++){if(!cur.m[y][x])continue;
+  const gy=cur.y+y,gx=cur.x+x;
+  if(gy<0)topped=true;else grid[gy][gx]=cur.type}
+ if(topped){gameOver();return}
+ const full=[];
+ for(let y=0;y<ROWS;y++)if(grid[y].every(c=>c))full.push(y);
+ if(full.length){
+  flashRows=full;flashT=.16;combo++;
+  const pts=[0,100,300,500,800][full.length]*level+(combo>0?50*combo*level:0);
+  score+=pts;lines+=full.length;
+  full.forEach(y=>{for(let x=0;x<COLS;x++)burst((x+.5)*CELL,(y+.5)*CELL,SHAPES[grid[y][x]].c,4)});
+  if(full.length===4){showMsg('💥 BLOCK FALL!\n+'+pts);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.14),i*70));shake=8}
+  else{showMsg(['','Single','Double','Triple'][full.length]+' +'+pts+(combo>0?'  Combo ×'+combo:''));tone(440+full.length*130,.16,'triangle',.13,240)}
+  const newLevel=Math.floor(lines/10)+1;
+  if(newLevel>level){level=newLevel;setTimeout(()=>showMsg('⚡ LEVEL '+level),650);tone(880,.25,'triangle',.15,330)}
+  grid=grid.filter((_,y)=>!full.includes(y));
+  while(grid.length<ROWS)grid.unshift(Array(COLS).fill(null));
+  flashRows=[];
+ }else{combo=-1;tone(200,.06,'square',.07)}
+ canHold=true;updateHud();newPiece();
+}
+function hold(){
+ if(!cur||state!=='play'||!canHold)return;
+ const t=cur.type;canHold=false;tone(700,.09,'sine',.1,-200);
+ if(holdPiece){const h=holdPiece;holdPiece=t;spawn(h)}else{holdPiece=t;newPiece()}
+ drawPreviews();
+}
+function gameOver(){
+ state='over';tone(320,.6,'sawtooth',.15,-240);
+ if(score>best){best=score;localStorage.setItem('blockfall_best',best)}
+ updateHud();
+ setTimeout(()=>{const o=document.getElementById('overlay');o.style.display='flex';
+  o.querySelector('h2').textContent='🧱 Stacked out!';
+  o.querySelector('p').innerHTML='Score <b>'+score+'</b> • Lines <b>'+lines+'</b> • Level <b>'+level+'</b><br>Best score: <b>'+best+'</b>. Keep the stack flat and save the long bar for a 4-line clear!';
+  document.getElementById('playBtn').textContent='▶ PLAY AGAIN'},700);
+}
+let msgT=0;function showMsg(s){const m=document.getElementById('msg');m.innerText=s;clearTimeout(msgT);msgT=setTimeout(()=>m.innerText='',950)}
+function reset(){
+ grid=emptyGrid();bag=[];queue=[];for(let i=0;i<4;i++)queue.push(nextType());
+ holdPiece=null;canHold=true;score=0;lines=0;level=1;combo=-1;dropAcc=0;particles=[];flashRows=[];
+ newPiece();updateHud();
+}
+function start(){audio();resize();reset();state='play';document.getElementById('overlay').style.display='none';document.getElementById('pauseBtn').textContent='⏸'}
+function togglePause(){if(state==='play'){state='pause';showMsg('⏸ PAUSED');document.getElementById('pauseBtn').textContent='▶'}
+ else if(state==='pause'){state='play';showMsg('');document.getElementById('pauseBtn').textContent='⏸'}}
+function updateHud(){
+ document.getElementById('score').textContent=score;document.getElementById('lines').textContent=lines;
+ document.getElementById('level').textContent=level;document.getElementById('combo').textContent='×'+Math.max(0,combo);
+ document.getElementById('scorePill').textContent='Score '+score;document.getElementById('bestPill').textContent='Best '+Math.max(best,score);
+}
+function dropInterval(){return Math.max(.055,Math.pow(.82,level-1)*.92)}
+let keysDown={};
+function update(dt){
+ if(state==='play'&&cur){
+  dropAcc+=dt;const iv=keysDown.down?Math.min(.035,dropInterval()):dropInterval();
+  while(dropAcc>=iv){dropAcc-=iv;
+   if(!collides(cur.m,cur.x,cur.y+1)){cur.y++;if(keysDown.down){score+=1;updateHud()}}
+   else break}
+  if(collides(cur.m,cur.x,cur.y+1)){lockAcc+=dt;if(lockAcc>.5)lockPiece()}else lockAcc=0;
+ }
+ if(flashT>0)flashT-=dt;
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=560*dt;p.l-=dt});particles=particles.filter(p=>p.l>0);
+ shake=Math.max(0,shake-dt*26);
+}
+function drawCell(x,y,type,alpha=1,ghost=false){
+ const c=SHAPES[type].c,px=x*CELL,py=y*CELL,s=CELL;
+ ctx.save();ctx.globalAlpha=alpha;
+ if(ghost){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(px+2.5,py+2.5,s-5,s-5,5);ctx.stroke();ctx.restore();return}
+ const g=ctx.createLinearGradient(px,py,px,py+s);g.addColorStop(0,shade(c,55));g.addColorStop(.45,c);g.addColorStop(1,shade(c,-55));
+ ctx.fillStyle=g;ctx.shadowColor=c;ctx.shadowBlur=7;
+ ctx.beginPath();ctx.roundRect(px+1.5,py+1.5,s-3,s-3,5);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.roundRect(px+4,py+3.5,s-8,Math.max(3,s*.2),3);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.roundRect(px+4,py+s-7,s-8,3.5,2);ctx.fill();
+ ctx.restore();
+}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,v+amt));return'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')'}
+function draw(){
+ ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake*.6);
+ const g=ctx.createLinearGradient(0,0,0,ROWS*CELL);g.addColorStop(0,'#171038');g.addColorStop(1,'#090418');
+ ctx.fillStyle=g;ctx.fillRect(-10,-10,COLS*CELL+20,ROWS*CELL+20);
+ // danger glow near top
+ let topRow=ROWS;for(let y=0;y<ROWS;y++)if(grid[y].some(c=>c)){topRow=y;break}
+ if(topRow<5&&state==='play'){ctx.fillStyle='rgba(239,68,68,'+(0.10+0.07*Math.sin(performance.now()/160))+')';ctx.fillRect(0,0,COLS*CELL,(5-topRow)*CELL)}
+ ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;ctx.beginPath();
+ for(let x=1;x<COLS;x++){ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,ROWS*CELL)}
+ for(let y=1;y<ROWS;y++){ctx.moveTo(0,y*CELL);ctx.lineTo(COLS*CELL,y*CELL)}ctx.stroke();
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(grid[y][x])drawCell(x,y,grid[y][x],flashRows.includes(y)?(flashT>.08?.35:1):1);
+ if(cur&&(state==='play'||state==='pause')){
+  const gy=ghostY();
+  if(gy!==cur.y)for(let y=0;y<cur.m.length;y++)for(let x=0;x<cur.m[y].length;x++)if(cur.m[y][x]&&gy+y>=0)drawCell(cur.x+x,gy+y,cur.type,.55,true);
+  for(let y=0;y<cur.m.length;y++)for(let x=0;x<cur.m[y].length;x++)if(cur.m[y][x]&&cur.y+y>=0)drawCell(cur.x+x,cur.y+y,cur.type);
+ }
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.l*1.8);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
+ ctx.restore();
+}
+function drawPreview(cvEl,type,dim){
+ const c2=cvEl.getContext('2d');c2.clearRect(0,0,cvEl.width,cvEl.height);if(!type)return;
+ const m=SHAPES[type].m,s=19;
+ let minX=9,maxX=-1,minY=9,maxY=-1;
+ m.forEach((row,y)=>row.forEach((v,x)=>{if(v){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}}));
+ const w=(maxX-minX+1)*s,h=(maxY-minY+1)*s,ox=(cvEl.width-w)/2,oy=(cvEl.height-h)/2;
+ c2.save();if(dim)c2.globalAlpha=.32;
+ m.forEach((row,y)=>row.forEach((v,x)=>{if(!v)return;const px=ox+(x-minX)*s,py=oy+(y-minY)*s,col=SHAPES[type].c;
+  const g=c2.createLinearGradient(px,py,px,py+s);g.addColorStop(0,shade(col,55));g.addColorStop(1,shade(col,-50));
+  c2.fillStyle=g;c2.shadowColor=col;c2.shadowBlur=6;c2.beginPath();c2.roundRect(px+1,py+1,s-2,s-2,4);c2.fill();c2.shadowBlur=0;
+  c2.fillStyle='rgba(255,255,255,.5)';c2.fillRect(px+3.5,py+3,s-7,4)}));
+ c2.restore();
+}
+function drawPreviews(){
+ drawPreview(document.getElementById('holdCv'),holdPiece,!canHold);
+ const nc=document.getElementById('nextCv'),c2=nc.getContext('2d');c2.clearRect(0,0,nc.width,nc.height);
+ queue.slice(0,3).forEach((t,i)=>{
+  const tmp=document.createElement('canvas');tmp.width=84;tmp.height=62;drawPreview(tmp,t,i>0);
+  c2.globalAlpha=i===0?1:.75;c2.drawImage(tmp,0,i*64);c2.globalAlpha=1;
+  if(i<2){c2.strokeStyle='rgba(255,255,255,.12)';c2.beginPath();c2.moveTo(8,i*64+63);c2.lineTo(76,i*64+63);c2.stroke()}
+ });
+}
+resize();grid=emptyGrid();queue=['T','I','L','O'];drawPreviews();updateHud();
+let last=performance.now(),dasT=0,dasDir=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ // DAS auto-shift
+ if(state==='play'&&dasDir){dasT+=dt;if(dasT>.17){move(dasDir);dasT=.11}}
+ update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+addEventListener('keydown',e=>{
+ if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(e.code))e.preventDefault();
+ if(e.repeat)return;audio();
+ if(state==='menu'||state==='over'){if(e.code==='Enter'||e.code==='Space')start();return}
+ if(e.code==='KeyP'||e.code==='Escape'){togglePause();return}
+ if(state!=='play')return;
+ if(e.code==='ArrowLeft'||e.code==='KeyA'){move(-1);dasDir=-1;dasT=0}
+ if(e.code==='ArrowRight'||e.code==='KeyD'){move(1);dasDir=1;dasT=0}
+ if(e.code==='ArrowDown'||e.code==='KeyS')keysDown.down=true;
+ if(e.code==='ArrowUp'||e.code==='KeyW'||e.code==='KeyX')rotate(1);
+ if(e.code==='KeyZ')rotate(-1);
+ if(e.code==='Space')hardDrop();
+ if(e.code==='KeyC'||e.code==='ShiftLeft')hold();
+});
+addEventListener('keyup',e=>{
+ if(e.code==='ArrowDown'||e.code==='KeyS')keysDown.down=false;
+ if((e.code==='ArrowLeft'||e.code==='KeyA')&&dasDir<0)dasDir=0;
+ if((e.code==='ArrowRight'||e.code==='KeyD')&&dasDir>0)dasDir=0;
+});
+document.querySelectorAll('#touch button').forEach(b=>{
+ const k=b.dataset.k;
+ const press=e=>{e.preventDefault();audio();if(state!=='play')return;
+  if(k==='left'){move(-1);dasDir=-1;dasT=0}if(k==='right'){move(1);dasDir=1;dasT=0}
+  if(k==='down')keysDown.down=true;if(k==='rot')rotate(1);if(k==='hold')hold();if(k==='drop')hardDrop()};
+ const rel=()=>{if(k==='down')keysDown.down=false;if(k==='left'&&dasDir<0)dasDir=0;if(k==='right'&&dasDir>0)dasDir=0};
+ b.addEventListener('pointerdown',press);b.addEventListener('pointerup',rel);b.addEventListener('pointerleave',rel);b.addEventListener('pointercancel',rel);
+});
+// swipe on board
+let sw=null;
+cv.addEventListener('pointerdown',e=>{audio();sw={x:e.clientX,y:e.clientY,t:performance.now(),moved:false}});
+cv.addEventListener('pointermove',e=>{if(!sw||state!=='play')return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+ if(Math.abs(dx)>CELL*.8){move(dx>0?1:-1);sw.x=e.clientX;sw.moved=true}
+ if(dy>CELL*1.1){softDrop();sw.y=e.clientY;sw.moved=true}});
+cv.addEventListener('pointerup',e=>{if(!sw)return;const dy=e.clientY-sw.y,dt=performance.now()-sw.t;
+ if(state==='play'){if(dy>70&&dt<260)hardDrop();else if(!sw.moved&&dt<300)rotate(1)}sw=null});
+document.getElementById('playBtn').onclick=start;
+document.getElementById('restartBtn').onclick=()=>start();
+document.getElementById('pauseBtn').onclick=()=>{audio();togglePause()};
+document.getElementById('soundBtn').onclick=e=>{muted=!muted;e.target.textContent=muted?'🔇':'🔊';if(!muted)tone(660,.1)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause()});
+</script></body></html>

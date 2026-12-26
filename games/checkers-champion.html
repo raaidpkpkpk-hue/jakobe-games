@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Checkers Champion — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(160deg,#2b0a3d,#6d1b4d 55%,#123);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{margin:4px 0;font-size:clamp(24px,6vw,40px);background:linear-gradient(90deg,#ffd166,#ff6b9d,#7bf1a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.88;font-size:14px;text-align:center;margin-bottom:8px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px}
+.pill{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-weight:800}
+#status{font-size:18px;font-weight:900;min-height:26px;text-align:center}
+#wrap{position:relative;width:min(94vw,520px)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 6px #4a2c14,0 0 0 9px #ffd166}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.light{background:linear-gradient(145deg,#f7e3bc,#eed09e)}.dark{background:linear-gradient(145deg,#7a4a21,#5d3513)}
+.sq.sel{box-shadow:inset 0 0 0 4px #00e5ff}.sq.last{box-shadow:inset 0 0 0 4px rgba(255,209,102,.95)}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(0,220,120,.8);box-shadow:0 0 0 3px #fff;pointer-events:none;z-index:2}
+.ring{position:absolute;inset:5%;border:5px solid #ff1744;border-radius:50%;pointer-events:none;z-index:2;animation:pulse .7s infinite alternate}
+@keyframes pulse{from{transform:scale(.92)}to{transform:scale(1.03)}}
+.piece{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6vw,34px);position:relative;transition:transform .18s;pointer-events:none}
+.piece::after{content:"";position:absolute;inset:14%;border-radius:50%;border:3px dashed rgba(255,255,255,.55)}
+.red{background:radial-gradient(circle at 35% 30%,#ff9a9a,#e53935 55%,#8e0000);box-shadow:0 6px 0 #5f0000,0 10px 16px rgba(0,0,0,.45);color:#ffe082}
+.black{background:radial-gradient(circle at 35% 30%,#8d8d9e,#2b2b3a 55%,#05050a);box-shadow:0 6px 0 #000,0 10px 16px rgba(0,0,0,.45);color:#ffd166}
+.sq.sel .piece{transform:translateY(-5px) scale(1.08)}
+button{background:linear-gradient(135deg,#ff9a3d,#ff416c);color:#fff;border:0;border-radius:999px;padding:12px 24px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(255,65,108,.45);margin:5px}
+button:active{transform:scale(.96)}button.alt{background:linear-gradient(135deg,#11998e,#38ef7d);color:#063}
+#overlay{position:absolute;inset:0;background:rgba(15,5,30,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:14px;padding:20px;z-index:5}
+#overlay h2{font-size:32px;margin:6px}#overlay p{line-height:1.55;max-width:430px}
+.hidden{display:none!important}.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+label.pill{cursor:pointer}input{accent-color:#ff416c;width:18px;height:18px;vertical-align:-3px}
+#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-90px);background:#ffd166;color:#321;padding:10px 20px;border-radius:999px;font-weight:900;transition:.3s;z-index:9}
+#toast.show{transform:translate(-50%,0)}
+.pop{animation:pop .35s}@keyframes pop{50%{transform:scale(1.25) rotate(8deg)}}
+</style></head><body>
+<h1>🔴 Checkers Champion</h1><div class="sub">You are Red 🔴 — jump the black pieces, crown your kings 👑, capture them all!</div>
+<div id="hud"><span class="pill" id="score">🔴 12 &nbsp;vs&nbsp; ⚫ 12</span><span class="pill" id="caps">Captured: 0</span>
+<label class="pill"><input type="checkbox" id="forceCap"> Force captures</label></div>
+<div id="wrap"><div id="board"></div>
+<div id="overlay"><div style="font-size:56px">🔴⚫👑</div><h2>Checkers Champion</h2>
+<p>Tap your red piece, then a glowing square. Jump over a black piece to capture it — chain jumps for combos!<br>
+Reach the far side to become a <b>King 👑</b> who moves both ways. Win by capturing all pieces or blocking every move.</p>
+<button id="startBtn">▶ Start Game</button></div></div>
+<div id="status">Press Start!</div>
+<div class="row"><button class="alt" id="restartBtn">↻ Restart</button><button class="alt" id="undoBtn">↩ Undo</button></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let board,turn,selected,lastMove,history,gameOver,started=false,mustContinue=-1,capturedByYou=0;
+let AC=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();}
+function tone(f,d,type,v,slide){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime(v||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
+const sMove=()=>tone(300,.08,"triangle",.12,200),sCap=n=>{tone(160,.16,"sawtooth",.15,60);setTimeout(()=>tone(500+n*120,.14,"square",.09),70)},sKing=()=>[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.2,"triangle",.13),i*110)),sWin=()=>[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.28,"triangle",.14),i*140));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1900);}
+const rc=i=>[Math.floor(i/8),i%8],idx=(r,c)=>r*8+c,inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function setup(){board=Array(64).fill(null);
+ for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2)board[idx(r,c)]={c:"b",k:false};
+ for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2)board[idx(r,c)]={c:"r",k:false};
+ turn="r";selected=-1;lastMove=null;history=[];gameOver=false;mustContinue=-1;capturedByYou=0;render();setStatus("Your move — tap a red piece!");}
+function dirs(p){if(p.k)return[[-1,-1],[-1,1],[1,-1],[1,1]];return p.c==="r"?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];}
+function movesFor(bd,i,capturesOnly){const p=bd[i];if(!p)return[];const[r,c]=rc(i),out=[];
+ for(const[dr,dc]of dirs(p)){const r1=r+dr,c1=c+dc;if(!inside(r1,c1))continue;const q=bd[idx(r1,c1)];
+  if(!q){if(!capturesOnly)out.push({from:i,to:idx(r1,c1),cap:-1});}
+  else if(q.c!==p.c){const r2=r+2*dr,c2=c+2*dc;if(inside(r2,c2)&&!bd[idx(r2,c2)])out.push({from:i,to:idx(r2,c2),cap:idx(r1,c1)});}}
+ return out;}
+function allMoves(bd,color,force){let caps=[],norm=[];
+ for(let i=0;i<64;i++)if(bd[i]&&bd[i].c===color){for(const m of movesFor(bd,i,false))(m.cap>=0?caps:norm).push(m);}
+ return (force&&caps.length)?caps:caps.concat(norm);}
+function applyMove(bd,m){const nb=bd.map(p=>p?{...p}:null);const p=nb[m.from];nb[m.from]=null;
+ if(m.cap>=0)nb[m.cap]=null;const r=Math.floor(m.to/8);let crowned=false;
+ if(!p.k&&((p.c==="r"&&r===0)||(p.c==="b"&&r===7))){p.k=true;crowned=true;}
+ nb[m.to]=p;return{bd:nb,crowned};}
+function count(color){return board.filter(p=>p&&p.c===color).length;}
+function setStatus(s){$("status").textContent=s;}
+function render(){const el=$("board");el.innerHTML="";
+ let targets=[];
+ if(selected>=0){targets=movesFor(board,selected,mustContinue>=0);
+  if($("forceCap").checked&&mustContinue<0){const caps=allMoves(board,"r",true).filter(m=>m.cap>=0);
+   if(caps.length)targets=targets.filter(m=>m.cap>=0);}}
+ for(let i=0;i<64;i++){const[r,c]=rc(i),d=document.createElement("div");
+  d.className="sq "+(((r+c)%2)?"dark":"light")+(i===selected?" sel":"")+(lastMove&&(i===lastMove.from||i===lastMove.to)?" last":"");
+  const p=board[i];if(p){const pc=document.createElement("div");pc.className="piece "+(p.c==="r"?"red":"black")+(lastMove&&i===lastMove.to?" pop":"");
+   pc.textContent=p.k?"👑":"";d.appendChild(pc);}
+  const mv=targets.find(m=>m.to===i);if(mv){const s=document.createElement("span");s.className=mv.cap>=0?"ring":"dot";d.appendChild(s);}
+  d.onclick=()=>tap(i);el.appendChild(d);}
+ $("score").innerHTML="🔴 "+count("r")+" &nbsp;vs&nbsp; ⚫ "+count("b");
+ $("caps").textContent="Captured by you: "+capturedByYou;}
+function tap(i){audio();if(!started||gameOver||turn!=="r")return;
+ if(selected>=0){let targets=movesFor(board,selected,mustContinue>=0);
+  if($("forceCap").checked&&mustContinue<0&&allMoves(board,"r",true).some(m=>m.cap>=0))targets=targets.filter(m=>m.cap>=0);
+  const mv=targets.find(m=>m.to===i);if(mv){playerMove(mv);return;}}
+ if(mustContinue>=0){toast("⛓️ Keep jumping with the same piece!");return;}
+ const p=board[i];if(p&&p.c==="r"){selected=selected===i?-1:i;tone(700,.05,"sine",.06);render();}}
+function endCheck(){ // returns true if game over
+ const rMoves=allMoves(board,"r",false),bMoves=allMoves(board,"b",false);
+ if(count("b")===0||bMoves.length===0){gameOver=true;setStatus("🏆 CHAMPION! You win!");sWin();confetti();return true;}
+ if(count("r")===0||rMoves.length===0){gameOver=true;setStatus("💀 Bot wins — rematch, champion?");tone(200,.6,"sawtooth",.12,60);return true;}
+ return false;}
+function playerMove(mv){history.push(JSON.stringify({board,capturedByYou}));
+ const res=applyMove(board,mv);board=res.bd;lastMove=mv;
+ if(mv.cap>=0){capturedByYou++;sCap(1);}else sMove();
+ if(res.crowned){sKing();toast("👑 KINGED! Now moves both ways!");}
+ // multi-jump?
+ if(mv.cap>=0&&!res.crowned){const more=movesFor(board,mv.to,true);
+  if(more.length){mustContinue=mv.to;selected=mv.to;render();setStatus("⛓️ Combo jump! Go again!");toast("⛓️ Multi-jump!");return;}}
+ mustContinue=-1;selected=-1;turn="b";render();
+ if(endCheck())return;setStatus("Bot is thinking 🤖");setTimeout(botTurn,520);}
+function botTurn(){if(gameOver||turn!=="b")return;
+ let chain=0;
+ const step=()=>{if(gameOver)return;
+  const force=$("forceCap").checked;
+  let moves=chain>0?movesFor(board,lastMove.to,true):allMoves(board,"b",force);
+  if(!moves.length){turn="r";render();if(!endCheck())setStatus("Your move!");return;}
+  // greedy: captures (with chain lookahead), kinging, advancing, safety, randomness
+  let best=null,bs=-1e9;
+  for(const mv of moves){let sc=Math.random()*16;
+   const res=applyMove(board,mv);
+   if(mv.cap>=0){sc+=120;sc+=movesFor(res.bd,mv.to,true).length*90;
+    const victim=board[mv.cap];if(victim&&victim.k)sc+=80;}
+   if(res.crowned)sc+=70;
+   sc+=Math.floor(mv.to/8)*3; // advance
+   // avoid landing where red can capture next (1-ply)
+   const redCaps=allMoves(res.bd,"r",false).filter(m=>m.cap>=0);
+   if(redCaps.some(m=>m.cap===mv.to))sc-=55;
+   if(sc>bs){bs=sc;best=mv;}}
+  const res=applyMove(board,best);const wasCap=best.cap>=0;board=res.bd;lastMove=best;render();
+  if(wasCap){chain++;sCap(chain);if(chain>1)toast("🤖 Bot combo x"+chain+"!");}
+  else sMove();
+  if(res.crowned){sKing();toast("🤖 Bot got a King 👑");}
+  if(endCheck())return;
+  if(wasCap&&!res.crowned&&movesFor(board,best.to,true).length){setTimeout(step,480);return;}
+  turn="r";selected=-1;mustContinue=-1;render();setStatus("Your move — tap a red piece!");};
+ step();}
+function confetti(){for(let i=0;i<50;i++){const d=document.createElement("div");d.textContent=["🎉","⭐","👑","🔴"][i%4];
+ d.style.cssText="position:fixed;top:-30px;left:"+(Math.random()*100)+"vw;font-size:"+(16+Math.random()*22)+"px;z-index:20;transition:all "+(1.4+Math.random())+"s ease-in;pointer-events:none";
+ document.body.appendChild(d);requestAnimationFrame(()=>{d.style.top="105vh";d.style.transform="rotate("+(Math.random()*540-270)+"deg)";});setTimeout(()=>d.remove(),2800);}}
+$("startBtn").onclick=()=>{audio();started=true;$("overlay").classList.add("hidden");setup();tone(523,.15,"triangle",.12);};
+$("restartBtn").onclick=()=>{audio();started=true;$("overlay").classList.add("hidden");setup();toast("New game! 🔴");};
+$("undoBtn").onclick=()=>{audio();if(!history.length||turn!=="r"||mustContinue>=0)return;
+ const s=JSON.parse(history.pop());board=s.board;capturedByYou=s.capturedByYou;gameOver=false;selected=-1;lastMove=null;render();setStatus("Undone. Your move!");sMove();};
+$("forceCap").onchange=()=>{audio();render();toast($("forceCap").checked?"⚔️ Captures are now forced":"Captures optional");};
+document.addEventListener("keydown",e=>{if(e.key==="r"||e.key==="R")$("restartBtn").click();});
+setup();
+</script></body></html>

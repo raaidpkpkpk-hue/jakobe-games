@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" name="viewport"><title>Bomb Field — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#052e16,#365314 55%,#713f12);color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:14px 12px 26px;text-align:center}h1{margin:2px 0;font-size:34px;text-shadow:0 3px 12px #0009}.sub{margin:0 0 10px;opacity:.92}
+.top{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.pill{background:#00000055;border:1px solid #ffffff44;padding:8px 13px;border-radius:999px;font-weight:900;font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:900;border:0;border-radius:12px;padding:10px 17px;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#451a03;box-shadow:0 4px 0 #92400e,0 8px 18px #0006;cursor:pointer}button:active{transform:translateY(3px);box-shadow:0 1px 0 #92400e}
+#modeBtn{background:linear-gradient(180deg,#e2e8f0,#94a3b8);color:#0f172a;box-shadow:0 4px 0 #475569}#modeBtn.flag{background:linear-gradient(180deg,#fca5a5,#ef4444);color:#fff;box-shadow:0 4px 0 #991b1b}
+#msg{min-height:30px;font-size:19px;font-weight:900;text-shadow:0 2px 8px #000;margin:8px 0}
+#board{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(94vw,440px);margin:0 auto;background:#1a2e05cc;padding:8px;border-radius:18px;border:2px solid #ffffff33;box-shadow:0 22px 50px #000a}
+.cell{aspect-ratio:1;border:0;border-radius:8px;padding:0;font-size:clamp(15px,4.6vw,22px);font-weight:1000;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 2px 0 #fff6,0 3px 6px #0007;transition:transform .08s}
+.cell:active{transform:scale(.92)}
+.cell.covered{background:linear-gradient(145deg,#65a30d,#3f6212);color:#fff}
+.cell.covered.alt{background:linear-gradient(145deg,#84cc16,#4d7c0f)}
+.cell.open{background:linear-gradient(145deg,#fef3c7,#fde68a);box-shadow:inset 0 2px 7px #92400e66;cursor:default}
+.cell.boom{background:radial-gradient(circle,#fde047,#ef4444 60%,#7f1d1d);animation:boom .5s ease}
+@keyframes boom{0%{transform:scale(.4)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+.cell.reveal{animation:pop .25s ease}@keyframes pop{from{transform:scale(.5);opacity:.4}}
+.n1{color:#2563eb}.n2{color:#16a34a}.n3{color:#dc2626}.n4{color:#7c3aed}.n5{color:#ea580c}.n6{color:#0891b2}.n7{color:#111827}.n8{color:#6b7280}
+.overlay{position:fixed;inset:0;background:#020617cc;display:grid;place-items:center;z-index:9;padding:18px}.card{background:linear-gradient(160deg,#365314,#713f12);border:1px solid #ffffff55;border-radius:22px;padding:24px;max-width:440px;text-align:center;box-shadow:0 24px 60px #000a}.card p{line-height:1.55}.hidden{display:none!important}
+.small{font-size:13px;opacity:.88;line-height:1.5}.confetti{position:fixed;width:9px;height:14px;z-index:10;pointer-events:none;border-radius:2px}
+</style></head><body><div class="wrap">
+<h1>💣 Bomb Field</h1><p class="sub">9×9 field • 10 hidden bombs • Clear it without a boom!</p>
+<div class="top"><span class="pill">💣 <b id="mines">10</b></span><span class="pill">⏱️ <b id="time">0:00</b></span><span class="pill">🏆 Best <b id="best">—</b></span></div>
+<div class="top"><button id="modeBtn">⛏️ Dig Mode</button><button id="newBtn">↻ New Field</button></div>
+<div id="msg">Tap a square to start digging!</div><div id="board"></div>
+<p class="small">Numbers = bombs touching that square. Right-click / long-press / 🚩 Flag Mode to mark bombs. First dig is always safe!</p></div>
+<div class="overlay" id="help"><div class="card"><h1>💣 Bomb Field</h1><p><b>10 bombs</b> hide in the grass. Dig squares to reveal numbers — each number counts the bombs in the 8 squares around it.</p><p>Use logic to flag every bomb 🚩 and clear all safe squares. Dig a bomb and… 💥</p><button id="startBtn" style="font-size:19px;padding:13px 28px">▶ Start Digging</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),N=9,MINES=10;
+let grid,started,over,flagMode=false,flags,opened,seconds,timer=null,best=+(localStorage.getItem("bfBest")||0);
+let audio=null;function snd(f,d=.12,type="sine",v=.15,slide=0){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,audio.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,f+slide),audio.currentTime+d);g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function boomSnd(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const len=audio.sampleRate*.5,buf=audio.createBuffer(1,len,audio.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.6);const s=audio.createBufferSource(),g=audio.createGain(),f=audio.createBiquadFilter();s.buffer=buf;f.type="lowpass";f.frequency.value=700;g.gain.value=.5;s.connect(f).connect(g).connect(audio.destination);s.start()}catch(e){}snd(90,.5,"sine",.3,-55)}
+const board=$("board"),cells=[];
+for(let r=0;r<N;r++){cells.push([]);for(let c=0;c<N;c++){const b=document.createElement("button");b.className="cell covered"+((r+c)%2?" alt":"");b.setAttribute("aria-label","row "+(r+1)+" column "+(c+1));
+ b.addEventListener("click",()=>tap(r,c));b.addEventListener("contextmenu",e=>{e.preventDefault();toggleFlag(r,c)});
+ let pressT=null;b.addEventListener("touchstart",()=>{pressT=setTimeout(()=>{toggleFlag(r,c);pressT=null},450)},{passive:true});
+ b.addEventListener("touchend",()=>{if(pressT)clearTimeout(pressT)},{passive:true});
+ board.appendChild(b);cells[r].push(b)}}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function hud(){$("mines").textContent=MINES-flags;$("time").textContent=fmt(seconds);$("best").textContent=best?fmt(best):"—"}
+function reset(){grid=Array.from({length:N},()=>Array.from({length:N},()=>({mine:false,open:false,flag:false,n:0})));
+ started=false;over=false;flags=0;opened=0;seconds=0;clearInterval(timer);timer=null;
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const el=cells[r][c];el.textContent="";el.className="cell covered"+((r+c)%2?" alt":"")}
+ $("msg").textContent="Tap a square to start digging!";hud()}
+function neighbours(r,c){const a=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;if(nr>=0&&nr<N&&nc>=0&&nc<N)a.push([nr,nc])}return a}
+function plant(sr,sc){const safe=new Set([sr+","+sc,...neighbours(sr,sc).map(a=>a[0]+","+a[1])]);let placed=0;
+ while(placed<MINES){const r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);if(grid[r][c].mine||safe.has(r+","+c))continue;grid[r][c].mine=true;placed++}
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)grid[r][c].n=neighbours(r,c).filter(([nr,nc])=>grid[nr][nc].mine).length}
+function startTimer(){if(timer)return;timer=setInterval(()=>{seconds++;hud()},1000)}
+function tap(r,c){if(over||!$("help").classList.contains("hidden"))return;if(flagMode){toggleFlag(r,c);return}
+ const cell=grid[r][c];if(cell.flag)return;
+ if(cell.open){chord(r,c);return}
+ if(!started){started=true;plant(r,c);startTimer()}
+ dig(r,c)}
+function dig(r,c){const cell=grid[r][c];if(cell.open||cell.flag||over)return;
+ if(cell.mine){lose(r,c);return}
+ // flood fill
+ const stack=[[r,c]];let dug=0;
+ while(stack.length){const[cr,cc]=stack.pop(),cl=grid[cr][cc];if(cl.open||cl.flag||cl.mine)continue;cl.open=true;opened++;dug++;
+  const el=cells[cr][cc];el.className="cell open reveal"+(cl.n?" n"+cl.n:"");el.textContent=cl.n?cl.n:"";
+  if(cl.n===0)neighbours(cr,cc).forEach(a=>stack.push(a))}
+ snd(dug>4?760:520,.1,"triangle",.13);if(dug>4)setTimeout(()=>snd(980,.12,"triangle",.12),70);
+ $("msg").textContent=opened>55?"Almost clear… careful! 😬":"Nice digging! "+(N*N-MINES-opened)+" safe squares left";
+ if(opened===N*N-MINES)win()}
+function chord(r,c){const cell=grid[r][c];if(!cell.n)return;const nb=neighbours(r,c),fl=nb.filter(([nr,nc])=>grid[nr][nc].flag).length;
+ if(fl!==cell.n){$("msg").textContent="Flag "+cell.n+" bomb"+(cell.n>1?"s":"")+" around it first!";snd(240,.1,"sawtooth",.08);return}
+ nb.forEach(([nr,nc])=>{if(!grid[nr][nc].open&&!grid[nr][nc].flag&&!over)dig(nr,nc)})}
+function toggleFlag(r,c){if(over||!$("help").classList.contains("hidden"))return;const cell=grid[r][c];if(cell.open)return;
+ if(!started){started=true;plant(r,c);startTimer()}
+ cell.flag=!cell.flag;flags+=cell.flag?1:-1;cells[r][c].textContent=cell.flag?"🚩":"";
+ snd(cell.flag?880:440,.09,"square",.07);$("msg").textContent=cell.flag?"🚩 Flag planted. "+(MINES-flags)+" bombs to find.":"Flag removed.";hud()}
+function lose(br,bc){over=true;clearInterval(timer);boomSnd();if(navigator.vibrate)navigator.vibrate(220);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const cell=grid[r][c],el=cells[r][c];
+  if(cell.mine&&!cell.flag){el.textContent="💣";el.className="cell open"+(r===br&&c===bc?" boom":"")}
+  else if(cell.flag&&!cell.mine){el.textContent="❌";el.className="cell open"}}
+ cells[br][bc].textContent="💥";$("msg").textContent="💥 BOOM! That one was live. Tap New Field to retry.";hud()}
+function win(){over=true;clearInterval(timer);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(grid[r][c].mine&&!grid[r][c].flag){grid[r][c].flag=true;cells[r][c].textContent="🚩"}
+ flags=MINES;const isBest=!best||seconds<best;if(isBest){best=seconds;localStorage.setItem("bfBest",best)}
+ $("msg").textContent="🎉 Field cleared in "+fmt(seconds)+"!"+(isBest?" New best time! 🏆":"");
+ [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>snd(f,.22,"triangle",.15),i*130));confetti();hud()}
+function confetti(){const cols=["#84cc16","#facc15","#38bdf8","#f472b6","#fb923c"];for(let i=0;i<55;i++){const d=document.createElement("div");d.className="confetti";d.style.background=cols[i%5];d.style.left=Math.random()*100+"vw";d.style.top="-20px";document.body.appendChild(d);
+ d.animate([{transform:"translateY(0) rotate(0)"},{transform:"translateY(105vh) rotate("+(360+Math.random()*540)+"deg)"}],{duration:1700+Math.random()*1300,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>d.remove()}}
+$("modeBtn").onclick=()=>{flagMode=!flagMode;$("modeBtn").textContent=flagMode?"🚩 Flag Mode":"⛏️ Dig Mode";$("modeBtn").classList.toggle("flag",flagMode);snd(flagMode?880:520,.09,"square",.08);
+ $("msg").textContent=flagMode?"Flag mode: tap squares to mark bombs 🚩":"Dig mode: tap squares to dig ⛏️"};
+$("newBtn").onclick=()=>{snd(700,.1);reset()};
+$("startBtn").onclick=()=>{$("help").classList.add("hidden");snd(880,.15);reset()};
+document.addEventListener("keydown",e=>{if(e.key==="f"||e.key==="F")$("modeBtn").click();if(e.key==="n"||e.key==="N")reset()});
+reset();
+</script></body></html>

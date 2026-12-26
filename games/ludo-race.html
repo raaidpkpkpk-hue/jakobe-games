@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ludo Race India — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(160deg,#3a0ca3,#7209b7 50%,#f72585);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{margin:4px 0;font-size:clamp(24px,6vw,40px);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.sub{opacity:.92;font-size:14px;text-align:center;margin-bottom:8px}
+#players{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:6px 0;max-width:560px}
+.card{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 10px;font-weight:800;font-size:14px;min-width:118px;transition:.25s}
+.card.active{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.5),0 8px 20px rgba(0,0,0,.35);transform:translateY(-3px)}
+.bar{height:8px;background:rgba(0,0,0,.35);border-radius:99px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+#wrap{position:relative;width:min(94vw,520px)}
+#board{position:relative;width:100%;aspect-ratio:1;background:#fff8ec;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 5px #ffd166}
+.quad{position:absolute;width:42.8%;height:42.8%;opacity:.28}
+.cell{position:absolute;width:7.14%;height:7.14%;border:1.5px solid rgba(60,40,20,.45);background:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(10px,3vw,16px);color:#b8860b;border-radius:18%}
+.base{position:absolute;width:21%;height:21%;border-radius:50%;border:4px solid #fff;box-shadow:inset 0 0 0 4px rgba(0,0,0,.15),0 6px 16px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:clamp(20px,6vw,34px);transform:translate(-50%,-50%)}
+#center{position:absolute;left:42.8%;top:42.8%;width:14.4%;height:14.4%;background:conic-gradient(#43aa8b 0 25%,#f9c74f 0 50%,#4361ee 0 75%,#e63946 0);border:3px solid #fff;border-radius:18%;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5vw,30px);box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:2}
+.token{position:absolute;width:6.4%;height:6.4%;border-radius:50% 50% 50% 8px;transform:translate(-50%,-58%) rotate(-45deg);border:2.5px solid #fff;box-shadow:0 5px 10px rgba(0,0,0,.45);transition:left .24s,top .24s;z-index:6;display:flex;align-items:center;justify-content:center}
+.token span{transform:rotate(45deg);font-size:clamp(11px,3.4vw,19px);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.token.turnTok{animation:bob .55s infinite alternate;z-index:8}
+@keyframes bob{from{margin-top:0}to{margin-top:-8px}}
+#controls{display:flex;align-items:center;gap:16px;margin:10px 0 2px}
+#dice{width:72px;height:72px;background:linear-gradient(145deg,#fff,#ffe9c9);border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 -5px 0 rgba(0,0,0,.12);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:10px}
+#dice.rolling{animation:shake .45s}@keyframes shake{20%{transform:rotate(14deg) scale(1.12)}50%{transform:rotate(-12deg)}80%{transform:rotate(8deg) scale(1.08)}}
+.pip{width:78%;height:78%;margin:auto;border-radius:50%;background:transparent}.pip.on{background:radial-gradient(circle at 35% 30%,#ff8fa3,#c9184a)}
+button{background:linear-gradient(135deg,#ff9a3d,#ff416c);color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(255,65,108,.5);margin:5px}
+button:active{transform:scale(.96)}button:disabled{opacity:.45;cursor:default;transform:none}
+button.alt{background:linear-gradient(135deg,#11998e,#38ef7d);color:#063;font-size:15px;padding:11px 20px}
+#status{font-size:18px;font-weight:900;min-height:26px;text-align:center}
+#log{font-size:13px;opacity:.92;text-align:center;min-height:20px;max-width:520px}
+#overlay{position:absolute;inset:0;background:rgba(20,5,45,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:16px;padding:20px;z-index:10}
+#overlay h2{font-size:32px;margin:6px}#overlay p{line-height:1.55;max-width:440px}
+.hidden{display:none!important}
+#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-90px);background:#ffd166;color:#321;padding:10px 20px;border-radius:999px;font-weight:900;transition:.3s;z-index:20}
+#toast.show{transform:translate(-50%,0)}
+</style></head><body>
+<h1>🎲 Ludo Race India 🇮🇳</h1><div class="sub">You 🔴 vs 3 bots! Roll a 6 to enter, race around, capture rivals, reach the centre first!</div>
+<div id="players"></div>
+<div id="wrap"><div id="board"></div>
+<div id="overlay"><div style="font-size:54px">🔴🟢🟡🔵</div><h2>Ludo Race India</h2>
+<p>One token each, full-throttle race! 🎲 Roll <b>6</b> to leave base and for an extra turn.<br>
+Land on a rival to <b>capture</b> them back to base (⭐ stars &amp; coloured starts are safe).<br>
+Three 6s in a row = turn lost! Overshoot the centre and you bounce back.</p>
+<button id="startBtn">▶ Start Race</button></div></div>
+<div id="controls"><div id="dice"></div><button id="rollBtn" disabled>🎲 Roll Dice</button></div>
+<div id="status">Press Start!</div><div id="log"></div>
+<div><button class="alt" id="restartBtn">↻ Restart</button></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+// 52-cell perimeter track on a 14x14 grid, clockwise from top-left
+const TRACK=[];for(let x=0;x<14;x++)TRACK.push([x,0]);for(let y=1;y<14;y++)TRACK.push([13,y]);
+for(let x=12;x>=0;x--)TRACK.push([x,13]);for(let y=12;y>=1;y--)TRACK.push([0,y]);
+const SAFE=new Set([0,8,13,21,26,34,39,47]);
+const PLAYERS=[
+ {name:"You",emoji:"🔴",color:"#e63946",start:39,base:[3.5,10.5],home:[[1,12],[1,11],[1,10],[1,9],[1,8],[1,7]],centre:[6.3,7.7]},
+ {name:"Bot Green",emoji:"🟢",color:"#2a9d5c",start:0,base:[3.5,3.5],home:[[1,1],[2,1],[3,1],[4,1],[5,1],[6,1]],centre:[6.3,6.3]},
+ {name:"Bot Yellow",emoji:"🟡",color:"#e9a800",start:13,base:[10.5,3.5],home:[[12,1],[12,2],[12,3],[12,4],[12,5],[12,6]],centre:[7.7,6.3]},
+ {name:"Bot Blue",emoji:"🔵",color:"#4361ee",start:26,base:[10.5,10.5],home:[[12,12],[11,12],[10,12],[9,12],[8,12],[7,12]],centre:[7.7,7.7]}];
+let pos,turn,started=false,busy=false,gameOver,sixStreak,gameGen=0;
+let AC=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();}
+function tone(f,d,type,v,slide){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime(v||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
+const sDice=()=>{for(let i=0;i<5;i++)setTimeout(()=>tone(180+Math.random()*300,.05,"square",.06),i*70)},
+sStep=()=>tone(520,.06,"triangle",.08,700),sCap=()=>{tone(200,.25,"sawtooth",.16,50);setTimeout(()=>tone(900,.15,"square",.1),120)},
+sSix=()=>[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.14,"triangle",.12),i*90)),
+sWin=()=>[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.3,"triangle",.14),i*150));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2000);}
+function buildBoard(){const b=$("board");b.innerHTML="";
+ const quads=[[0,0,"#2a9d5c"],[57.2,0,"#f9c74f"],[57.2,57.2,"#4361ee"],[0,57.2,"#e63946"]];
+ for(const[l,t,c]of quads){const d=document.createElement("div");d.className="quad";d.style.cssText="left:"+l+"%;top:"+t+"%;background:"+c;b.appendChild(d);}
+ const cell=(x,y,bg,txt)=>{const d=document.createElement("div");d.className="cell";
+  d.style.left=(x*100/14)+"%";d.style.top=(y*100/14)+"%";if(bg)d.style.background=bg;d.textContent=txt||"";b.appendChild(d);};
+ TRACK.forEach(([x,y],i)=>{const starter=PLAYERS.find(p=>p.start===i);
+  cell(x,y,starter?starter.color:(SAFE.has(i)?"#ffe9a8":"#fff"),SAFE.has(i)?"★":"");});
+ PLAYERS.forEach(p=>p.home.forEach(([x,y])=>cell(x,y,p.color+"55","")));
+ const centre=document.createElement("div");centre.id="center";centre.textContent="🏠";b.appendChild(centre);
+ PLAYERS.forEach(p=>{const d=document.createElement("div");d.className="base";
+  d.style.left=(p.base[0]*100/14)+"%";d.style.top=(p.base[1]*100/14)+"%";d.style.background=p.color+"33";d.style.borderColor=p.color;d.textContent="🏡";b.appendChild(d);});
+ PLAYERS.forEach((p,i)=>{const t=document.createElement("div");t.className="token";t.id="tok"+i;
+  t.style.background="radial-gradient(circle at 35% 30%,#ffffff88,"+p.color+" 60%)";
+  t.innerHTML="<span>♟️</span>";b.appendChild(t);});}
+function coordOf(i){const p=PLAYERS[i],pr=pos[i];
+ if(pr<0)return p.base;if(pr<=50)return TRACK[(p.start+pr)%52];
+ if(pr<=56)return p.home[pr-51];return p.centre;}
+function render(){ // tokens with stacking offset
+ const coords=PLAYERS.map((_,i)=>coordOf(i));
+ coords.forEach((xy,i)=>{const same=coords.filter((o,j)=>j<i&&o[0]===xy[0]&&o[1]===xy[1]).length;
+  const t=$("tok"+i);t.style.left=((xy[0]+.5+same*.28)*100/14)+"%";t.style.top=((xy[1]+.5+same*.28)*100/14)+"%";
+  t.classList.toggle("turnTok",started&&!gameOver&&turn===i);});
+ const pl=$("players");pl.innerHTML="";
+ PLAYERS.forEach((p,i)=>{const pct=Math.max(0,Math.min(100,pos[i]/57*100));
+  const d=document.createElement("div");d.className="card"+(turn===i&&started&&!gameOver?" active":"");
+  d.innerHTML=p.emoji+" "+p.name+(pos[i]<0?" 🏡":pos[i]>=57?" 🏆":"")+'<div class="bar"><i style="width:'+pct+'%;background:'+p.color+'"></i></div>';
+  pl.appendChild(d);});
+ $("rollBtn").disabled=!(started&&!busy&&!gameOver&&turn===0);}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function showDice(n){const d=$("dice");d.innerHTML="";for(let i=0;i<9;i++){const s=document.createElement("div");
+ s.className="pip"+(PIPS[n].includes(i)?" on":"");d.appendChild(s);}}
+function setStatus(s){$("status").textContent=s;}function log(s){$("log").textContent=s;}
+function setup(){gameGen++;pos=[-1,-1,-1,-1];turn=0;busy=false;gameOver=false;sixStreak=0;showDice(6);render();
+ setStatus("Your turn — roll a 6 to enter! 🎲");log("");}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function takeTurn(){if(gameOver)return;const gen=gameGen;busy=true;render();
+ const p=PLAYERS[turn];setStatus(p.emoji+" "+p.name+(turn===0?" — rolling…":" is rolling 🤖"));
+ sDice();const dice=$("dice");dice.classList.remove("rolling");void dice.offsetWidth;dice.classList.add("rolling");
+ let roll=1;for(let i=0;i<7;i++){roll=1+Math.floor(Math.random()*6);showDice(roll);await wait(65);if(gen!==gameGen)return;}
+ roll=1+Math.floor(Math.random()*6);showDice(roll);
+ log(p.emoji+" "+p.name+" rolled a "+roll+(roll===6?" 🎉":""));
+ let extra=false;
+ if(roll===6){sixStreak++;sSix();}else sixStreak=0;
+ if(sixStreak>=3){toast("🚫 Three 6s! "+p.name+" loses the turn!");log("🚫 Three 6s in a row — turn forfeited!");sixStreak=0;await wait(900);if(gen!==gameGen)return;return nextTurn(false);}
+ if(pos[turn]<0){if(roll===6){pos[turn]=0;extra=true;render();sStep();toast(p.emoji+" "+p.name+" enters the race!");await wait(550);if(gen!==gameGen)return;
+    await resolveCapture();if(gen!==gameGen||gameOver)return;}
+  else{setStatus(p.emoji+" needs a 6 to enter…");await wait(750);if(gen!==gameGen)return;return nextTurn(false);}}
+ else{ // step-by-step move with bounce-back past centre
+  let target=pos[turn]+roll;if(target>57)target=57-(target-57);
+  const dir=target>pos[turn]?1:-1;
+  while(pos[turn]!==target){pos[turn]+=dir;sStep();render();await wait(230);if(gen!==gameGen)return;}
+  if(pos[turn]===57){gameOver=true;render();
+   setStatus(turn===0?"🏆 YOU WIN THE LUDO RACE! 🇮🇳":"🏆 "+p.name+" wins the race!");
+   if(turn===0){sWin();confetti();}else tone(220,.6,"sawtooth",.12,70);
+   busy=false;render();return;}
+  const captured=await resolveCapture();if(gen!==gameGen||gameOver)return;
+  extra=(roll===6)||captured;}
+ if(extra){setStatus(p.emoji+" "+p.name+" gets another turn!"+(roll===6?" (rolled 6)":" (capture!)"));busy=false;render();await wait(650);if(gen!==gameGen)return;
+  if(turn!==0&&!gameOver)takeTurn();return;}
+ nextTurn();}
+async function resolveCapture(){const p=PLAYERS[turn];if(pos[turn]<0||pos[turn]>50)return false;
+ const cellIdx=(p.start+pos[turn])%52;if(SAFE.has(cellIdx))return false;
+ let captured=false;
+ for(let i=0;i<4;i++){if(i===turn||pos[i]<0||pos[i]>50)continue;
+  if((PLAYERS[i].start+pos[i])%52===cellIdx){pos[i]=-1;captured=true;
+   toast("💥 "+p.name+" captured "+PLAYERS[i].name+"!");log("💥 "+p.emoji+" captured "+PLAYERS[i].emoji+" — back to base!");}}
+ if(captured){sCap();render();await wait(700);}return captured;}
+function nextTurn(){sixStreak=0;turn=(turn+1)%4;busy=false;render();
+ if(gameOver)return;
+ setStatus(turn===0?(pos[0]<0?"Your turn — roll a 6 to enter! 🎲":"Your turn — roll! 🎲"):PLAYERS[turn].emoji+" "+PLAYERS[turn].name+"'s turn 🤖");
+ if(turn!==0)setTimeout(()=>{if(started&&!gameOver&&turn!==0&&!busy)takeTurn();},750);}
+function confetti(){for(let i=0;i<60;i++){const d=document.createElement("div");d.textContent=["🎉","⭐","🎲","🇮🇳"][i%4];
+ d.style.cssText="position:fixed;top:-30px;left:"+(Math.random()*100)+"vw;font-size:"+(16+Math.random()*22)+"px;z-index:30;transition:all "+(1.4+Math.random())+"s ease-in;pointer-events:none";
+ document.body.appendChild(d);requestAnimationFrame(()=>{d.style.top="105vh";d.style.transform="rotate("+(Math.random()*540-270)+"deg)";});setTimeout(()=>d.remove(),2900);}}
+$("rollBtn").onclick=()=>{audio();if(started&&!busy&&turn===0&&!gameOver)takeTurn();};
+$("startBtn").onclick=()=>{audio();started=true;$("overlay").classList.add("hidden");setup();tone(523,.15,"triangle",.12);};
+$("restartBtn").onclick=()=>{audio();started=true;$("overlay").classList.add("hidden");setup();toast("New race! 🎲");};
+document.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();$("rollBtn").click();}
+ if(e.key==="r"||e.key==="R")$("restartBtn").click();});
+buildBoard();setup();
+</script></body></html>

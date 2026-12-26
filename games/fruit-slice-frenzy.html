@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fruit Slice Frenzy — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(160deg,#134e2e,#0b2e4f 70%);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{margin:4px 0;font-size:clamp(24px,6vw,40px);background:linear-gradient(90deg,#ffd166,#ff6b9d,#7bf1a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.9;font-size:14px;text-align:center;margin-bottom:8px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:5px}
+.pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 15px;font-weight:900}
+#wrap{position:relative;width:min(94vw,480px)}
+canvas{width:100%;aspect-ratio:3/4;display:block;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 4px rgba(255,209,102,.8);touch-action:none;cursor:crosshair;background:#173}
+#overlay{position:absolute;inset:0;background:rgba(5,25,15,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:18px;padding:22px;z-index:5}
+#overlay h2{font-size:34px;margin:6px}#overlay p{line-height:1.6;max-width:400px}
+.hidden{display:none!important}
+button{background:linear-gradient(135deg,#ff9a3d,#ff416c);color:#fff;border:0;border-radius:999px;padding:13px 28px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(255,65,108,.5);margin:5px}
+button:active{transform:scale(.96)}button.alt{background:linear-gradient(135deg,#11998e,#38ef7d);color:#063;font-size:15px;padding:11px 20px}
+#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-90px);background:#ffd166;color:#321;padding:10px 20px;border-radius:999px;font-weight:900;transition:.3s;z-index:9}
+#toast.show{transform:translate(-50%,0)}
+</style></head><body>
+<h1>🍉 Fruit Slice Frenzy</h1><div class="sub">Swipe (or move your mouse) to slice flying fruit — but never touch a bomb! 💣</div>
+<div id="hud"><span class="pill" id="score">🍓 Score: 0</span><span class="pill" id="lives">❤️❤️❤️</span>
+<span class="pill" id="best">🏆 Best: 0</span><span class="pill" id="level">⚡ Level 1</span></div>
+<div id="wrap"><canvas id="game" width="480" height="640"></canvas>
+<div id="overlay"><div style="font-size:56px">🍉🍊🥝</div><h2 id="ovTitle">Fruit Slice Frenzy</h2>
+<p id="ovText">Slice fruit for points. Slice 3+ in a flash for <b>COMBO</b> bonuses!<br>
+💣 Bomb = lose a life &nbsp;•&nbsp; 🍎 Dropped fruit = lose a life<br>3 lives. How juicy can you get?</p>
+<button id="startBtn">▶ Start Slicing</button></div></div>
+<div><button class="alt" id="pauseBtn">⏸ Pause</button><button class="alt" id="restartBtn">↻ Restart</button></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),cv=$("game"),ctx=cv.getContext("2d");
+const W=480,H=640;
+const FRUITS=[
+ {name:"watermelon",r:42,skin:"#1e8c45",flesh:"#ff4d6d",pts:10},
+ {name:"orange",r:30,skin:"#ff8c1a",flesh:"#ffb347",pts:10},
+ {name:"apple",r:29,skin:"#e01f26",flesh:"#fff3d6",pts:10},
+ {name:"kiwi",r:25,skin:"#7a5a2e",flesh:"#8ee63a",pts:15},
+ {name:"pineapple",r:34,skin:"#e8b400",flesh:"#ffe66d",pts:20},
+ {name:"lemon",r:24,skin:"#ffd60a",flesh:"#fff59d",pts:15},
+ {name:"dragon",r:28,skin:"#ff2e88",flesh:"#ffffff",pts:30}];
+let fruits=[],halves=[],particles=[],popups=[],trail=[];
+let score,lives,best=+(localStorage.getItem("fsfBest")||0),level,running=false,paused=false,spawnTimer,elapsed,combo,comboTimer,shake=0,flash=0,lastT=0;
+let AC=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();}
+function tone(f,d,type,v,slide){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime(v||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
+const sSlice=()=>{tone(1400,.12,"sawtooth",.05,300);tone(500,.1,"triangle",.1,180)},
+sBomb=()=>tone(120,.5,"sawtooth",.2,35),sMiss=()=>tone(300,.3,"sine",.12,120),
+sCombo=n=>[700,900,1150].forEach((f,i)=>setTimeout(()=>tone(f+n*40,.14,"square",.08),i*70));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1700);}
+function hud(){$("score").textContent="🍓 Score: "+score;
+ $("lives").textContent="❤️".repeat(Math.max(0,lives))+"🖤".repeat(Math.max(0,3-lives));
+ $("best").textContent="🏆 Best: "+best;$("level").textContent="⚡ Level "+level;}
+function reset(){fruits=[];halves=[];particles=[];popups=[];trail=[];score=0;lives=3;level=1;
+ spawnTimer=.4;elapsed=0;combo=0;comboTimer=0;shake=0;flash=0;hud();}
+function spawn(){const bombChance=Math.min(.16,.07+level*.012);
+ const isBomb=Math.random()<bombChance;
+ const f=isBomb?{name:"bomb",r:30,skin:"#222",flesh:"#555",pts:0}:FRUITS[Math.floor(Math.random()*FRUITS.length)];
+ const x=50+Math.random()*(W-100);
+ fruits.push({type:f,x,y:H+50,vx:(W/2-x)*(.25+Math.random()*.45)+(Math.random()*80-40),
+  vy:-(790+Math.random()*190+level*14),rot:Math.random()*6.28,vr:(Math.random()-.5)*4,sliced:false,bomb:isBomb});}
+function burst(x,y,color,n){for(let i=0;i<n&&particles.length<260;i++){const a=Math.random()*6.28,sp=60+Math.random()*300;
+ particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-80,life:.55+Math.random()*.4,t:0,color,r:2+Math.random()*5});}}
+function popup(x,y,text,color){popups.push({x,y,text,color:color||"#fff",t:0});}
+function sliceFruit(fr){fr.sliced=true;sSlice();burst(fr.x,fr.y,fr.type.flesh,22);burst(fr.x,fr.y,fr.type.skin,10);
+ for(const side of[-1,1])halves.push({type:fr.type,x:fr.x,y:fr.y,vx:fr.vx+side*(70+Math.random()*60),
+  vy:fr.vy*.55,rot:fr.rot,vr:side*(3+Math.random()*3),side});
+ combo++;comboTimer=.45;score+=fr.type.pts;popup(fr.x,fr.y-30,"+"+fr.type.pts,"#ffe66d");
+ if(combo>=3){const bonus=combo*5;score+=bonus;popup(W/2,150,"🔥 COMBO x"+combo+"  +"+bonus,"#ff9a3d");sCombo(combo);combo=0;comboTimer=0;}
+ hud();}
+function hitBomb(fr){fr.sliced=true;sBomb();shake=16;flash=.45;burst(fr.x,fr.y,"#ff8c1a",42);burst(fr.x,fr.y,"#333",24);
+ lives--;score=Math.max(0,score-25);popup(fr.x,fr.y-40,"💣 BOOM! -1 ❤️","#ff5252");hud();
+ if(lives<=0)gameOver();}
+function loseLife(fr){lives--;sMiss();popup(fr.x,H-70,"Missed! -1 ❤️","#ff8fa3");hud();if(lives<=0)gameOver();}
+function gameOver(){running=false;if(score>best){best=score;localStorage.setItem("fsfBest",best);}hud();
+ $("ovTitle").textContent="🍉 Game Over!";
+ $("ovText").innerHTML="Final score: <b style='font-size:26px'>"+score+"</b><br>🏆 Best: "+best+"<br>"+
+  (score>=300?"Juice Master! 🥤":score>=150?"Slicing Star! ⭐":"Keep practising, ninja! 🥷");
+ $("startBtn").textContent="↻ Play Again";$("overlay").classList.remove("hidden");}
+function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1;
+ let t=((px-x1)*dx+(py-y1)*dy)/L2;t=Math.max(0,Math.min(1,t));
+ const cx=x1+t*dx,cy=y1+t*dy;return Math.hypot(px-cx,py-cy);}
+function swipe(x1,y1,x2,y2){if(!running||paused)return;
+ if(Math.hypot(x2-x1,y2-y1)<7)return;
+ for(const fr of fruits){if(fr.sliced)continue;
+  if(segDist(fr.x,fr.y,x1,y1,x2,y2)<fr.type.r+6){if(fr.bomb)hitBomb(fr);else sliceFruit(fr);}}
+ fruits=fruits.filter(f=>!f.sliced);}
+function pointerPos(e){const r=cv.getBoundingClientRect();
+ return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
+let lastPointer=null;
+cv.addEventListener("pointerdown",e=>{audio();lastPointer=pointerPos(e);trail=[{x:lastPointer[0],y:lastPointer[1],t:0}];});
+cv.addEventListener("pointermove",e=>{const p=pointerPos(e);
+ if(e.pointerType==="mouse"||e.buttons>0||lastPointer){
+  if(lastPointer)swipe(lastPointer[0],lastPointer[1],p[0],p[1]);
+  trail.push({x:p[0],y:p[1],t:0});if(trail.length>16)trail.shift();}
+ lastPointer=p;});
+cv.addEventListener("pointerup",()=>{lastPointer=null;});
+cv.addEventListener("pointerleave",()=>{lastPointer=null;trail=[];});
+function drawFruitShape(type,x,y,rot,half){ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+ const r=type.r;
+ if(half!==undefined){ctx.beginPath();
+  if(half<0)ctx.arc(0,0,r,Math.PI/2,Math.PI*1.5);else ctx.arc(0,0,r,-Math.PI/2,Math.PI/2);
+  ctx.closePath();ctx.clip();}
+ // body
+ const g=ctx.createRadialGradient(-r*.35,-r*.4,r*.15,0,0,r*1.15);
+ g.addColorStop(0,"#ffffff66");g.addColorStop(.35,type.skin);g.addColorStop(1,type.skin);
+ ctx.fillStyle=g;ctx.beginPath();
+ if(type.name==="watermelon"||type.name==="lemon")ctx.ellipse(0,0,r*1.18,r*.88,0,0,6.29);
+ else if(type.name==="pineapple")ctx.ellipse(0,0,r*.82,r*1.12,0,0,6.29);
+ else ctx.arc(0,0,r,0,6.29);
+ ctx.fill();ctx.strokeStyle="rgba(0,0,0,.25)";ctx.lineWidth=2;ctx.stroke();
+ if(half!==undefined){ // juicy cut face
+  ctx.fillStyle=type.flesh;ctx.beginPath();ctx.ellipse(0,0,r*.28,r*.92,0,0,6.29);ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(0,i*r*.32,2.4,4,0,0,6.29);ctx.fill();}}
+ else if(type.name==="watermelon"){ctx.strokeStyle="#0d5c2a";ctx.lineWidth=5;
+  for(const off of[-.55,0,.55]){ctx.beginPath();ctx.ellipse(off*r,0,r*.24,r*.84,0,0,6.29);ctx.stroke();}}
+ else if(type.name==="pineapple"){ctx.strokeStyle="rgba(140,90,0,.55)";ctx.lineWidth=2;
+  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(-r*.8,i*r*.4);ctx.lineTo(r*.8,i*r*.4+r*.5);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-r*.8,i*r*.4+r*.5);ctx.lineTo(r*.8,i*r*.4);ctx.stroke();}
+  ctx.fillStyle="#1e8c45";for(let i=-1;i<=1;i++){ctx.beginPath();ctx.ellipse(i*r*.35,-r*1.25,r*.16,r*.42,i*.5,0,6.29);ctx.fill();}}
+ else if(type.name==="apple"||type.name==="orange"||type.name==="dragon"){
+  ctx.strokeStyle="#6d3b12";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-r*.9);ctx.quadraticCurveTo(4,-r*1.2,10,-r*1.25);ctx.stroke();
+  ctx.fillStyle="#2fbf5a";ctx.beginPath();ctx.ellipse(r*.42,-r*1.05,r*.42,r*.2,-.5,0,6.29);ctx.fill();
+  if(type.name==="dragon"){ctx.fillStyle="#7bf1a8";for(let i=0;i<7;i++){const a=i/7*6.28;
+   ctx.beginPath();ctx.ellipse(Math.cos(a)*r*.92,Math.sin(a)*r*.92,r*.16,r*.3,a,0,6.29);ctx.fill();}}}
+ else if(type.name==="kiwi"){ctx.fillStyle="rgba(255,255,255,.35)";
+  for(let i=0;i<12;i++){ctx.beginPath();ctx.arc((Math.random()-.5)*r*1.3,(Math.random()-.5)*r*1.3,1.6,0,6.29);ctx.fill();}}
+ // shine
+ ctx.fillStyle="rgba(255,255,255,.45)";ctx.beginPath();ctx.ellipse(-r*.38,-r*.45,r*.26,r*.14,-.7,0,6.29);ctx.fill();
+ ctx.restore();}
+function drawBomb(fr){ctx.save();ctx.translate(fr.x,fr.y);
+ ctx.fillStyle="#1a1a22";ctx.beginPath();ctx.arc(0,0,fr.type.r,0,6.29);ctx.fill();
+ ctx.strokeStyle="#555";ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle="#39424e";ctx.fillRect(-9,-fr.type.r-11,18,13);
+ ctx.strokeStyle="#c98a3d";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-fr.type.r-11);
+ ctx.quadraticCurveTo(14,-fr.type.r-26,24,-fr.type.r-20);ctx.stroke();
+ const spark=3+Math.random()*5;ctx.fillStyle="#ffd60a";ctx.beginPath();
+ ctx.arc(24,-fr.type.r-20,spark,0,6.29);ctx.fill();ctx.fillStyle="#ff8c1a";
+ ctx.beginPath();ctx.arc(24,-fr.type.r-20,spark*.55,0,6.29);ctx.fill();
+ ctx.fillStyle="#ff5252";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.fillText("💣",0,6);
+ ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.ellipse(-11,-13,9,5,-.7,0,6.29);ctx.fill();
+ ctx.restore();}
+function draw(){ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#1d6b3f");bg.addColorStop(.6,"#14532d");bg.addColorStop(1,"#0b2e4f");
+ ctx.fillStyle=bg;ctx.fillRect(-20,-20,W+40,H+40);
+ // bamboo stripes + leaves
+ for(let x=18;x<W;x+=58){ctx.fillStyle="rgba(255,255,255,.05)";ctx.fillRect(x,0,20,H);
+  ctx.fillStyle="rgba(0,0,0,.14)";for(let y=44;y<H;y+=120)ctx.fillRect(x,y,20,5);}
+ ctx.font="26px serif";ctx.globalAlpha=.16;
+ for(let i=0;i<8;i++)ctx.fillText("🍃",(i*97)%W,70+((i*173)%(H-120)));
+ ctx.globalAlpha=1;
+ for(const h of halves)drawFruitShape(h.type,h.x,h.y,h.rot,h.side);
+ for(const fr of fruits){if(fr.bomb)drawBomb(fr);else drawFruitShape(fr.type,fr.x,fr.y,fr.rot);}
+ for(const p of particles){ctx.globalAlpha=Math.max(0,1-p.t/p.life);ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();}
+ ctx.globalAlpha=1;
+ // blade trail
+ if(trail.length>1){ctx.lineCap="round";ctx.lineJoin="round";
+  for(let i=1;i<trail.length;i++){const a=i/trail.length;
+   ctx.strokeStyle="rgba(160,240,255,"+(a*.9)+")";ctx.lineWidth=2+a*7;
+   ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();}
+  ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=2;ctx.beginPath();
+  trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
+ ctx.textAlign="center";
+ for(const p of popups){ctx.globalAlpha=Math.max(0,1-p.t/.95);ctx.font="900 25px system-ui";
+  ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=5;ctx.strokeText(p.text,p.x,p.y-p.t*58);
+  ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y-p.t*58);}
+ ctx.globalAlpha=1;
+ if(flash>0){ctx.fillStyle="rgba(255,80,40,"+(flash*.75)+")";ctx.fillRect(-20,-20,W+40,H+40);}
+ if(paused&&running){ctx.fillStyle="rgba(0,0,0,.5)";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#fff";ctx.font="900 42px system-ui";ctx.fillText("⏸ Paused",W/2,H/2);}
+ ctx.restore();}
+function update(dt){elapsed+=dt;const newLevel=1+Math.floor(elapsed/18);
+ if(newLevel!==level){level=newLevel;toast("⚡ Level "+level+" — faster fruit!");tone(880,.18,"square",.1);hud();}
+ spawnTimer-=dt;
+ if(spawnTimer<=0){const n=1+(Math.random()<.28+level*.03?1:0)+(Math.random()<.1?1:0);
+  for(let i=0;i<n;i++)spawn();
+  spawnTimer=Math.max(.42,1.05-level*.07)*(0.75+Math.random()*.5);}
+ const G=980;
+ for(const fr of fruits){fr.vy+=G*dt;fr.x+=fr.vx*dt;fr.y+=fr.vy*dt;fr.rot+=fr.vr*dt;
+  if(fr.x<fr.type.r){fr.x=fr.type.r;fr.vx=Math.abs(fr.vx);} 
+  if(fr.x>W-fr.type.r){fr.x=W-fr.type.r;fr.vx=-Math.abs(fr.vx);}}
+ const before=fruits.length;
+ fruits=fruits.filter(fr=>{if(fr.y>H+70&&fr.vy>0){if(!fr.bomb)loseLife(fr);return false;}return true;});
+ for(const h of halves){h.vy+=G*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.rot+=h.vr*dt;}
+ halves=halves.filter(h=>h.y<H+80);
+ for(const p of particles){p.t+=dt;p.vy+=620*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
+ particles=particles.filter(p=>p.t<p.life);
+ for(const p of popups)p.t+=dt;popups=popups.filter(p=>p.t<.95);
+ for(const t of trail)t.t+=dt;trail=trail.filter(t=>t.t<.16);
+ if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0;}
+ shake=Math.max(0,shake-dt*46);flash=Math.max(0,flash-dt*1.6);}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.033,(ts-lastT)/1000||.016);lastT=ts;
+ if(running&&!paused)update(dt);draw();}
+function start(){audio();reset();running=true;paused=false;$("pauseBtn").textContent="⏸ Pause";
+ $("overlay").classList.add("hidden");toast("🍉 Slice away, ninja!");tone(659,.15,"triangle",.12);}
+$("startBtn").onclick=start;$("restartBtn").onclick=start;
+$("pauseBtn").onclick=()=>{audio();if(!running)return;paused=!paused;
+ $("pauseBtn").textContent=paused?"▶ Resume":"⏸ Pause";};
+document.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();
+ if(!running)start();else $("pauseBtn").click();}
+ if(e.key==="r"||e.key==="R")start();});
+reset();requestAnimationFrame(loop);
+</script></body></html>

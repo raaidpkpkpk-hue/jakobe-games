@@ -1,0 +1,136 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Solitaire Sunset — Jakobe Games</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#431407,#9a3412 38%,#be185d 72%,#581c87);color:#fff;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:12px 10px 30px}h1{margin:2px 0;font-size:32px;text-shadow:0 3px 12px #0009}.sub{margin:0 0 8px;opacity:.94}
+.top{display:flex;justify-content:space-between;gap:7px;align-items:center;flex-wrap:wrap}.pill{background:#00000044;border:1px solid #ffffff44;padding:7px 12px;border-radius:999px;font-weight:800;font-size:14px}
+button{font:inherit;font-weight:900;border:0;border-radius:11px;padding:9px 15px;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#451a03;box-shadow:0 4px 0 #92400e,0 8px 18px #0006;cursor:pointer}button:active{transform:translateY(3px);box-shadow:0 1px 0 #92400e}
+button.ghost{background:linear-gradient(180deg,#e2e8f0,#94a3b8);color:#0f172a;box-shadow:0 4px 0 #475569}
+#msg{text-align:center;min-height:27px;font-weight:900;font-size:17px;margin:9px 0;text-shadow:0 2px 8px #000}
+#board{background:linear-gradient(180deg,#00000033,#00000055);border:1px solid #ffffff33;border-radius:20px;padding:12px 8px 18px;box-shadow:0 22px 50px #000a;backdrop-filter:blur(3px)}
+.row7{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.4vw,10px)}
+.slot{aspect-ratio:5/7;border:2px dashed #ffffff66;border-radius:9px;display:grid;place-items:center;font-size:clamp(18px,4.5vw,30px);color:#ffffff88;background:#ffffff14;cursor:pointer;position:relative}
+.slot.stock{cursor:pointer}.slot .cnt{position:absolute;bottom:2px;right:5px;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000}
+.pile{position:relative;min-height:10px}
+.card{aspect-ratio:5/7;border-radius:9px;position:relative;cursor:pointer;user-select:none;box-shadow:0 3px 8px #0008,inset 0 0 0 1px #0002;transition:transform .12s,box-shadow .12s;background:linear-gradient(160deg,#ffffff,#e2e8f0);padding:4px 5px;font-weight:1000;line-height:1}
+.card+.card{margin-top:-112%}
+.card.red{color:#dc2626}.card.black{color:#111827}
+.card .rank{font-size:clamp(13px,3.4vw,21px)}.card .suit{font-size:clamp(12px,3vw,19px)}
+.card .big{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(24px,6.5vw,44px);opacity:.92}
+.card .corner{position:absolute;right:5px;bottom:4px;transform:rotate(180deg);font-size:clamp(11px,2.8vw,17px)}
+.card.down{background:repeating-linear-gradient(45deg,#7c2d12 0 7px,#9a3412 7px 14px);border:3px solid #fff7ed;cursor:default}
+.card.down::after{content:"☀";position:absolute;inset:0;display:grid;place-items:center;color:#fde68a;font-size:clamp(20px,5vw,34px);text-shadow:0 2px 6px #000}
+.card.sel{outline:3px solid #facc15;transform:translateY(-7px);box-shadow:0 12px 22px #000a,0 0 0 5px #facc1555;z-index:3}
+.card.hint{outline:3px solid #4ade80}
+.slot.sel{outline:3px solid #facc15}
+.overlay{position:fixed;inset:0;background:#020617cc;display:grid;place-items:center;z-index:9;padding:18px}.cardbox{background:linear-gradient(160deg,#9a3412,#831843);border:1px solid #ffffff55;border-radius:22px;padding:24px;max-width:450px;text-align:center;box-shadow:0 24px 60px #000a}.cardbox p{line-height:1.55}.hidden{display:none!important}
+.small{font-size:13px;opacity:.9;text-align:center;line-height:1.5}.confetti{position:fixed;width:9px;height:14px;z-index:10;pointer-events:none;border-radius:2px}
+.spacer{visibility:hidden}
+</style></head><body><div class="wrap">
+<div class="top"><div><h1>🌅 Solitaire Sunset</h1><p class="sub">Klondike at golden hour. Build all four suits Ace → King!</p></div></div>
+<div class="top"><span class="pill">⭐ Score <b id="score">0</b></span><span class="pill">🃏 Moves <b id="moves">0</b></span><span class="pill">⏱️ <b id="time">0:00</b></span>
+<span><button class="ghost" id="undoBtn">↩ Undo</button> <button class="ghost" id="hintBtn">💡 Hint</button> <button id="newBtn">↻ New Deal</button></span></div>
+<div id="msg">Tap the stock to draw, tap a card to select it.</div>
+<div id="board"><div class="row7" id="topRow"></div><div style="height:14px"></div><div class="row7" id="tabRow"></div></div>
+<p class="small">Tap card → tap destination. Tap a selected top card again to auto-send it to its foundation. Tableau builds down in alternating colours; only Kings fill empty columns.</p></div>
+<div class="overlay" id="help"><div class="cardbox"><h1>🌅 Solitaire Sunset</h1>
+<p>Move every card to the four <b>foundation piles</b> (top right), building each suit from <b>Ace up to King</b>.</p>
+<p>In the seven columns, stack cards <b>downwards in alternating red/black</b>. Tap the deck to draw. Double-tap style: tap a selected card again to auto-move it home.</p>
+<button id="startBtn" style="font-size:19px;padding:13px 28px">▶ Deal the Cards</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),SUITS=["♠","♥","♦","♣"],RED=[false,true,true,false],RANKS=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+let stock,waste,found,tab,sel=null,score,moves,seconds,timer=null,history=[],won=false;
+let audio=null;function snd(f,d=.11,type="triangle",v=.13){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function snapshot(){history.push(JSON.stringify({stock,waste,found,tab,score,moves}));if(history.length>60)history.shift()}
+function restore(j){const s=JSON.parse(j);stock=s.stock;waste=s.waste;found=s.found;tab=s.tab;score=s.score;moves=s.moves;sel=null;won=false}
+function deal(){const deck=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)deck.push({s,r,up:false});
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ tab=Array.from({length:7},()=>[]);found=[[],[],[],[]];waste=[];sel=null;score=0;moves=0;seconds=0;history=[];won=false;
+ for(let c=0;c<7;c++)for(let k=0;k<=c;k++){const card=deck.pop();card.up=(k===c);tab[c].push(card)}
+ stock=deck;clearInterval(timer);timer=setInterval(()=>{seconds++;$("time").textContent=fmt(seconds)},1000);
+ $("msg").textContent="Tap the stock to draw, tap a card to select it.";render()}
+function cardEl(card,src,pile,idx){const d=document.createElement("div");
+ if(!card.up){d.className="card down";d.onclick=()=>tapPile(src,pile);return d}
+ d.className="card "+(RED[card.s]?"red":"black");
+ if(sel&&sel.src===src&&sel.pile===pile&&idx>=sel.idx)d.classList.add("sel");
+ d.innerHTML='<div class="rank">'+RANKS[card.r]+'</div><div class="suit">'+SUITS[card.s]+'</div><div class="big">'+SUITS[card.s]+'</div><div class="corner">'+RANKS[card.r]+SUITS[card.s]+'</div>';
+ d.onclick=e=>{e.stopPropagation();tapCard(src,pile,idx)};return d}
+function slotEl(label,onclick,extra){const d=document.createElement("div");d.className="slot"+(extra?" "+extra:"");d.innerHTML=label;d.onclick=onclick;return d}
+function render(){$("score").textContent=score;$("moves").textContent=moves;$("time").textContent=fmt(seconds);
+ const top=$("topRow");top.innerHTML="";
+ // stock
+ if(stock.length){const d=cardEl({s:0,r:1,up:false},"stock",0,0);d.style.position="relative";
+  const cnt=document.createElement("span");cnt.className="cnt";cnt.style.cssText="position:absolute;bottom:3px;right:6px;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000";cnt.textContent=stock.length;d.appendChild(cnt);
+  d.onclick=drawStock;const wrap=document.createElement("div");wrap.className="pile";wrap.appendChild(d);top.appendChild(wrap)}
+ else top.appendChild(slotEl("↻",drawStock,"stock"));
+ // waste
+ if(waste.length){const wrap=document.createElement("div");wrap.className="pile";wrap.appendChild(cardEl(waste[waste.length-1],"waste",0,waste.length-1));top.appendChild(wrap)}
+ else top.appendChild(slotEl("",()=>tapPile("waste",0)));
+ top.appendChild(slotEl("",null,"spacer"));
+ for(let f=0;f<4;f++){if(found[f].length){const wrap=document.createElement("div");wrap.className="pile";wrap.appendChild(cardEl(found[f][found[f].length-1],"found",f,found[f].length-1));top.appendChild(wrap)}
+  else top.appendChild(slotEl(SUITS[f],()=>tapPile("found",f)))}
+ const tr=$("tabRow");tr.innerHTML="";
+ for(let c=0;c<7;c++){const wrap=document.createElement("div");wrap.className="pile";
+  if(!tab[c].length)wrap.appendChild(slotEl("K",()=>tapPile("tab",c)));
+  else tab[c].forEach((card,i)=>wrap.appendChild(cardEl(card,"tab",c,i)));
+  tr.appendChild(wrap)}}
+function pileArr(src,pile){return src==="waste"?waste:src==="found"?found[pile]:tab[pile]}
+function msg(t){$("msg").textContent=t}
+function drawStock(){if(won)return;snapshot();
+ if(stock.length){const c=stock.pop();c.up=true;waste.push(c);moves++;snd(520,.08);msg("Drew "+RANKS[c.r]+SUITS[c.s]+". Tap it, then a destination.")}
+ else if(waste.length){stock=waste.reverse().map(c=>{c.up=false;return c});waste=[];moves++;score=Math.max(0,score-15);snd(340,.14);msg("Stock reshuffled (−15 pts).")}
+ sel=null;render()}
+function canFound(card,f){const p=found[f];return p.length? (p[p.length-1].s===card.s&&card.r===p[p.length-1].r+1) : card.r===1}
+function canTab(card,c){const p=tab[c];if(!p.length)return card.r===13;const t=p[p.length-1];return t.up&&RED[t.s]!==RED[card.s]&&card.r===t.r-1}
+function movingCards(){const a=pileArr(sel.src,sel.pile);return a.slice(sel.idx)}
+function doMove(destSrc,destPile){const cards=movingCards();if(!cards.length)return false;
+ if(destSrc==="found"){if(cards.length!==1||!canFound(cards[0],destPile))return false}
+ else if(destSrc==="tab"){if(sel.src==="tab"&&sel.pile===destPile)return false;if(!canTab(cards[0],destPile))return false}
+ else return false;
+ snapshot();const from=pileArr(sel.src,sel.pile);from.splice(sel.idx);
+ cards.forEach(c=>pileArr(destSrc,destPile).push(c));moves++;
+ if(destSrc==="found")score+=15;else if(sel.src==="waste")score+=5;else if(sel.src==="found")score=Math.max(0,score-10);
+ // flip exposed tableau card
+ if(sel.src==="tab"){const p=tab[sel.pile];if(p.length&&!p[p.length-1].up){p[p.length-1].up=true;score+=5;msg("Flipped a new card! +5 ✨")}}
+ sel=null;snd(destSrc==="found"?980:640,.13);render();checkWin();return true}
+function autoFound(){if(!sel)return false;const cards=movingCards();if(cards.length!==1)return false;
+ for(let f=0;f<4;f++)if(canFound(cards[0],f)){const keep={...sel};if(doMove("found",f)){msg("🏠 "+RANKS[cards[0].r]+SUITS[cards[0].s]+" sent home!");return true}sel=keep}
+ return false}
+function tapCard(src,pile,idx){if(won)return;const a=pileArr(src,pile),card=a[idx];if(!card||!card.up)return;
+ if(sel){
+  if(sel.src===src&&sel.pile===pile&&idx>=sel.idx){ // tap selected again: auto-move or deselect
+   if(autoFound())return;sel=null;snd(300,.07);msg("Deselected.");render();return}
+  if(src==="tab"&&doMove("tab",pile)){msg("Nice move! 👍");return}
+  if(src==="found"&&doMove("found",pile)){msg("🏠 Sent home!");return}
+ }
+ // select (only valid sequences: waste/found top only; tableau from idx if all face up)
+ if((src==="waste"||src==="found")&&idx!==a.length-1)return;
+ if(src==="tab"&&a.slice(idx).some(c=>!c.up))return;
+ sel={src,pile,idx};snd(700,.07);msg("Selected "+RANKS[card.r]+SUITS[card.s]+(src==="tab"&&idx<a.length-1?" + "+(a.length-1-idx)+" more":"")+" — tap a destination, or tap again to auto-send home.");
+ render()}
+function tapPile(src,pile){if(won||!sel)return;
+ if((src==="tab"||src==="found")&&doMove(src,pile))msg(src==="found"?"🏠 Sent home!":"Nice move! 👍");
+ else{msg(src==="tab"?"Only a King can fill an empty column 👑":"That move doesn't fit there.");snd(200,.12,"sawtooth",.08)}}
+function checkWin(){const total=found.reduce((n,p)=>n+p.length,0);
+ if(total===52){won=true;clearInterval(timer);score+=Math.max(0,600-seconds);render();
+  msg("🎉 SUNSET CHAMPION! Finished in "+fmt(seconds)+" • Score "+score);
+  [660,880,1100,1320,1560].forEach((f,i)=>setTimeout(()=>snd(f,.25),i*140));confetti()}}
+function hint(){if(won)return;
+ const sources=[];if(waste.length)sources.push({src:"waste",pile:0,idx:waste.length-1});
+ for(let c=0;c<7;c++)tab[c].forEach((card,i)=>{if(card.up)sources.push({src:"tab",pile:c,idx:i})});
+ for(const s of sources){const cards=pileArr(s.src,s.pile).slice(s.idx);
+  if(cards.length===1)for(let f=0;f<4;f++)if(canFound(cards[0],f)){sel=s;msg("💡 "+RANKS[cards[0].r]+SUITS[cards[0].s]+" can go home — tap it again!");render();snd(880,.12);return}}
+ for(const s of sources){const cards=pileArr(s.src,s.pile).slice(s.idx);
+  for(let c=0;c<7;c++){if(s.src==="tab"&&s.pile===c)continue;
+   if(canTab(cards[0],c)&&!(cards[0].r===13&&s.idx===0&&s.src==="tab")){sel=s;msg("💡 Move "+RANKS[cards[0].r]+SUITS[cards[0].s]+" onto column "+(c+1)+".");render();snd(880,.12);return}}}
+ msg(stock.length?"💡 No moves spotted — draw from the stock.":"💡 No moves left. Try Undo or a New Deal.");snd(320,.14)}
+function confetti(){const cols=["#f97316","#ec4899","#facc15","#a855f7","#38bdf8"];for(let i=0;i<70;i++){const d=document.createElement("div");d.className="confetti";d.style.background=cols[i%5];d.style.left=Math.random()*100+"vw";d.style.top="-20px";document.body.appendChild(d);
+ d.animate([{transform:"translateY(0) rotate(0)"},{transform:"translateY(105vh) rotate("+(360+Math.random()*540)+"deg)"}],{duration:1800+Math.random()*1400,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>d.remove()}}
+$("undoBtn").onclick=()=>{if(!history.length){msg("Nothing to undo.");return}restore(history.pop());snd(420,.1);msg("Undone ↩");render()};
+$("hintBtn").onclick=hint;
+$("newBtn").onclick=()=>{snd(700,.1);deal()};
+$("startBtn").onclick=()=>{$("help").classList.add("hidden");snd(880,.15);deal()};
+document.addEventListener("keydown",e=>{if(e.key===" "||e.key==="d"||e.key==="D"){e.preventDefault();drawStock()}
+ if(e.key==="u"||e.key==="U")$("undoBtn").click();if(e.key==="h"||e.key==="H")hint();if(e.key==="n"||e.key==="N")deal()});
+deal();
+</script></body></html>
