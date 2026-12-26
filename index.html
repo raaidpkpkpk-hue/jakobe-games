@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26an</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ao</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -2894,7 +2894,7 @@ function frame(now){
  }
  if(nativeMode){nativeMode=false;document.body.classList.remove('jak-cur-native');show(true)}
  var dt=Math.min(50,now-(lastT||now));lastT=now;
- var k=1-Math.exp(-dt*(reduced?.032:.016)); /* springy lag; reduced = closer follow */
+ var k=1-Math.exp(-dt*(reduced?.055:.036)); /* Build ao: faster cursor, tighter spring, less lag; icon unchanged */
  var px=rx,py=ry;
  rx+=(tx-rx)*k;ry+=(ty-ry)*k;
  var vx=rx-px,vy=ry-py,speed=Math.sqrt(vx*vx+vy*vy);
@@ -2978,7 +2978,7 @@ if(window.MutationObserver){
 window.__jakCursorV={active:true,reduced:reduced,state:function(){return state},sound:playCardSound,playerOpen:playerOpen};
 })();
 </script>
-<!-- Build 2026-12-26an: Minecraft skin character + glowing lantern lighting the hub. Build am: hub buttons organized into left bar under logo, all uniform violet Marketplace gradient, mascot center-right, 1000 games kept. Build 2026-12-26al: hub reverted one more build to Build ag layout (scattered pills, soft mascot), 1000 games kept. Build 2026-12-26ak: hub reverted to Build ah layout, 1000 games kept. Build 2026-12-26ah: organized left/right/top button zones (no scatter), cream detailed human-body mascot, overlap fix. Build 2026-12-26ag: soft humble round mascot (not blocky), free skins, wider marketplace, scattered corner category buttons, emote bar + premium emotes.
+<!-- Build 2026-12-26ao: emotes scattered left/right of player, featured/quick cards fill corners, faster cursor. Build an: Minecraft skin character + glowing lantern lighting the hub. Build am: hub buttons organized into left bar under logo, all uniform violet Marketplace gradient, mascot center-right, 1000 games kept. Build 2026-12-26al: hub reverted one more build to Build ag layout (scattered pills, soft mascot), 1000 games kept. Build 2026-12-26ak: hub reverted to Build ah layout, 1000 games kept. Build 2026-12-26ah: organized left/right/top button zones (no scatter), cream detailed human-body mascot, overlap fix. Build 2026-12-26ag: soft humble round mascot (not blocky), free skins, wider marketplace, scattered corner category buttons, emote bar + premium emotes.
      Build 2026-12-26af: character eyes + head follow the cursor in the hub.
      Build 2026-12-26ae: hub = ONE scene window, character center, buttons scattered in corners, panels slide over scene.
      Build 2026-12-26ad: hub = entirely separate window, controllable rotatable character + character skins.
@@ -3384,6 +3384,20 @@ body.jak-ultra #jakHub .jh-leftbar .jh-tab,body.jak-ultra #jakHub .jh-leftbar .j
 #jakHub .jh-mchead .jh-glasses{top:14px;transform:translateX(-50%) translateZ(30px)}
 body.jak-ultra #jakHub .jh-mcglow,body.jak-ultra #jakHub .jh-mcpool{animation:none;opacity:.55}
 @media (prefers-reduced-motion:reduce){#jakHub .jh-mcglow,#jakHub .jh-mcpool{animation-duration:6s}}
+
+/* Build ao: emotes scattered left/right of player, fill empty corners, faster cursor */
+#jakHub .jh-stagewrap{position:relative}
+#jakHub .jh-emoteside{position:absolute;top:18px;width:154px;max-width:none;display:flex;flex-direction:column;gap:8px;z-index:8}
+#jakHub .jh-emoteside.l{right:calc(100% + 14px)}
+#jakHub .jh-emoteside.r{left:calc(100% + 14px)}
+#jakHub .jh-emoteside .jh-emote{width:100%;min-height:46px;font-size:14.5px;text-align:left;background:linear-gradient(100deg,rgba(124,58,237,.88),rgba(255,93,162,.78));border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.4)}
+#jakHub .jh-emoteside.l .jh-emote:nth-child(odd){transform:rotate(-2deg)}
+#jakHub .jh-emoteside.r .jh-emote:nth-child(even){transform:rotate(2deg)}
+#jakHub .jh-emoteside .jh-emote:hover{filter:brightness(1.18)}
+#jakHub .jh-featured{display:block!important;left:auto;right:16px;top:76px;bottom:auto;width:262px;z-index:6}
+#jakHub .jh-righttog{display:flex!important;right:16px;top:auto;bottom:16px;transform:none;width:230px;z-index:6;background:rgba(13,10,26,.72);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px;box-sizing:border-box;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#jakHub .jh-shell.panel-open .jh-featured,#jakHub .jh-shell.panel-open .jh-righttog,#jakHub .jh-shell.panel-open .jh-emoteside.r{display:none!important}
+@media(max-width:1180px){#jakHub .jh-emoteside{position:static;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center}#jakHub .jh-emoteside .jh-emote{width:auto;transform:none!important}#jakHub .jh-featured,#jakHub .jh-righttog{display:none!important}}
 </style>
 <script>
 (function(){'use strict';if(window.__jakHub)return;window.__jakHub=1;
@@ -3767,14 +3781,16 @@ function stageCard(mini){
   ['Rotate ▶',function(){charVel+=7;charLastTouch=Date.now()}]
  ].forEach(function(c){var b=el('button','jh-ctl',c[0]);b.type='button';b.onclick=c[1];ctl.appendChild(b)});
  wrap.appendChild(ctl);
- var ebar=el('div','jh-emotebar');ebar.setAttribute('aria-label','Emotes');
+ var ebarL=el('div','jh-emotebar jh-emoteside l');ebarL.setAttribute('aria-label','Emotes left');
+ var ebarR=el('div','jh-emotebar jh-emoteside r');ebarR.setAttribute('aria-label','Emotes right');
+ var ebarIdx=0;
  [['wave','👋 Wave'],['jump','⬆ Jump'],['spin','🌀 Spin'],['dance','💃 Dance'],
   ['bow','🙏 Bow'],['heart','❤️ Heart'],['laugh','😂 Laugh'],['clap','👏 Clap'],
   ['sleepy','😴 Sleepy'],['rainbowdance','🌈 Rainbow Dance'],['royalbow','👑 Royal Bow']
  ].forEach(function(c){var locked=(c[0]==='rainbowdance'||c[0]==='royalbow')&&!isOwned(skinState(),'emote',c[0]);
   var b=el('button','jh-emote'+(locked?' locked':''),(locked?'🔒 ':'')+c[1]);b.type='button';
-  b.setAttribute('data-emote',c[0]);b.onclick=function(){emote(c[0])};ebar.appendChild(b)});
- wrap.appendChild(ebar);
+  b.setAttribute('data-emote',c[0]);b.onclick=function(){emote(c[0])};(ebarIdx++<6?ebarL:ebarR).appendChild(b)});
+ wrap.appendChild(ebarL);wrap.appendChild(ebarR);
  var cyc=el('div','jh-controls');
  var prev=el('button','jh-ctl','◀ Skin');prev.type='button';prev.onclick=function(){cycleOwnedSkin(-1)};
  var cur=el('span','jh-hint','🧍 '+charSkin().name);
