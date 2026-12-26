@@ -498,14 +498,14 @@ function addMobileControls(source,game){
 (function(){
 var btn=document.createElement('button');btn.className='sound-toggle';btn.type='button';btn.setAttribute('aria-label','Toggle scroll sound');
 var muted=false;try{muted=localStorage.getItem('jk-scroll-sound')==='off'}catch(e){}
-if(document.body.classList.contains('low-power')&&!localStorage.getItem('jk-scroll-sound'))muted=true;
+try{if(document.body.classList.contains('low-power')&&!localStorage.getItem('jk-scroll-sound'))muted=true}catch(e){}
 function paint(){btn.textContent=muted?'🔇':'🔊'}paint();document.body.appendChild(btn);
 var ctx=null,unlocked=false,lastY=window.scrollY,lastT=performance.now(),lastSound=0,ticking=false,endTimer=null;
-function unlock(){if(unlocked)return;unlocked=true;try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function unlock(){if(unlocked)return;unlocked=true;try{ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
 ['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){window.addEventListener(ev,unlock,{passive:true,once:false})});
 btn.addEventListener('click',function(){unlock();muted=!muted;try{localStorage.setItem('jk-scroll-sound',muted?'off':'on')}catch(e){}paint()});
 function whoosh(vel,down){
- if(muted||!ctx||ctx.state==='suspended')return;
+ if(muted||!ctx)return;if(ctx.state==='suspended'){ctx.resume();return}
  var now=performance.now();if(now-lastSound<110)return;lastSound=now;
  var dur=.12+Math.min(.12,vel/3000),t=ctx.currentTime;
  var len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
