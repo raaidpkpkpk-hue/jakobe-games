@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26w</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26x</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -2382,32 +2382,32 @@ body.jak-cursor-on.jak-cur-text,body.jak-cursor-on.jak-cur-text *{cursor:text!im
 body.jak-ultra,body.jak-ultra *{cursor:auto!important}
 body.jak-ultra input,body.jak-ultra textarea{cursor:text!important}
 #jakCurDot,#jakCurRing{position:fixed;left:0;top:0;pointer-events:none;z-index:2147482000;opacity:0;will-change:transform}
-#jakCurDot{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+#jakCurDot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
  background:linear-gradient(135deg,#ffd166,#ff5da2 55%,#a78bfa);
- box-shadow:0 0 10px rgba(255,93,162,.85),0 0 2px rgba(255,255,255,.9);
+ box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 0 14px rgba(255,93,162,.95),0 0 4px rgba(255,209,102,.9);
  transition:opacity .25s ease}
 #jakCurRing{width:0;height:0;transition:opacity .3s ease}
 #jakCurStretch{position:absolute;left:0;top:0;width:0;height:0}
-#jakCurRingBg{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+#jakCurRingBg{position:absolute;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;
  background:conic-gradient(from 210deg,#ffd166,#ff5da2,#a78bfa,#38bdf8,#ffd166);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
- mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
- filter:drop-shadow(0 0 6px rgba(255,93,162,.45));
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2px));
+ filter:drop-shadow(0 0 9px rgba(255,93,162,.65)) drop-shadow(0 0 2px rgba(255,255,255,.55));
  transition:width .45s var(--jak-spring),height .45s var(--jak-spring),margin .45s var(--jak-spring),opacity .3s ease}
-#jakCurFill{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+#jakCurFill{position:absolute;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;
  background:radial-gradient(circle,rgba(255,209,102,.20),rgba(255,93,162,.14) 55%,rgba(167,139,250,.05) 75%,transparent);
  opacity:0;transition:width .45s var(--jak-spring),height .45s var(--jak-spring),margin .45s var(--jak-spring),opacity .3s ease}
 #jakCurLabel{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(.6);opacity:0;white-space:nowrap;
- font:900 13px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;
+ font:900 14px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;
  text-shadow:0 1px 8px rgba(20,4,40,.8);transition:opacity .25s ease,transform .45s var(--jak-spring)}
-#jakCurRing.st-hover #jakCurRingBg,#jakCurRing.st-hover #jakCurFill{width:52px;height:52px;margin:-26px 0 0 -26px}
+#jakCurRing.st-hover #jakCurRingBg,#jakCurRing.st-hover #jakCurFill{width:58px;height:58px;margin:-29px 0 0 -29px}
 #jakCurRing.st-hover #jakCurFill{opacity:1}
-#jakCurRing.st-play #jakCurRingBg,#jakCurRing.st-play #jakCurFill{width:78px;height:78px;margin:-39px 0 0 -39px}
+#jakCurRing.st-play #jakCurRingBg,#jakCurRing.st-play #jakCurFill{width:86px;height:86px;margin:-43px 0 0 -43px}
 #jakCurRing.st-play #jakCurFill{opacity:1;background:radial-gradient(circle,rgba(255,209,102,.34),rgba(255,93,162,.30) 52%,rgba(167,139,250,.16) 74%,transparent)}
 #jakCurRing.st-play #jakCurLabel{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#jakCurRing.st-down #jakCurRingBg,#jakCurRing.st-down #jakCurFill{width:28px;height:28px;margin:-14px 0 0 -14px}
-#jakCurRing.st-play.st-down #jakCurRingBg,#jakCurRing.st-play.st-down #jakCurFill{width:66px;height:66px;margin:-33px 0 0 -33px}
-#jakCurRing.st-drag #jakCurRingBg,#jakCurRing.st-drag #jakCurFill{width:46px;height:46px;margin:-23px 0 0 -23px}
+#jakCurRing.st-down #jakCurRingBg,#jakCurRing.st-down #jakCurFill{width:32px;height:32px;margin:-16px 0 0 -16px}
+#jakCurRing.st-play.st-down #jakCurRingBg,#jakCurRing.st-play.st-down #jakCurFill{width:74px;height:74px;margin:-37px 0 0 -37px}
+#jakCurRing.st-drag #jakCurRingBg,#jakCurRing.st-drag #jakCurFill{width:52px;height:52px;margin:-26px 0 0 -26px}
 #jakCurRing.st-scroll #jakCurRingBg{opacity:.55}
 #jakCurRing.jak-cur-show,#jakCurDot.jak-cur-show{opacity:1}
 #jakCurRing.st-text,#jakCurDot.st-text{opacity:0!important}
@@ -2421,7 +2421,10 @@ body.jak-ultra #jakCurDot,body.jak-ultra #jakCurRing,body.jak-ultra .jak-cur-rip
 body.jak-ultra #jakTabInd{display:none!important}
 @media (prefers-reduced-motion:reduce){
  .hero .wrap>*,.grid .card.jak-in{animation:none!important}
- #jakCurDot,#jakCurRing{display:none!important}
+ /* Build x: reduced-motion (Windows animation effects off) gentles the
+    cursor, it must NOT hide it - rida explicitly asked for it, same as rain */
+ #jakCurRingBg,#jakCurFill{transition:width .22s ease,height .22s ease,margin .22s ease,opacity .2s ease}
+ .jak-cur-ripple{display:none!important}
 }
 @media (pointer:coarse){
  #jakCurDot,#jakCurRing,.jak-cur-ripple{display:none!important}
@@ -2429,9 +2432,12 @@ body.jak-ultra #jakTabInd{display:none!important}
 </style>
 
 <script>
-/* Build 2026-12-26v: modern cursor + card hover sound + animation polish.
-   Fine-pointer only for cursor/sound; transform/opacity only; one rAF that
-   stops when the ring settles; Ultra Performance / low-power / reduced-motion safe. */
+/* Build 2026-12-26v, fixed in x: modern cursor + card hover sound.
+   Fine-pointer (mouse) only; transform/opacity only; one rAF that stops
+   when the ring settles. Build x: reduced-motion and the rain FPS
+   low-power tier must NOT kill cursor/sound on a mouse PC (that was the
+   bug on rida's Windows PC, which reports reduced-motion). Reduced only
+   gentles stretch/ripple. Ultra Performance / touch / player still off. */
 (function(){
 'use strict';
 /* ---------- sliding tab indicator + load-more shimmer (all devices, cheap) ---------- */
@@ -2465,23 +2471,22 @@ try{
 }catch(e){}
 
 /* ---------- cursor + card sound guards ---------- */
-var fine=window.matchMedia&&matchMedia('(pointer:fine) and (hover:hover)').matches;
+var fine=window.matchMedia&&matchMedia('(pointer:fine)').matches;
 var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-var low=document.body.classList.contains('low-power')||
- document.documentElement.classList.contains('low-power')||
- (navigator.deviceMemory&&navigator.deviceMemory<=2);
-if(!fine||reduced||low)return;
+if(!fine)return; /* touch/coarse-only: no custom cursor, no hover sound */
 
 var dlg=document.getElementById('dlg');
 function ultra(){return document.body.classList.contains('jak-ultra')}
 function playerOpen(){
- return !!((dlg&&dlg.open)||document.getElementById('jakLoadOv'));
+ if(dlg&&dlg.open)return true;
+ var ov=document.getElementById('jakLoadOv');
+ return !!(ov&&!ov.classList.contains('jl-out'));
 }
 
 /* ---------- card hover sound: glassy whoosh + sparkle arpeggio ---------- */
 var AC=null,master=null,gestured=false,lastPlay=-1000,voices=[];
 ['pointerdown','keydown'].forEach(function(ev){
- addEventListener(ev,function(){gestured=true},{passive:true});
+ addEventListener(ev,function(){gestured=true;ensureAudio()},{passive:true});
 });
 function soundAllowed(){
  try{
@@ -2490,8 +2495,7 @@ function soundAllowed(){
  }catch(e){}
  return true;
 }
-function audio(){
- if(!gestured||!soundAllowed()||ultra()||playerOpen())return null;
+function ensureAudio(){
  if(!AC){
   try{
    AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -2501,8 +2505,12 @@ function audio(){
    master.connect(comp);comp.connect(AC.destination);
   }catch(e){return null}
  }
- if(AC.state==='suspended'){AC.resume();return null}
+ if(AC.state==='suspended'){try{AC.resume()}catch(e){}}
  return AC;
+}
+function audio(){
+ if(!gestured||!soundAllowed()||ultra()||playerOpen())return null;
+ return ensureAudio(); /* notes scheduled now sound as soon as it runs */
 }
 var SCALE=[0,2,4,7,9,12,14,16,19,21];
 function cardNote(card){
@@ -2535,13 +2543,13 @@ function playCardSound(card){
   bp.frequency.exponentialRampToValueAtTime(2600,t+.22);
   var ng=a.createGain();
   ng.gain.setValueAtTime(0,t);
-  ng.gain.linearRampToValueAtTime(.028,t+.07);
+  ng.gain.linearRampToValueAtTime(.055,t+.07);
   ng.gain.exponentialRampToValueAtTime(.0001,t+dur);
   src.connect(bp);bp.connect(ng);ng.connect(voice);
   src.start(t);src.stop(t+dur+.02);
  }catch(e){}
  /* glassy sparkle: note + fifth + octave shimmer */
- [[f,0,.052,'sine'],[f*1.5,.05,.034,'sine'],[f*2,.1,.02,'triangle']].forEach(function(n){
+ [[f,0,.10,'sine'],[f*1.5,.05,.065,'sine'],[f*2,.1,.04,'triangle']].forEach(function(n){
   var o=a.createOscillator(),g=a.createGain(),st=t+n[1];
   o.type=n[3];o.frequency.setValueAtTime(n[0]*.985,st);
   o.frequency.exponentialRampToValueAtTime(n[0],st+.05);
@@ -2591,11 +2599,11 @@ function frame(now){
  }
  if(nativeMode){nativeMode=false;document.body.classList.remove('jak-cur-native');show(true)}
  var dt=Math.min(50,now-(lastT||now));lastT=now;
- var k=1-Math.exp(-dt*.016); /* springy lag, frame-rate independent */
+ var k=1-Math.exp(-dt*(reduced?.032:.016)); /* springy lag; reduced = closer follow */
  var px=rx,py=ry;
  rx+=(tx-rx)*k;ry+=(ty-ry)*k;
  var vx=rx-px,vy=ry-py,speed=Math.sqrt(vx*vx+vy*vy);
- var amt=state==='play'?.45:1;
+ var amt=(state==='play'?.45:1)*(reduced?.3:1);
  var st=Math.min(speed*.012,.34)*amt;
  var ang=speed>.4?Math.atan2(vy,vx):0;
  ring.style.transform='translate3d('+rx+'px,'+ry+'px,0)';
@@ -2638,7 +2646,7 @@ addEventListener('pointerover',function(e){
 addEventListener('pointerdown',function(e){
  if(e.pointerType&&e.pointerType!=='mouse')return;
  down=true;ring.classList.add('st-down');
- if(ultra()||playerOpen()||ripples>=3)return;
+ if(ultra()||playerOpen()||reduced||ripples>=3)return;
  ripples++;
  var r=document.createElement('div');r.className='jak-cur-ripple';
  r.style.setProperty('--rx',e.clientX+'px');
@@ -2672,7 +2680,7 @@ if(window.MutationObserver){
  new MutationObserver(function(){kick()})
   .observe(document.body,{childList:true});
 }
-window.__jakCursorV={state:function(){return state},sound:playCardSound};
+window.__jakCursorV={active:true,reduced:reduced,state:function(){return state},sound:playCardSound,playerOpen:playerOpen};
 })();
 </script>
 </body>
