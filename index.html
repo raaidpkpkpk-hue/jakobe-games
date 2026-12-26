@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26x</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26y</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -958,7 +958,6 @@ if(cEl)cEl.textContent='Question #1 · '+QA.length+' silly questions in the bag 
 (function(){
 var btn=document.createElement('button');btn.className='sound-toggle';btn.type='button';btn.setAttribute('aria-label','Toggle scroll sound');
 var muted=false;try{muted=localStorage.getItem('jk-scroll-sound')==='off'}catch(e){}
-try{if(document.body.classList.contains('low-power')&&!localStorage.getItem('jk-scroll-sound'))muted=true}catch(e){}
 function paint(){btn.textContent=muted?'🔇':'🔊'}paint();document.body.appendChild(btn);
 var ctx=null,unlocked=false,lastY=window.scrollY,lastT=performance.now(),lastSound=0,ticking=false,endTimer=null;
 function unlock(){if(unlocked)return;unlocked=true;try{ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
@@ -2484,9 +2483,35 @@ function playerOpen(){
 }
 
 /* ---------- card hover sound: glassy whoosh + sparkle arpeggio ---------- */
-var AC=null,master=null,gestured=false,lastPlay=-1000,voices=[];
-['pointerdown','keydown'].forEach(function(ev){
- addEventListener(ev,function(){gestured=true;ensureAudio()},{passive:true});
+var AC=null,master=null,lastPlay=-1000,voices=[],lastUnlockTry=0,silentPlayed=false;
+function silentBuffer(){
+ if(!AC||silentPlayed||AC.state!=='running')return;
+ try{var b=AC.createBuffer(1,1,AC.sampleRate),src=AC.createBufferSource();
+  src.buffer=b;src.connect(AC.destination);src.start(0);silentPlayed=true}catch(e){}
+}
+function tryUnlock(force){
+ var now=performance.now();
+ if(AC&&AC.state==='running'){silentBuffer();return AC}
+ if(!force&&now-lastUnlockTry<250)return AC; /* move/scroll/wheel: don't spam resume() */
+ lastUnlockTry=now;
+ var a=ensureAudio();
+ if(a&&a.state!=='running'){try{var pr=a.resume();if(pr&&pr.then)pr.then(silentBuffer).catch(function(){})}catch(e){}}
+ else silentBuffer();
+ return a;
+}
+/* Auto-load by default: create + try to resume immediately on page load. Browsers
+   with high media engagement allow this, so card sound works with zero clicks;
+   otherwise the first natural interaction below silently unlocks it. */
+tryUnlock(true);
+addEventListener('load',function(){tryUnlock(true)});
+addEventListener('pageshow',function(){tryUnlock(true)});
+addEventListener('focus',function(){tryUnlock(true)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tryUnlock(true)});
+['pointerdown','mousedown','touchstart','touchend','keydown'].forEach(function(ev){
+ addEventListener(ev,function(){tryUnlock(true)},{passive:true});
+});
+['pointermove','mousemove','wheel','scroll'].forEach(function(ev){
+ addEventListener(ev,function(){tryUnlock(false)},{passive:true});
 });
 function soundAllowed(){
  try{
@@ -2509,8 +2534,10 @@ function ensureAudio(){
  return AC;
 }
 function audio(){
- if(!gestured||!soundAllowed()||ultra()||playerOpen())return null;
- return ensureAudio(); /* notes scheduled now sound as soon as it runs */
+ if(!soundAllowed()||ultra()||playerOpen())return null;
+ var a=tryUnlock(false); /* opportunistic resume on card entry too */
+ if(!a||a.state!=='running')return null; /* never queue notes into a suspended context */
+ return a;
 }
 var SCALE=[0,2,4,7,9,12,14,16,19,21];
 function cardNote(card){
