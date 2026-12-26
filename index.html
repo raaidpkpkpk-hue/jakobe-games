@@ -245,6 +245,15 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
 .fun-count{margin:14px 0 0;font-size:13px;color:#ffe9f4;opacity:.85}
 @media(max-width:520px){.fun-btn{width:100%}}
 .finder{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.finder input,.finder select{flex:1 1 220px;min-height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,30,.55);color:#fff;padding:0 16px;font-size:16px}.loadmore{display:block;margin:26px auto;min-height:56px;padding:0 34px;border:0;border-radius:999px;font-size:17px;font-weight:900;cursor:pointer;background:linear-gradient(90deg,#ffd60a,#ff5e9c,#8338ec);color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35)}.resultcount{opacity:.9;font-weight:700}
+
+html{scroll-behavior:smooth}
+.card{contain:layout paint style}
+.cover svg{transform:translateZ(0)}
+body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{animation-play-state:paused!important;transition:none!important}
+body.is-scrolling .card,body.is-scrolling .chip,body.is-scrolling .sites-btn,body.is-scrolling .services-box,body.is-scrolling .stats-box,body.is-scrolling .fun-box{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+body.is-scrolling #rain,body.is-scrolling #glass{opacity:.35}
+#rain,#glass{transition:opacity .25s}
+.sound-toggle{position:fixed;right:14px;bottom:14px;z-index:999;min-width:52px;min-height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(10,10,30,.72);color:#fff;font-size:20px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -326,7 +335,7 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26e</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26f</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -485,7 +494,42 @@ function addMobileControls(source,game){
  });
  addEventListener('blur',()=>{Array.from(active).forEach(k=>setKey(k,false));clearMove()});
 })();<\/script>`;
- const injected=source.replace(new RegExp('<\/script>\s*</body>','i'),script+'</body>');
+ const injected=source.replace(new RegExp('<\/script>\s*<script>
+(function(){
+var btn=document.createElement('button');btn.className='sound-toggle';btn.type='button';btn.setAttribute('aria-label','Toggle scroll sound');
+var muted=false;try{muted=localStorage.getItem('jk-scroll-sound')==='off'}catch(e){}
+if(document.body.classList.contains('low-power')&&!localStorage.getItem('jk-scroll-sound'))muted=true;
+function paint(){btn.textContent=muted?'🔇':'🔊'}paint();document.body.appendChild(btn);
+var ctx=null,unlocked=false,lastY=window.scrollY,lastT=performance.now(),lastSound=0,ticking=false,endTimer=null;
+function unlock(){if(unlocked)return;unlocked=true;try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){window.addEventListener(ev,unlock,{passive:true,once:false})});
+btn.addEventListener('click',function(){unlock();muted=!muted;try{localStorage.setItem('jk-scroll-sound',muted?'off':'on')}catch(e){}paint()});
+function whoosh(vel,down){
+ if(muted||!ctx||ctx.state==='suspended')return;
+ var now=performance.now();if(now-lastSound<110)return;lastSound=now;
+ var dur=.12+Math.min(.12,vel/3000),t=ctx.currentTime;
+ var len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+ for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ var src=ctx.createBufferSource();src.buffer=buf;
+ var f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;
+ var base=down?520:380;f.frequency.setValueAtTime(base+Math.min(900,vel*.55),t);f.frequency.exponentialRampToValueAtTime(base+Math.min(1400,vel*.9),t+dur);
+ var g=ctx.createGain();var vol=Math.min(.055,.012+vel/45000);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.connect(f);f.connect(g);g.connect(ctx.destination);src.start(t);
+}
+window.addEventListener('scroll',function(){
+ if(ticking)return;ticking=true;
+ requestAnimationFrame(function(){
+  ticking=false;var y=window.scrollY,now=performance.now(),dt=Math.max(16,now-lastT),dy=y-lastY,vel=Math.abs(dy)/dt*1000;
+  document.body.classList.add('is-scrolling');
+  clearTimeout(endTimer);endTimer=setTimeout(function(){document.body.classList.remove('is-scrolling')},140);
+  if(Math.abs(dy)>18)whoosh(vel,dy>0);
+  lastY=y;lastT=now;
+ });
+},{passive:true});
+})();
+</script>
+</body>','i'),script+'</body>');
  return injected===source?source+script:injected;
 }
 function openGame(i){
