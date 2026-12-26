@@ -287,6 +287,72 @@ html{scroll-behavior:auto}
 .jak-one .jak-shinebanner h2{margin:0 0 6px}
 @media(max-width:640px){.jak-one-box{padding:14px 12px 10px}.jak-tab{flex:1 1 42%;font-size:14px;padding:10px 8px}.jak-one .services-grid{grid-template-columns:1fr}.jak-one .services-cta{width:100%}}
 </style>
+
+<style id="jak-aesthetics-as">
+/* Build 2026-12-26as — aesthetics only: premium glass, type, depth. No layout/function change. */
+:root{--as-cream:#fff6e9;--as-ink:#f7f1ff;--as-muted:rgba(238,230,255,.72);--as-line:rgba(255,246,233,.16);--as-line2:rgba(196,168,255,.28);--as-glass:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 42%,rgba(124,58,237,.10));--as-shadow:0 24px 60px rgba(5,2,18,.42),0 4px 18px rgba(5,2,18,.28);--as-ease:cubic-bezier(.22,1,.36,1)}
+html{scrollbar-color:rgba(167,139,250,.55) rgba(16,10,32,.6);scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:rgba(16,10,32,.55)}::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a78bfa,#ff5da2);border-radius:99px;border:2px solid rgba(16,10,32,.8)}::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#c4b5fd,#ff8fc0)}
+body:not(.jak-ultra){font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;letter-spacing:.01em}
+body:not(.jak-ultra) ::selection{background:rgba(255,93,162,.45);color:#fff}
+body:not(.jak-ultra) :focus-visible{outline:2px solid rgba(255,209,102,.9);outline-offset:3px;border-radius:10px}
+/* hero + type hierarchy */
+body:not(.jak-ultra) .hero{border-bottom:1px solid var(--as-line)}
+body:not(.jak-ultra) .hero h1,body:not(.jak-ultra) header h1{letter-spacing:-.035em;line-height:.98;text-wrap:balance;filter:drop-shadow(0 10px 34px rgba(124,58,237,.35))}
+body:not(.jak-ultra) .hero p{color:var(--as-muted);line-height:1.65;text-wrap:pretty}
+body:not(.jak-ultra) h2,body:not(.jak-ultra) h3{letter-spacing:-.02em;text-wrap:balance}
+body:not(.jak-ultra) .facts>*,body:not(.jak-ultra) .chip{border:1px solid var(--as-line);background:var(--as-glass);border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px rgba(5,2,18,.25)}
+body:not(.jak-ultra) .cta,body:not(.jak-ultra) .sites-btn{border-radius:999px;border:1px solid rgba(255,246,233,.35);box-shadow:0 14px 34px rgba(124,58,237,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .35s var(--as-ease),box-shadow .35s var(--as-ease),filter .25s}
+body:not(.jak-ultra) .cta:hover,body:not(.jak-ultra) .sites-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+body:not(.jak-ultra) .cta:active,body:not(.jak-ultra) .sites-btn:active{transform:translateY(0) scale(.98)}
+/* finder / inputs */
+body:not(.jak-ultra) .finder input,body:not(.jak-ultra) .finder select,body:not(.jak-ultra) input[type=search]{border:1px solid var(--as-line2)!important;border-radius:16px!important;background:linear-gradient(160deg,rgba(24,16,48,.82),rgba(16,10,34,.78))!important;color:var(--as-ink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 32px rgba(5,2,18,.30);transition:border-color .25s,box-shadow .25s}
+body:not(.jak-ultra) .finder input:focus,body:not(.jak-ultra) .finder select:focus{border-color:rgba(255,209,102,.75)!important;box-shadow:0 0 0 4px rgba(255,93,162,.16),0 14px 36px rgba(5,2,18,.34)}
+body:not(.jak-ultra) .finder input::placeholder{color:rgba(238,230,255,.48)}
+/* game cards */
+body:not(.jak-ultra) .card{border-radius:24px;border:1px solid var(--as-line);background:linear-gradient(165deg,rgba(255,255,255,.09),rgba(74,34,66,.72) 34%,rgba(28,16,54,.92));box-shadow:var(--as-shadow),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .45s var(--as-ease),border-color .3s,box-shadow .45s var(--as-ease)}
+body:not(.jak-ultra) .card:hover{transform:translateY(-7px);border-color:rgba(255,209,102,.5);box-shadow:0 34px 72px rgba(5,2,18,.52),0 0 42px -12px var(--c1,#ff5da2),inset 0 1px 0 rgba(255,255,255,.22)}
+body:not(.jak-ultra) .card:active{transform:translateY(-2px) scale(.992)}
+body:not(.jak-ultra) .cover{border-radius:18px 18px 14px 14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 30px rgba(5,2,18,.35)}
+body:not(.jak-ultra) .card h3,body:not(.jak-ultra) .card .title{letter-spacing:-.018em;line-height:1.18;color:var(--as-cream)}
+body:not(.jak-ultra) .card p,body:not(.jak-ultra) .meta{color:var(--as-muted);line-height:1.55}
+body:not(.jak-ultra) .tags>*{border-radius:999px;border:1px solid rgba(255,246,233,.14);background:rgba(255,255,255,.07);letter-spacing:.04em}
+body:not(.jak-ultra) .play{border-radius:999px;letter-spacing:.035em;box-shadow:0 14px 30px rgba(255,93,162,.28),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(90,20,60,.22);transition:transform .35s var(--as-ease),filter .25s,box-shadow .35s var(--as-ease)}
+body:not(.jak-ultra) .card:hover .play{transform:translateY(-1px) scale(1.015);filter:brightness(1.07)}
+body:not(.jak-ultra) .play:active{transform:scale(.97)}
+body:not(.jak-ultra) .loadmore{border-radius:999px;border:1px solid var(--as-line2);background:var(--as-glass);color:var(--as-cream);box-shadow:var(--as-shadow);transition:transform .35s var(--as-ease),filter .25s}
+body:not(.jak-ultra) .loadmore:hover{transform:translateY(-2px);filter:brightness(1.12)}
+/* modern panel + generic panels */
+body:not(.jak-ultra) .jm-card,body:not(.jak-ultra) .jak-panel,body:not(.jak-ultra) .jak-one-box,body:not(.jak-ultra) .stat-card,body:not(.jak-ultra) .service-card,body:not(.jak-ultra) .fun-card{border-radius:26px;border:1px solid var(--as-line);background:var(--as-glass),linear-gradient(165deg,rgba(36,22,68,.82),rgba(17,11,38,.88));box-shadow:var(--as-shadow),inset 0 1px 0 rgba(255,255,255,.15)}
+body:not(.jak-ultra) .jm-card h3{color:var(--as-cream);letter-spacing:-.02em}
+body:not(.jak-ultra) .jm-row{border-radius:16px;border:1px solid rgba(255,246,233,.10);background:rgba(255,255,255,.045);padding:10px 12px;margin:8px 0}
+body:not(.jak-ultra) .jm-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 3px rgba(0,0,0,.45);overflow:hidden}
+body:not(.jak-ultra) .jm-bar>*{border-radius:99px;background:linear-gradient(90deg,#ffd166,#ff5da2,#a78bfa);box-shadow:0 0 16px rgba(255,93,162,.55)}
+body:not(.jak-ultra) .jm-btn,body:not(.jak-ultra) .jak-btn,body:not(.jak-ultra) .fun-btn{border-radius:999px;border:1px solid rgba(255,246,233,.28);box-shadow:0 10px 24px rgba(124,58,237,.30),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .3s var(--as-ease),filter .25s}
+body:not(.jak-ultra) .jm-btn:hover,body:not(.jak-ultra) .jak-btn:hover,body:not(.jak-ultra) .fun-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+body:not(.jak-ultra) .jm-btn:active,body:not(.jak-ultra) .jak-btn:active,body:not(.jak-ultra) .fun-btn:active{transform:scale(.96)}
+body:not(.jak-ultra) .jm-badge{border-radius:999px;border:1px solid rgba(255,209,102,.5);background:linear-gradient(100deg,rgba(255,209,102,.22),rgba(255,93,162,.22));color:#ffe9c4;letter-spacing:.03em}
+body:not(.jak-ultra) .jm-season{border-radius:22px;border:1px solid rgba(255,209,102,.35);background:linear-gradient(110deg,rgba(255,209,102,.16),rgba(255,93,162,.14),rgba(124,58,237,.20));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+body:not(.jak-ultra) .jak-tab{border-radius:999px;transition:transform .3s var(--as-ease),background .25s,color .25s}
+body:not(.jak-ultra) .jak-tab:hover{transform:translateY(-1px)}
+/* hub */
+body:not(.jak-ultra) .jh-leftbar{border-radius:28px;border:1px solid var(--as-line);background:linear-gradient(170deg,rgba(255,255,255,.10),rgba(20,13,44,.80) 38%,rgba(14,9,34,.86));box-shadow:0 30px 70px rgba(3,1,14,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+body:not(.jak-ultra) .jh-leftbar .jh-navpill,body:not(.jak-ultra) .jh-bigbtn,body:not(.jak-ultra) .jh-return{border-radius:18px;border:1px solid rgba(255,246,233,.24);box-shadow:0 12px 28px rgba(124,58,237,.32),inset 0 1px 0 rgba(255,255,255,.38);letter-spacing:.015em;transition:transform .35s var(--as-ease),filter .25s,box-shadow .35s var(--as-ease)}
+body:not(.jak-ultra) .jh-leftbar .jh-navpill:hover,body:not(.jak-ultra) .jh-bigbtn:hover,body:not(.jak-ultra) .jh-return:hover{transform:translateY(-2px) scale(1.01);filter:brightness(1.09)}
+body:not(.jak-ultra) .jh-leftbar .jh-navpill:active,body:not(.jak-ultra) .jh-bigbtn:active{transform:scale(.97)}
+body:not(.jak-ultra) .jh-emote{border-radius:18px;border:1px solid rgba(255,246,233,.22);background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(124,58,237,.34));box-shadow:0 14px 30px rgba(5,2,18,.40),inset 0 1px 0 rgba(255,255,255,.32);transition:transform .35s var(--as-ease),filter .25s}
+body:not(.jak-ultra) .jh-emote:hover{transform:translateY(-3px) rotate(-1deg) scale(1.05);filter:brightness(1.12)}
+body:not(.jak-ultra) .jh-emote:active{transform:scale(.93)}
+body:not(.jak-ultra) .jh-featured,body:not(.jak-ultra) .jh-card,body:not(.jak-ultra) .jh-panel{border-radius:26px;border:1px solid var(--as-line);background:var(--as-glass),linear-gradient(165deg,rgba(36,22,68,.84),rgba(17,11,38,.90));box-shadow:var(--as-shadow),inset 0 1px 0 rgba(255,255,255,.16)}
+body:not(.jak-ultra) .jh-profile{border-radius:999px;border:1px solid rgba(255,246,233,.22);background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+body:not(.jak-ultra) .jh-nametag{border-radius:999px;border:1px solid rgba(255,209,102,.4);letter-spacing:.04em;box-shadow:0 10px 26px rgba(5,2,18,.4)}
+body:not(.jak-ultra) #jakToast{border-radius:18px;border:1px solid var(--as-line2);box-shadow:var(--as-shadow)}
+body:not(.jak-ultra) footer{color:var(--as-muted);letter-spacing:.02em}
+/* tablet / low-power: keep look, drop expensive blur+shadow */
+@media (max-width:900px){body:not(.jak-ultra) .card{border-radius:20px}body:not(.jak-ultra) .jm-card,body:not(.jak-ultra) .jak-panel{border-radius:20px}}
+body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,body.low-power:not(.jak-ultra) .jh-leftbar,body.low-power:not(.jak-ultra) .jh-featured{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 10px 26px rgba(5,2,18,.35)}
+@media (prefers-reduced-motion:reduce){body:not(.jak-ultra) .card,body:not(.jak-ultra) .play,body:not(.jak-ultra) .jh-emote,body:not(.jak-ultra) .jh-navpill,body:not(.jak-ultra) .jm-btn{transition-duration:.01ms}body:not(.jak-ultra) .card:hover,body:not(.jak-ultra) .jh-emote:hover{transform:none}}
+</style>
 </head>
 <body>
 <header class="hero">
@@ -384,7 +450,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ar</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26as</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
