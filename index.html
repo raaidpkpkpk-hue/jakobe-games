@@ -331,7 +331,7 @@ html{scroll-behavior:auto}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26k</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26l</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1134,6 +1134,279 @@ addEventListener('keydown',function(e){var t=e.target;if(t&&(t.tagName==='INPUT'
  else if(e.key==='r'||e.key==='R'){openGame(Math.floor(Math.random()*GAMES.length))}});
 if(streak.n>1)setTimeout(function(){showToast('🔥 '+streak.n+'-day streak! Welcome back, player!')},900);
 })();
+</script>
+<script>
+/* Jakobe Round 2 — themes, trending, wheel, ratings, share, easter eggs */
+(function(){
+'use strict';
+if(window.__jak2)return;window.__jak2=1;
+var low=document.body.classList.contains('low-power')||(navigator.deviceMemory&&navigator.deviceMemory<=2);
+var fine=matchMedia('(pointer:fine)').matches;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+var css=document.createElement('style');css.textContent=[
+'#jakProgress{position:fixed;top:0;left:0;height:4px;width:0;z-index:120;background:linear-gradient(90deg,#ffd166,#ff5da2,#a78bfa,#22d3ee);box-shadow:0 0 14px rgba(255,93,162,.8)}',
+'#jakTint{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.55;transition:background .8s}',
+'html[data-jtheme=sunset]{--amber:#ffb703;--coral:#fb7185;--pink:#f43f5e;--violet:#7c3aed}',
+'html[data-jtheme=neon]{--amber:#a3e635;--coral:#22d3ee;--pink:#e879f9;--violet:#6366f1;--cyan:#22d3ee}',
+'html[data-jtheme=midnight]{--amber:#93c5fd;--coral:#818cf8;--pink:#c084fc;--violet:#312e81}',
+'html[data-jtheme=aurora]{--amber:#6ee7b7;--coral:#34d399;--pink:#22d3ee;--violet:#a78bfa}',
+'.jak-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(2px);opacity:.75;z-index:1;will-change:transform}',
+'#jakDock{position:fixed;left:14px;bottom:14px;z-index:95;display:flex;flex-direction:column;gap:8px;align-items:flex-start}',
+'#jakDock .row{display:none;gap:8px;flex-wrap:wrap;max-width:78vw}',
+'#jakDock.open .row{display:flex}',
+'.jak-dockbtn{border:1px solid rgba(255,255,255,.4);cursor:pointer;font:inherit;font-weight:900;color:#fff;background:rgba(24,10,40,.82);backdrop-filter:blur(10px);padding:11px 15px;border-radius:999px;min-height:46px;box-shadow:0 10px 26px rgba(0,0,0,.4)}',
+'.jak-dockbtn:hover{transform:translateY(-2px)}',
+'.jak-dockbtn.on{background:linear-gradient(100deg,#ffd166,#ff5da2,#a78bfa);color:#2a0e1e}',
+'#jakSplash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(900px 500px at 50% 35%,rgba(255,93,162,.5),transparent),linear-gradient(160deg,#1b0b2e,#3b1032 55%,#120826);color:#fff;text-align:center;cursor:pointer;transition:opacity .45s}',
+'#jakSplash.gone{opacity:0;pointer-events:none}',
+'#jakSplash h2{font-size:clamp(38px,9vw,84px);margin:0;background:linear-gradient(95deg,#ffd166,#ff5da2,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;animation:jakPop .7s cubic-bezier(.2,1.4,.3,1)}',
+'#jakSplash p{font-weight:800;opacity:.9}',
+'@keyframes jakPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}',
+'.jak-trend{margin:20px 0 4px}',
+'.jak-trendhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}',
+'.jak-trendhead h2{margin:0;font-size:clamp(22px,4vw,34px)}',
+'.jak-rail{display:flex;gap:14px;overflow-x:auto;padding:14px 4px 16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin}',
+'.jak-mini-card{flex:0 0 190px;scroll-snap-align:start;border:1px solid rgba(255,255,255,.28);border-radius:18px;padding:16px;color:#fff;cursor:pointer;text-align:left;font:inherit;min-height:132px;box-shadow:0 14px 30px rgba(0,0,0,.35);transition:transform .18s}',
+'.jak-mini-card:hover{transform:translateY(-5px) scale(1.02)}',
+'.jak-mini-card b{display:block;font-size:17px;line-height:1.25;margin:8px 0 4px}',
+'.jak-mini-card span{opacity:.88;font-weight:700;font-size:13px}',
+'.jak-stars{display:flex;gap:2px;margin-top:10px;position:relative;z-index:6}',
+'.jak-stars i{font-style:normal;font-size:20px;line-height:1;color:rgba(255,255,255,.35);cursor:pointer;padding:4px 2px}',
+'.jak-stars i.on{color:#ffd166;text-shadow:0 0 10px rgba(255,209,102,.9)}',
+'.jak-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 2px}',
+'.jak-tools select{font:inherit;font-weight:800;padding:11px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(24,10,40,.85);color:#fff;min-height:46px}',
+'.jak-tip{position:fixed;left:16px;bottom:76px;z-index:94;max-width:min(340px,86vw);background:rgba(24,10,40,.92);color:#fff;border:1px solid rgba(255,209,102,.5);border-radius:16px;padding:13px 16px;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.45);opacity:0;transform:translateY(14px);transition:.35s;pointer-events:none}',
+'.jak-tip.show{opacity:1;transform:none}',
+'#jakWheelWrap{position:fixed;inset:0;z-index:150;display:none;place-items:center;background:rgba(10,4,24,.72);backdrop-filter:blur(6px)}',
+'#jakWheelWrap.show{display:grid}',
+'.jak-wheelbox{background:linear-gradient(155deg,#341040,#170a30);border:1px solid rgba(255,209,102,.55);border-radius:26px;padding:24px;text-align:center;color:#fff;max-width:min(92vw,420px);box-shadow:0 30px 80px rgba(0,0,0,.6)}',
+'#jakWheel{width:230px;height:230px;margin:8px auto;border-radius:50%;border:8px solid rgba(255,255,255,.85);background:conic-gradient(#ffd166 0 45deg,#ff5da2 45deg 90deg,#a78bfa 90deg 135deg,#22d3ee 135deg 180deg,#34d399 180deg 225deg,#fb7185 225deg 270deg,#facc15 270deg 315deg,#818cf8 315deg 360deg);display:grid;place-items:center;font-size:52px;transition:transform 3.2s cubic-bezier(.12,.8,.08,1);box-shadow:0 0 44px rgba(255,93,162,.55)}',
+'.jak-shinebanner{position:relative;overflow:hidden;margin:26px 0;padding:26px;border-radius:24px;text-align:center;color:#fff;background:linear-gradient(110deg,#7c2d5e,#3b1470 55%,#0e3a5c);border:1px solid rgba(255,209,102,.5)}',
+'.jak-shinebanner:after{content:"";position:absolute;top:0;bottom:0;width:34%;left:-40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);animation:jakShine 3.6s ease-in-out infinite}',
+'@keyframes jakShine{to{left:115%}}',
+'.jak-shinebanner h2{margin:0 0 8px;font-size:clamp(24px,4.5vw,38px)}',
+'#jakRainConfetti{position:fixed;inset:0;pointer-events:none;z-index:160}',
+'body.low-power .jak-orb{display:none}',
+'@media (prefers-reduced-motion:reduce){.jak-shinebanner:after{animation:none}#jakSplash h2{animation:none}}'
+].join('\n');document.head.appendChild(css);
+/* meta / install-safe hints */
+[['theme-color','#2a0e2e'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-capable','yes'],['apple-mobile-web-app-title','Jakobe Games']].forEach(function(p){var m=document.createElement('meta');m.name=p[0];m.content=p[1];document.head.appendChild(m)});
+/* toast helper (own, independent) */
+var tip=el('div','jak-tip');document.body.appendChild(tip);var tipT;
+function showTip(msg,ms){tip.textContent=msg;tip.classList.add('show');clearTimeout(tipT);tipT=setTimeout(function(){tip.classList.remove('show')},ms||4200)}
+/* scroll progress */
+var prog=el('div');prog.id='jakProgress';document.body.appendChild(prog);
+addEventListener('scroll',function(){var h=document.documentElement;var max=h.scrollHeight-innerHeight;prog.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'},{passive:true});
+/* splash (once per session, skippable) */
+try{
+ if(!sessionStorage.getItem('jakobe-splash')){
+  sessionStorage.setItem('jakobe-splash','1');
+  var sp=el('div');sp.id='jakSplash';
+  var inner=el('div');inner.appendChild(el('div',null,'🎮'));inner.firstChild.style.fontSize='54px';
+  inner.appendChild(el('h2',null,'JAKOBE GAMES'));
+  inner.appendChild(el('p',null,'500 games · 1 tab · 0 downloads — tap to enter ✨'));
+  sp.appendChild(inner);document.body.appendChild(sp);
+  var kill=function(){sp.classList.add('gone');setTimeout(function(){sp.remove()},500)};
+  sp.onclick=kill;setTimeout(kill,low?700:1500);
+ }
+}catch(e){}
+/* theme switcher */
+var tint=el('div');tint.id='jakTint';document.body.appendChild(tint);
+var themes=[['rainy','🌧️ Rainy','radial-gradient(900px 480px at 15% 0%,rgba(255,176,46,.20),transparent 60%),radial-gradient(900px 520px at 90% 10%,rgba(167,139,250,.22),transparent 60%)'],
+['sunset','🌅 Sunset','radial-gradient(1000px 560px at 50% -10%,rgba(251,113,133,.34),transparent 62%),radial-gradient(800px 500px at 90% 90%,rgba(255,183,3,.22),transparent 60%)'],
+['neon','💚 Neon','radial-gradient(900px 520px at 10% 0%,rgba(163,230,53,.20),transparent 60%),radial-gradient(900px 520px at 95% 20%,rgba(232,121,249,.26),transparent 60%)'],
+['midnight','🌙 Midnight','radial-gradient(1000px 600px at 50% -10%,rgba(49,46,129,.5),transparent 65%),radial-gradient(700px 460px at 90% 90%,rgba(147,197,253,.16),transparent 60%)'],
+['aurora','🌌 Aurora','radial-gradient(1000px 520px at 20% -10%,rgba(52,211,153,.30),transparent 62%),radial-gradient(900px 520px at 90% 10%,rgba(34,211,238,.26),transparent 60%)']];
+var curTheme=ls('theme','rainy');
+function applyTheme(name){curTheme=name;document.documentElement.setAttribute('data-jtheme',name);save('theme',name);
+ themes.forEach(function(t){if(t[0]===name)tint.style.background=t[2]});
+ document.querySelectorAll('[data-jtheme-btn]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-jtheme-btn')===name)})}
+/* dock */
+var dock=el('div');dock.id='jakDock';
+var row1=el('div','row'),row2=el('div','row');
+themes.forEach(function(t){var b=el('button','jak-dockbtn',t[1]);b.type='button';b.setAttribute('data-jtheme-btn',t[0]);
+ b.onclick=function(){applyTheme(t[0]);showTip(t[1]+' theme saved — it will greet you next visit 🎨')};row1.appendChild(b)});
+var shareBtn=el('button','jak-dockbtn','🔗 Share Jakobe');shareBtn.type='button';
+function doShare(){var data={title:'Jakobe Games — 500 free games',text:'Play 500 free games in your browser, no downloads! 🎮',url:location.href};
+ if(navigator.share){navigator.share(data).catch(function(){})}
+ else if(navigator.clipboard){navigator.clipboard.writeText(data.text+' '+data.url).then(function(){showTip('🔗 Link copied — send it to your friends!')},function(){showTip('Copy this link: '+location.href,6000)})}
+ else showTip('Copy this link: '+location.href,6000)}
+shareBtn.onclick=doShare;row2.appendChild(shareBtn);
+var installBtn=el('button','jak-dockbtn','📲 Install app');installBtn.type='button';var deferred=null;
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+installBtn.onclick=function(){if(deferred){deferred.prompt();deferred=null}
+ else showTip('📲 To install: open browser menu ⋮ → “Add to Home screen”. Jakobe then opens like an app!',6500)};
+row2.appendChild(installBtn);
+var wheelBtn=el('button','jak-dockbtn','🎡 Surprise wheel');wheelBtn.type='button';row2.appendChild(wheelBtn);
+var dockToggle=el('button','jak-dockbtn','✨ Themes & more');dockToggle.type='button';
+dockToggle.onclick=function(){dock.classList.toggle('open');dockToggle.textContent=dock.classList.contains('open')?'✖ Close':'✨ Themes & more'};
+dock.appendChild(row1);dock.appendChild(row2);dock.appendChild(dockToggle);document.body.appendChild(dock);
+applyTheme(themes.some(function(t){return t[0]===curTheme})?curTheme:'rainy');
+/* hero parallax orbs */
+var hero=document.querySelector('.hero');
+if(hero&&fine&&!low){
+ var orbCols=['rgba(255,209,102,.55)','rgba(255,93,162,.5)','rgba(167,139,250,.5)','rgba(34,211,238,.45)','rgba(52,211,153,.45)'];
+ var orbs=[];
+ for(var oi=0;oi<5;oi++){var o=el('div','jak-orb');var sz=90+oi*46;o.style.width=sz+'px';o.style.height=sz+'px';
+  o.style.background='radial-gradient(circle at 35% 35%,rgba(255,255,255,.75),'+orbCols[oi]+' 55%,transparent 72%)';
+  o.style.left=(6+oi*20)+'%';o.style.top=(8+(oi%3)*26)+'%';o.dataset.depth=String(8+oi*7);hero.appendChild(o);orbs.push(o)}
+ hero.addEventListener('pointermove',function(e){var r=hero.getBoundingClientRect();var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  orbs.forEach(function(o){var d=+o.dataset.depth;o.style.transform='translate('+(x*d*2)+'px,'+(y*d*2)+'px)'})},{passive:true});
+}
+/* trending / top picks + recently viewed */
+var main=document.getElementById('games'),grid=document.getElementById('grid');
+function daySeed(){var d=new Date();return d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate()}
+function seededPick(n){var seed=daySeed(),idx=GAMES.map(function(g,i){return i}),out=[];
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+ while(out.length<n&&idx.length){out.push(idx.splice(Math.floor(rnd()*idx.length),1)[0])}return out}
+var ratings=ls('ratings',{}),viewed=ls('viewed',[]);
+function miniCard(i,badge){var g=GAMES[i];var b=el('button','jak-mini-card');b.type='button';
+ b.style.background='linear-gradient(145deg,'+(g.c1||'#7c2d5e')+','+(g.c2||'#170a30')+')';
+ b.appendChild(el('span',null,badge));b.appendChild(el('b',null,g.title));
+ b.appendChild(el('span',null,g.genre+(ratings[g.title]?' · '+'★'.repeat(ratings[g.title]):'')+' · ▶ Play'));
+ b.onclick=function(){openGame(i)};return b}
+if(main&&grid&&typeof GAMES!=='undefined'){
+ var trend=el('section','jak-trend');
+ var head=el('div','jak-trendhead');head.appendChild(el('h2',null,'🔥 Trending today'));
+ var headBtns=el('div');headBtns.style.display='flex';headBtns.style.gap='8px';headBtns.style.flexWrap='wrap';
+ var spinBtn=el('button','jak-dockbtn','🎡 Spin for a game');spinBtn.type='button';
+ var shareBtn2=el('button','jak-dockbtn','🔗 Share');shareBtn2.type='button';shareBtn2.onclick=doShare;
+ headBtns.appendChild(spinBtn);headBtns.appendChild(shareBtn2);head.appendChild(headBtns);trend.appendChild(head);
+ var rail=el('div','jak-rail');
+ seededPick(12).forEach(function(i,k){rail.appendChild(miniCard(i,k<3?['🥇 #1 today','🥈 #2 today','🥉 #3 today'][k]:'⭐ Top pick'))});
+ trend.appendChild(rail);
+ var recentWrap=el('div');
+ function renderRecent(){recentWrap.innerHTML='';var list=viewed.filter(function(t){return GAMES.some(function(g){return g.title===t})}).slice(0,8);
+  if(!list.length)return;
+  recentWrap.appendChild(el('h2',null,'👀 Recently viewed')).style.fontSize='clamp(20px,3.4vw,28px)';
+  var r2=el('div','jak-rail');
+  list.forEach(function(t){var i=GAMES.findIndex(function(g){return g.title===t});if(i>=0)r2.appendChild(miniCard(i,'👀 Seen'))});
+  recentWrap.appendChild(r2)}
+ renderRecent();trend.appendChild(recentWrap);
+ main.insertBefore(trend,grid);
+ /* tools row: sort shown + quick category chips */
+ var tools=el('div','jak-tools');
+ tools.appendChild(el('strong',null,'⇅ Sort shown:'));
+ var sortSel=document.createElement('select');sortSel.setAttribute('aria-label','Sort shown games');
+ [['default','✨ Featured'],['az','A → Z'],['za','Z → A'],['new','🆕 Newest first'],['old','🕰️ Oldest first'],['rated','★ My top rated']].forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];sortSel.appendChild(op)});
+ tools.appendChild(sortSel);
+ ['Racing','Shooter','Arcade','Puzzle','Sports','Open World'].forEach(function(cat){
+  var chip=el('button','jak-dockbtn',cat);chip.type='button';chip.style.minHeight='42px';chip.style.padding='8px 13px';
+  chip.onclick=function(){var sel=document.getElementById('genreSelect');if(!sel)return;
+   var match=[].slice.call(sel.options).some(function(o){return o.value===cat});
+   if(match){sel.value=cat;sel.dispatchEvent(new Event('change',{bubbles:true}));grid.scrollIntoView({behavior:'smooth'})}
+   else showTip('No '+cat+' category yet — try search 🔎')};
+  tools.appendChild(chip)});
+ main.insertBefore(tools,grid);
+ var titleIdx={};GAMES.forEach(function(g,i){titleIdx[g.title]=i});
+ var sorting=false;
+ function applySort(){if(sorting||sortSel.value==='default')return;sorting=true;
+  var cards=[].slice.call(grid.children);
+  function title(c){var h=c.querySelector('h3');return h?h.textContent:''}
+  cards.sort(function(a,b){var ta=title(a),tb=title(b);
+   if(sortSel.value==='az')return ta.localeCompare(tb);
+   if(sortSel.value==='za')return tb.localeCompare(ta);
+   if(sortSel.value==='new')return (titleIdx[tb]||0)-(titleIdx[ta]||0);
+   if(sortSel.value==='old')return (titleIdx[ta]||0)-(titleIdx[tb]||0);
+   if(sortSel.value==='rated')return (ratings[tb]||0)-(ratings[ta]||0);
+   return 0});
+  var cur=[].slice.call(grid.children);if(cards.some(function(c,k){return c!==cur[k]}))cards.forEach(function(c){grid.appendChild(c)});sorting=false}
+ sortSel.onchange=function(){applySort();if(sortSel.value!=='default')showTip('⇅ Sorted the games on screen. Load more keeps sorting too!')};
+ if('MutationObserver' in window)new MutationObserver(function(){if(!sorting)setTimeout(applySort,60)}).observe(grid,{childList:true});
+ /* search suggestions */
+ var search=document.getElementById('gameSearch');
+ if(search){var dl=el('datalist');dl.id='jakSuggestions';
+  GAMES.slice(0,500).forEach(function(g){var op=el('option');op.value=g.title;dl.appendChild(op)});
+  document.body.appendChild(dl);search.setAttribute('list','jakSuggestions');
+  search.placeholder='🔎 Search 500 games… try “racing”, “zombie”, “cricket”'}
+ /* rating stars on cards */
+ function decorateStars(card){if(card.dataset.jakStars)return;var h=card.querySelector('h3');if(!h)return;card.dataset.jakStars='1';
+  var title=h.textContent;var wrap=el('span','jak-stars');wrap.setAttribute('aria-label','Rate '+title);
+  for(var s=1;s<=5;s++){(function(n){var star=el('i',ratings[title]>=n?'on':'','★');star.title='Rate '+n+' star'+(n>1?'s':'');
+   star.onclick=function(e){e.stopPropagation();e.preventDefault();ratings[title]=ratings[title]===n?0:n;save('ratings',ratings);
+    [].slice.call(wrap.children).forEach(function(x,k){x.classList.toggle('on',ratings[title]>k)});
+    showTip(ratings[title]?'★ You rated '+title+' '+ratings[title]+'/5 — saved!':'Rating cleared for '+title)};
+   wrap.appendChild(star)})(s)}
+  var meta=card.querySelector('.meta')||card;meta.appendChild(wrap)}
+ function scanStars(){grid.querySelectorAll('.card').forEach(decorateStars)}
+ scanStars();
+ if('MutationObserver' in window)new MutationObserver(scanStars).observe(grid,{childList:true});
+ /* recently viewed tracking */
+ if(typeof openGame==='function'){var prevOpen=openGame;
+  window.openGame=function(i){try{var t=GAMES[i]&&GAMES[i].title;
+   if(t){viewed=[t].concat(viewed.filter(function(x){return x!==t})).slice(0,12);save('viewed',viewed);renderRecent();
+    setTimeout(function(){showTip('🎮 Playing '+t+' — Esc closes · ⛶ fullscreen inside · ★ rate it on its card!',5200)},700)}}catch(e){}
+   return prevOpen(i)}}
+ /* surprise wheel */
+ var wheelWrap=el('div');wheelWrap.id='jakWheelWrap';
+ var box=el('div','jak-wheelbox');box.appendChild(el('h2',null,'🎡 Surprise Wheel'));
+ box.appendChild(el('p',null,'Spin it — fate picks your next game!'));
+ var wheel=el('div',null,'🎮');wheel.id='jakWheel';box.appendChild(wheel);
+ var wheelResult=el('p',null,'Ready?');wheelResult.style.fontWeight='900';wheelResult.style.minHeight='24px';box.appendChild(wheelResult);
+ var spinGo=el('button','jak-dockbtn on','🎡 SPIN!');spinGo.type='button';
+ var playPick=el('button','jak-dockbtn','▶ Play it');playPick.type='button';playPick.style.display='none';
+ var closeWheel=el('button','jak-dockbtn','✖ Close');closeWheel.type='button';
+ var btnRow=el('div');btnRow.style.display='flex';btnRow.style.gap='8px';btnRow.style.justifyContent='center';btnRow.style.flexWrap='wrap';
+ btnRow.appendChild(spinGo);btnRow.appendChild(playPick);btnRow.appendChild(closeWheel);box.appendChild(btnRow);
+ wheelWrap.appendChild(box);document.body.appendChild(wheelWrap);
+ var picked=-1,deg=0,spinning=false;
+ function openWheel(){wheelWrap.classList.add('show')}
+ spinBtn.onclick=openWheel;wheelBtn.onclick=openWheel;
+ closeWheel.onclick=function(){wheelWrap.classList.remove('show')};
+ wheelWrap.addEventListener('click',function(e){if(e.target===wheelWrap)wheelWrap.classList.remove('show')});
+ spinGo.onclick=function(){if(spinning)return;spinning=true;playPick.style.display='none';
+  picked=Math.floor(Math.random()*GAMES.length);deg+=1440+Math.floor(Math.random()*360);
+  wheel.style.transform='rotate('+deg+'deg)';wheelResult.textContent='Spinning… 🌀';
+  setTimeout(function(){spinning=false;wheelResult.textContent='🎉 Fate chose: '+GAMES[picked].title+' ('+GAMES[picked].genre+')';
+   playPick.style.display='';confettiRain(low?26:70)},3250)};
+ playPick.onclick=function(){if(picked>=0){wheelWrap.classList.remove('show');openGame(picked)}};
+}
+/* confetti rain (easter egg + wheel) */
+function confettiRain(n){var cv=el('canvas');cv.id='jakRainConfetti';document.body.appendChild(cv);
+ var cx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+ var cols=['#ffd166','#ff5da2','#a78bfa','#22d3ee','#34d399','#fb7185'],parts=[];
+ for(var i=0;i<n;i++)parts.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,w:6+Math.random()*7,h:8+Math.random()*9,vy:2+Math.random()*3.4,vx:-1.4+Math.random()*2.8,r:Math.random()*6.28,vr:-.12+Math.random()*.24,c:cols[i%cols.length]});
+ var t0=performance.now();
+ (function step(t){cx.clearRect(0,0,cv.width,cv.height);var alive=false;
+  parts.forEach(function(p){p.y+=p.vy;p.x+=p.vx+Math.sin((t||0)/300+p.r);p.r+=p.vr;
+   if(p.y<cv.height+30)alive=true;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()});
+  if(alive&&(t-t0)<5200)requestAnimationFrame(step);else cv.remove()})(t0)}
+/* easter eggs: Konami + type jakobe */
+var konami=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'],kpos=0,typed='';
+addEventListener('keydown',function(e){var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+ kpos=(e.key===konami[kpos]||e.key.toLowerCase()===konami[kpos])?kpos+1:(e.key===konami[0]?1:0);
+ if(kpos===konami.length){kpos=0;confettiRain(low?40:140);showTip('🕹️ KONAMI CODE! You found the secret — Jakobe Legend energy! 🏆',6000)}
+ if(e.key&&e.key.length===1){typed=(typed+e.key.toLowerCase()).slice(-6);
+  if(typed==='jakobe'){typed='';confettiRain(low?40:120);showTip('✨ JAKOBE! Secret confetti rain unlocked 🎉',6000)}}});
+/* honest tips popups (no fake users) */
+var tips=['💡 Tip: press / to jump to search, R for a random game!',
+'🎡 Tip: the Surprise Wheel in ✨ Themes & more picks a game for you.',
+'🎨 Tip: try the Sunset, Neon, Midnight and Aurora themes — your pick is saved.',
+'★ Tip: rate games with the stars on their cards, then sort by “My top rated”.',
+'❤️ Tip: tap the heart on a card to keep it in Favorites.',
+'🔥 Tip: come back tomorrow — Game of the Day and Trending refresh daily.',
+'📲 Tip: add Jakobe to your home screen and it opens like an app.',
+'🕹️ Secret: old gamers know a famous ↑↑↓↓←→←→ code… try it here.'];
+var tipIdx=Math.floor(Math.random()*tips.length),tipsShown=0;
+setTimeout(function tick(){if(tipsShown<3&&!document.hidden&&!document.querySelector('dialog[open]')){
+  showTip(tips[tipIdx%tips.length],5600);tipIdx++;tipsShown++}
+ setTimeout(tick,50000)},26000);
+/* footer shine hire/share banner */
+var footer=document.querySelector('footer');
+if(footer){var banner=el('section','jak-shinebanner');
+ banner.appendChild(el('h2',null,'✨ Want a website this cool?'));
+ banner.appendChild(el('p',null,'Rida builds game sites, landing pages and portfolios — starting ₹600. Or share Jakobe with a friend who loves games!'));
+ var brow=el('div');brow.style.display='flex';brow.style.gap='10px';brow.style.justifyContent='center';brow.style.flexWrap='wrap';brow.style.position='relative';brow.style.zIndex='2';
+ var hire=el('a','jak-dockbtn on','✉️ Hire Rida — I want a website');
+ hire.href='https://mail.google.com/mail/?view=cm&fs=1&to=raaidpkpkpk%40gmail.com&su=I%20want%20a%20website&body=Hi%20Rida%2C%0A%0AI%20saw%20Jakobe%20Games%20and%20I%20want%20a%20website!';
+ hire.target='_blank';hire.rel='noopener noreferrer';hire.style.textDecoration='none';
+ var shr=el('button','jak-dockbtn','🔗 Share Jakobe Games');shr.type='button';shr.onclick=doShare;
+ brow.appendChild(hire);brow.appendChild(shr);banner.appendChild(brow);
+ footer.parentNode.insertBefore(banner,footer)}
+})();
+
 </script>
 </body>
 </html>
