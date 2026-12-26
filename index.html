@@ -244,6 +244,7 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
 .fun-btn:active{transform:scale(.97)}
 .fun-count{margin:14px 0 0;font-size:13px;color:#ffe9f4;opacity:.85}
 @media(max-width:520px){.fun-btn{width:100%}}
+.finder{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.finder input,.finder select{flex:1 1 220px;min-height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,30,.55);color:#fff;padding:0 16px;font-size:16px}.loadmore{display:block;margin:26px auto;min-height:56px;padding:0 34px;border:0;border-radius:999px;font-size:17px;font-weight:900;cursor:pointer;background:linear-gradient(90deg,#ffd60a,#ff5e9c,#8338ec);color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35)}.resultcount{opacity:.9;font-weight:700}
 </style>
 </head>
 <body>
@@ -274,7 +275,9 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
 </header>
 <main class="wrap" id="games">
   <div class="bar"><h2>Pick a game</h2><div class="chips" id="chips" role="group" aria-label="Filter by genre"></div></div>
+  <div class="finder"><input id="gameSearch" type="search" placeholder="🔎 Search 120 games…" aria-label="Search games"><select id="genreSelect" aria-label="Category"><option value="All">All categories</option></select><span class="resultcount" id="resultCount"></span></div>
   <div class="grid" id="grid"></div>
+  <button class="loadmore" id="loadMore" type="button">Load more games ⬇️</button>
 </main>
 
 <section class="wrap services" id="services" aria-label="Website design services">
@@ -323,7 +326,7 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26d</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26e</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -407,20 +410,31 @@ function coverArt(g,i){
  </svg>`;
 }
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-GAMES.forEach((g,i)=>{
- const b=document.createElement('button');b.className='card';b.dataset.genre=g.genre;
- b.style.setProperty('--c1',g.c1);b.style.setProperty('--c2',g.c2);
- b.innerHTML=`<div class="cover">${coverArt(g,i)}</div>
- <div class="meta"><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p><div class="tags"><span>${g.genre}</span><span>${esc(g.keys)}</span></div><div class="playrow"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="#2a0e1e"><path d="M8 5v14l11-7z"/></svg>Play</span></div></div>`;
- b.setAttribute('aria-label','Play '+g.title);
- b.onclick=()=>openGame(i);grid.appendChild(b);
-});
-['All',...new Set(GAMES.map(g=>g.genre))].forEach((n,k)=>{
+let shownCount=60,activeGenre='All',searchText='';
+const genreSelect=document.getElementById('genreSelect'),searchBox=document.getElementById('gameSearch'),loadMoreBtn=document.getElementById('loadMore'),resultCount=document.getElementById('resultCount');
+[...new Set(GAMES.map(g=>g.genre))].sort().forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;genreSelect.appendChild(o)});
+function filteredGames(){return GAMES.map((g,i)=>({g,i})).filter(({g})=>(activeGenre==='All'||g.genre===activeGenre)&&(!searchText||(g.title+' '+g.genre+' '+g.blurb).toLowerCase().includes(searchText)))}
+function renderCards(){
+ const list=filteredGames();grid.innerHTML='';
+ list.slice(0,shownCount).forEach(({g,i})=>{
+  const b=document.createElement('button');b.className='card';b.dataset.genre=g.genre;
+  b.style.setProperty('--c1',g.c1);b.style.setProperty('--c2',g.c2);
+  b.innerHTML=`<div class="cover">${coverArt(g,i)}</div><div class="meta"><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p><div class="tags"><span>${g.genre}</span><span>${esc(g.keys)}</span></div><div class="playrow"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="#2a0e1e"><path d="M8 5v14l11-7z"/></svg>Play</span></div></div>`;
+  b.setAttribute('aria-label','Play '+g.title);b.onclick=()=>openGame(i);grid.appendChild(b);
+ });
+ resultCount.textContent='Showing '+Math.min(shownCount,list.length)+' of '+list.length+' games';
+ loadMoreBtn.style.display=list.length>shownCount?'block':'none';
+ loadMoreBtn.textContent='Load more games ⬇️ ('+(list.length-shownCount)+' more)';
+}
+function setGenre(n){activeGenre=n;genreSelect.value=n;shownCount=60;[...chips.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));renderCards()}
+['All',...new Set(GAMES.map(g=>g.genre))].slice(0,18).forEach((n,k)=>{
  const c=document.createElement('button');c.className='chip';c.textContent=n;c.setAttribute('aria-pressed',k==0);
- c.onclick=()=>{[...chips.children].forEach(x=>x.setAttribute('aria-pressed',x===c));
-  [...grid.children].forEach(card=>card.hidden=!(n==='All'||card.dataset.genre===n))};
- chips.appendChild(c);
+ c.onclick=()=>setGenre(n);chips.appendChild(c);
 });
+genreSelect.onchange=()=>setGenre(genreSelect.value);
+let searchTimer;searchBox.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchText=searchBox.value.trim().toLowerCase();shownCount=60;renderCards()},120)});
+loadMoreBtn.onclick=()=>{shownCount+=60;renderCards()};
+renderCards();
 const dlg=document.getElementById('dlg'),slot=document.getElementById('slot');
 const mobileBrowser=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 function addMobileControls(source,game){
@@ -805,7 +819,7 @@ call('/get/'+NS+'/plays-total').then(function(v){state.plays=v;render()}).catch(
 var gamesLoaded=false;
 function loadGames(){
   if(gamesLoaded)return;gamesLoaded=true;
-  var jobs=GAMES.map(function(g){
+  var jobs=(GAMES.length>150?[]:GAMES).map(function(g){
     var k=slug(g.title);
     return call('/get/'+NS+'/game-'+k).then(function(v){state.games[k]=v}).catch(function(){state.games[k]=local.games[k]||0;state.global=false});
   });
