@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ab</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ac</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1645,7 +1645,7 @@ function syncExport(){
   recent:ls('recent',[]),viewed:ls('viewed',[]),streak:ls('streak',{n:0}),
   ratings:ls('ratings',{}),discovered:disc,playcounts:counts,
   playtime:Math.max(playSec,ls('playtime',0)),coins:ls('coins',null),
-  theme:ls('theme',null),referral:ls('referral',null)};
+  theme:ls('theme',null),referral:ls('referral',null),skins:ls('skins',null)};
 }
 function syncRestore(d){
  /* validate/coerce everything BEFORE writing anything */
@@ -1694,6 +1694,15 @@ function syncRestore(d){
    friendsKnown:Math.max(num(refCur.friendsKnown),num(refIn.friendsKnown)),
    pending:refCur.pending||refIn.pending||null,
    pendingHit:refCur.pendingHit||refIn.pendingHit||null});
+ }
+ var skIn=obj(d.skins),skCur=obj(ls('skins',{}));
+ if(Array.isArray(skIn.owned)||skIn.equipped){
+  var ownedU=arr(skCur.owned);arr(skIn.owned).forEach(function(k){if(ownedU.indexOf(k)<0)ownedU.push(k)});
+  var eqOut={},eqIn=obj(skIn.equipped),eqCur=obj(skCur.equipped);
+  ['cursor','card','button','loading','badge','hat','cape'].forEach(function(c){
+   var cur=typeof eqCur[c]==='string'?eqCur[c]:null,inc=typeof eqIn[c]==='string'?eqIn[c]:null;
+   eqOut[c]=cur||inc||null;if(!eqOut[c])delete eqOut[c]});
+  save('skins',{owned:ownedU,equipped:eqOut});
  }
  if(num(obj(d.streak).n)>num(obj(ls('streak',{n:0})).n))save('streak',d.streak);
  if(typeof d.theme==='string'&&d.theme)save('theme',d.theme);
@@ -2206,7 +2215,7 @@ function buildSection(){
  var hist=el('div','jak-coin-hist');
  if(!C.hist.length)hist.textContent='No coins yet — play a game and watch them roll in! 🎮';
  C.hist.slice(0,8).forEach(function(h){
-  hist.appendChild(el('div',null,'🪙 +'+h.n+' · '+h.label));
+  hist.appendChild(el('div',null,'🪙 '+(h.n>=0?'+':'')+h.n+' · '+h.label));
  });
  sec.appendChild(hist);
  return sec;
@@ -2967,6 +2976,466 @@ if(window.MutationObserver){
   .observe(document.body,{childList:true});
 }
 window.__jakCursorV={active:true,reduced:reduced,state:function(){return state},sound:playCardSound,playerOpen:playerOpen};
+})();
+</script>
+<!-- Build 2026-12-26ac: OneClient-style hub window + Marketplace skins/wardrobe.
+     Menu/button/card UI inspired by rida's reference; original Jakobe branding,
+     rainy background unchanged. -->
+<style id="jakHubCss">
+#jakFabStack>*:not(#jakFabDots){display:none!important}
+#jakHub{position:fixed;inset:0;z-index:2147481000;display:none;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:rgba(8,4,20,.55);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+#jakHub.open{display:block;animation:jakHubIn .38s cubic-bezier(.22,1.2,.36,1)}
+@keyframes jakHubIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+#jakHub .jh-shell{height:100%;display:flex;flex-direction:column;max-width:1180px;margin:0 auto;padding:14px 16px 20px;box-sizing:border-box}
+#jakHub .jh-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(16,12,28,.78);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:10px 14px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#jakHub .jh-logo{font-weight:950;letter-spacing:.14em;font-size:18px;white-space:nowrap}
+#jakHub .jh-logo b{background:linear-gradient(94deg,#ffd166,#ff5da2,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+#jakHub .jh-tabs{display:flex;gap:6px;flex:1;justify-content:center;overflow-x:auto;scrollbar-width:none}
+#jakHub .jh-tabs::-webkit-scrollbar{display:none}
+#jakHub .jh-tab{border:0;background:transparent;color:rgba(255,255,255,.72);font:800 15px inherit;padding:11px 15px;border-radius:12px;cursor:pointer;white-space:nowrap;position:relative}
+#jakHub .jh-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+#jakHub .jh-tab.on{color:#fff;background:rgba(255,255,255,.12)}
+#jakHub .jh-tab.on::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:3px;border-radius:3px;background:linear-gradient(90deg,#ffd166,#ff5da2,#a78bfa)}
+#jakHub .jh-profile{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 14px 5px 6px;font-weight:850;white-space:nowrap}
+#jakHub .jh-coins{color:#ffd166}
+#jakHub .jh-return{margin:14px 0 0;align-self:flex-start;border:0;cursor:pointer;font:900 16px inherit;color:#2a0e1e;background:linear-gradient(100deg,#ffd166,#ff5da2,#a78bfa);padding:13px 22px;border-radius:999px;box-shadow:0 14px 34px rgba(255,93,162,.4);min-height:50px}
+#jakHub .jh-body{flex:1;overflow-y:auto;padding:16px 2px 30px;-webkit-overflow-scrolling:touch}
+#jakHub .jh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+#jakHub .jh-card{background:rgba(18,14,32,.82);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;box-shadow:0 16px 38px rgba(0,0,0,.4);text-align:left;color:#fff;font:inherit}
+#jakHub button.jh-card{cursor:pointer;width:100%}
+#jakHub button.jh-card:hover{border-color:rgba(255,209,102,.55);transform:translateY(-2px)}
+#jakHub .jh-card{transition:transform .2s ease,border-color .2s ease}
+#jakHub .jh-ico{font-size:34px;line-height:1}
+#jakHub .jh-card h3{margin:10px 0 4px;font-size:18px}
+#jakHub .jh-card p{margin:0;opacity:.78;font-size:14px;line-height:1.45}
+#jakHub .jh-switch{margin-top:12px;display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:13px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1)}
+#jakHub .jh-switch i{width:34px;height:19px;border-radius:999px;background:rgba(255,255,255,.25);position:relative;display:inline-block}
+#jakHub .jh-switch i::after{content:"";position:absolute;top:2.5px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s ease}
+#jakHub .jh-switch.on{background:rgba(74,222,128,.22);color:#86efac}
+#jakHub .jh-switch.on i{background:#22c55e}
+#jakHub .jh-switch.on i::after{left:17px}
+#jakHub .jh-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,rgba(64,24,84,.9),rgba(24,16,52,.9));border:1px solid rgba(255,209,102,.35);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#jakHub .jh-hero h2{margin:0 0 4px;font-size:clamp(22px,4vw,32px)}
+#jakHub .jh-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px;min-width:200px}
+#jakHub .jh-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ff5da2,#a78bfa);border-radius:99px}
+#jakHub h2.jh-sec{margin:22px 0 12px;font-size:21px}
+#jakHub .jh-skin{display:flex;flex-direction:column;gap:8px}
+#jakHub .jh-swatch{height:74px;border-radius:14px;display:grid;place-items:center;font-size:38px;border:1px solid rgba(255,255,255,.18);position:relative;overflow:hidden}
+#jakHub .jh-rarity{font-size:11px;font-weight:950;letter-spacing:.1em;text-transform:uppercase}
+#jakHub .jh-r-common{color:#cbd5e1}#jakHub .jh-r-rare{color:#38bdf8}#jakHub .jh-r-epic{color:#c084fc}#jakHub .jh-r-legendary{color:#ffd166}
+#jakHub .jh-buy{margin-top:auto;border:0;cursor:pointer;font:900 15px inherit;padding:12px 16px;border-radius:999px;color:#2a0e1e;background:linear-gradient(100deg,#ffd166,#ffb703);min-height:48px}
+#jakHub .jh-buy.owned{background:rgba(255,255,255,.14);color:#fff}
+#jakHub .jh-buy.equipped{background:linear-gradient(100deg,#22c55e,#4ade80);color:#052e16;cursor:default}
+#jakHub .jh-buy.cant{opacity:.55}
+#jakHub .jh-buy.confirm{background:linear-gradient(100deg,#ff5da2,#a78bfa);color:#fff}
+#jakHub .jh-row{display:flex;align-items:center;gap:14px;background:rgba(18,14,32,.82);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:14px 16px;margin-bottom:10px;width:100%;color:#fff;font:inherit;text-align:left;box-sizing:border-box}
+#jakHub button.jh-row{cursor:pointer}
+#jakHub .jh-row .grow{flex:1}
+#jakHub .jh-row h3{margin:0 0 2px;font-size:16px}
+#jakHub .jh-row p{margin:0;opacity:.75;font-size:13.5px}
+#jakHub .jh-themes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+#jakHub .jh-theme{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:850 14px inherit;padding:11px 16px;border-radius:999px;cursor:pointer;min-height:46px}
+#jakHub .jh-theme.on{background:linear-gradient(100deg,#ffd166,#ff5da2);color:#2a0e1e;border-color:transparent}
+#jakHub .jh-msg{min-height:24px;font-weight:850;margin:10px 2px}
+#jakHub .jh-statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+#jakHub .jh-big{font-size:30px;font-weight:950}
+.jak-ava-wrap{position:relative;display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);font-size:26px;flex:none}
+.jak-ava-wrap .jak-cape{position:absolute;left:-9px;right:-9px;top:8px;bottom:-16px;z-index:-1;border-radius:46% 46% 58% 58%/30% 30% 90% 90%;opacity:.95;animation:jakCapeWave 2.6s ease-in-out infinite;transform-origin:top center}
+@keyframes jakCapeWave{0%,100%{transform:skewX(-3deg) scaleY(1)}50%{transform:skewX(3deg) scaleY(1.06)}}
+.jak-ava-wrap .jak-hat{position:absolute;top:-17px;right:-9px;font-size:25px;transform:rotate(14deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.5));pointer-events:none}
+.jak-ava-wrap.big{width:92px;height:92px;font-size:54px}
+.jak-ava-wrap.big .jak-hat{font-size:48px;top:-32px;right:-16px}
+.jak-ava-wrap.big .jak-cape{left:-20px;right:-20px;bottom:-30px}
+.jak-badge-bronze{box-shadow:0 0 0 3px #b45309,0 0 14px rgba(180,83,9,.7)}
+.jak-badge-silver{box-shadow:0 0 0 3px #cbd5e1,0 0 14px rgba(203,213,225,.7)}
+.jak-badge-gold{box-shadow:0 0 0 3px #ffd166,0 0 18px rgba(255,209,102,.85)}
+.jak-badge-diamond{box-shadow:0 0 0 3px #67e8f9,0 0 20px rgba(103,232,249,.9)}
+.jak-badge-legend{box-shadow:0 0 0 3px #ff5da2,0 0 24px rgba(255,93,162,.95)}
+#jakHub .jh-confetti{position:absolute;width:9px;height:13px;pointer-events:none;z-index:5;border-radius:2px}
+/* equipped skins: cursor */
+body[data-jak-cursor="gold"] #jakCurRingBg{background:conic-gradient(from 210deg,#fff3c4,#ffd166,#b45309,#ffd166,#fff3c4);filter:drop-shadow(0 0 10px rgba(255,209,102,.85))}
+body[data-jak-cursor="gold"] #jakCurDot{background:linear-gradient(135deg,#fff3c4,#ffd166,#b45309)}
+body[data-jak-cursor="neon"] #jakCurRingBg{background:conic-gradient(from 210deg,#a5f3fc,#22d3ee,#0891b2,#22d3ee,#a5f3fc);filter:drop-shadow(0 0 11px rgba(34,211,238,.9))}
+body[data-jak-cursor="neon"] #jakCurDot{background:linear-gradient(135deg,#a5f3fc,#22d3ee)}
+body[data-jak-cursor="galaxy"] #jakCurRingBg{background:conic-gradient(from 210deg,#e9d5ff,#a78bfa,#6d28d9,#312e81,#e9d5ff);filter:drop-shadow(0 0 12px rgba(167,139,250,.95))}
+body[data-jak-cursor="galaxy"] #jakCurDot{background:linear-gradient(135deg,#e9d5ff,#8b5cf6,#312e81)}
+body[data-jak-cursor="rainbow"] #jakCurRingBg{animation:jakHueSpin 2.4s linear infinite}
+@keyframes jakHueSpin{to{filter:hue-rotate(360deg) drop-shadow(0 0 10px rgba(255,93,162,.8))}}
+/* equipped skins: card frames */
+body:not(.jak-ultra)[data-jak-card="goldglow"] .card{border-color:rgba(255,209,102,.85);box-shadow:0 0 0 1px rgba(255,209,102,.5),0 10px 30px rgba(255,183,3,.35)}
+body:not(.jak-ultra)[data-jak-card="neonedge"] .card{border-color:rgba(34,211,238,.9);box-shadow:0 0 0 1px rgba(34,211,238,.55),0 10px 30px rgba(34,211,238,.4)}
+body:not(.jak-ultra)[data-jak-card="galaxyframe"] .card{border-color:rgba(167,139,250,.95);box-shadow:0 0 0 1px rgba(192,132,252,.6),0 12px 34px rgba(139,92,246,.55)}
+/* equipped skins: dots button */
+body:not(.jak-ultra)[data-jak-button="goldorb"] #jakFabDots{background:radial-gradient(circle at 32% 28%,#fff3c4,#ffd166 45%,#b45309);color:#2a0e1e}
+body:not(.jak-ultra)[data-jak-button="neonorb"] #jakFabDots{background:radial-gradient(circle at 32% 28%,#cffafe,#22d3ee 45%,#155e75);color:#fff}
+/* equipped skins: loading ring */
+body[data-jak-loading="goldring"] #jakLoadOv .jl-arc{stroke:#ffd166}
+body[data-jak-loading="rainbowring"] #jakLoadOv .jl-arc{stroke:#ff5da2;animation:jakHueSpin 1.6s linear infinite}
+html.low-power #jakHub{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(8,4,20,.92)}
+@media (prefers-reduced-motion:reduce){#jakHub.open{animation:none}#jakHub{backdrop-filter:none;-webkit-backdrop-filter:none}.jak-ava-wrap .jak-cape{animation:none}}
+body.jak-ultra #jakHub{background:#14141a;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.jak-ultra #jakHub .jh-top,body.jak-ultra #jakHub .jh-card,body.jak-ultra #jakHub .jh-row,body.jak-ultra #jakHub .jh-hero{background:#1d1d24;border:1px solid #3a3a44;box-shadow:none}
+body.jak-ultra #jakHub *{animation:none!important;transition:none!important}
+body.jak-ultra #jakHub .jh-return,body.jak-ultra #jakHub .jh-buy{background:#e8e8ec;color:#14141a;box-shadow:none}
+@media(max-width:640px){#jakHub .jh-shell{padding:10px}#jakHub .jh-logo{font-size:15px}#jakHub .jh-tab{padding:10px 11px;font-size:14px}#jakHub .jh-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+</style>
+<script>
+(function(){'use strict';if(window.__jakHub)return;window.__jakHub=1;
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var RANKS=[[0,'🥉 Bronze'],[100,'🥈 Silver'],[300,'🥇 Gold'],[700,'💠 Platinum'],[1500,'💎 Diamond'],[3000,'👑 Jakobe Legend']];
+var CATALOG=[
+ {cat:'cursor',title:'🖱️ Cursor Ring Skins',items:[
+  {id:'classic',name:'Classic Gradient',price:0,rarity:'common',sw:'conic-gradient(from 210deg,#ffd166,#ff5da2,#a78bfa,#38bdf8,#ffd166)',desc:'The original Jakobe ring.'},
+  {id:'gold',name:'Golden Ring',price:300,rarity:'rare',sw:'conic-gradient(from 210deg,#fff3c4,#ffd166,#b45309,#ffd166)',desc:'Pure gold around your cursor.'},
+  {id:'neon',name:'Neon Cyan',price:400,rarity:'rare',sw:'conic-gradient(from 210deg,#a5f3fc,#22d3ee,#0891b2,#22d3ee)',desc:'Electric cyan glow.'},
+  {id:'galaxy',name:'Galaxy Violet',price:600,rarity:'epic',sw:'conic-gradient(from 210deg,#e9d5ff,#a78bfa,#6d28d9,#312e81)',desc:'Deep-space violet ring.'},
+  {id:'rainbow',name:'Rainbow Flow',price:1000,rarity:'legendary',sw:'conic-gradient(#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa,#ff5da2)',desc:'Colors that never sit still.'}]},
+ {cat:'card',title:'🃏 Game Card Frames',items:[
+  {id:'classic',name:'Classic Frame',price:0,rarity:'common',sw:'linear-gradient(135deg,#3b1d54,#1c1030)',desc:'Clean and simple.'},
+  {id:'goldglow',name:'Gold Glow',price:500,rarity:'epic',sw:'linear-gradient(135deg,#ffd166,#b45309)',desc:'Every card edged in gold light.'},
+  {id:'neonedge',name:'Neon Edge',price:700,rarity:'epic',sw:'linear-gradient(135deg,#22d3ee,#155e75)',desc:'Cyber neon card borders.'},
+  {id:'galaxyframe',name:'Galaxy Frame',price:1200,rarity:'legendary',sw:'linear-gradient(135deg,#c084fc,#312e81)',desc:'Violet galaxy aura on all cards.'}]},
+ {cat:'button',title:'⋯ Hub Button Skins',items:[
+  {id:'classic',name:'Classic Orb',price:0,rarity:'common',sw:'linear-gradient(135deg,#f59e0b,#ec4899 55%,#8b5cf6)',desc:'The famous three dots.'},
+  {id:'goldorb',name:'Gold Orb',price:250,rarity:'rare',sw:'radial-gradient(circle at 32% 28%,#fff3c4,#ffd166 45%,#b45309)',desc:'A shining golden orb.'},
+  {id:'neonorb',name:'Neon Orb',price:450,rarity:'rare',sw:'radial-gradient(circle at 32% 28%,#cffafe,#22d3ee 45%,#155e75)',desc:'Glowing neon orb.'}]},
+ {cat:'loading',title:'⭕ Loading Ring Skins',items:[
+  {id:'classic',name:'Classic Ring',price:0,rarity:'common',sw:'conic-gradient(#ffd166,#ff5da2,#a78bfa,#ffd166)',desc:'Sunset loading ring.'},
+  {id:'goldring',name:'Gold Ring',price:350,rarity:'rare',sw:'conic-gradient(#fff3c4,#ffd166,#b45309,#fff3c4)',desc:'Golden loading circle.'},
+  {id:'rainbowring',name:'Rainbow Ring',price:800,rarity:'epic',sw:'conic-gradient(#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa,#ff5da2)',desc:'Rainbow spin while games load.'}]},
+ {cat:'badge',title:'🏅 Profile Badge Frames',items:[
+  {id:'none',name:'No Frame',price:0,rarity:'common',sw:'linear-gradient(135deg,#334155,#0f172a)',desc:'Plain and proud.'},
+  {id:'bronze',name:'Bronze Frame',price:200,rarity:'common',sw:'linear-gradient(135deg,#d97706,#78350f)',desc:'Warm bronze ring.'},
+  {id:'silver',name:'Silver Frame',price:400,rarity:'rare',sw:'linear-gradient(135deg,#f1f5f9,#94a3b8)',desc:'Shiny silver ring.'},
+  {id:'gold',name:'Gold Frame',price:800,rarity:'epic',sw:'linear-gradient(135deg,#fff3c4,#ffd166,#b45309)',desc:'Champion gold ring.'},
+  {id:'diamond',name:'Diamond Frame',price:1500,rarity:'legendary',sw:'linear-gradient(135deg,#cffafe,#67e8f9,#0e7490)',desc:'Ice diamond glow.'},
+  {id:'legend',name:'Legend Frame',price:2500,rarity:'legendary',sw:'linear-gradient(135deg,#ff5da2,#a78bfa,#312e81)',desc:'For true Jakobe legends.'}]},
+ {cat:'hat',title:'🎩 Wardrobe — Hats',items:[
+  {id:'none',name:'No Hat',price:0,rarity:'common',icon:'🚫',sw:'linear-gradient(135deg,#334155,#0f172a)',desc:'Natural look.'},
+  {id:'cap',name:'Cool Cap',price:150,rarity:'common',icon:'🧢',sw:'linear-gradient(135deg,#38bdf8,#1d4ed8)',desc:'Backwards, obviously.'},
+  {id:'party',name:'Party Hat',price:250,rarity:'rare',icon:'🥳',sw:'linear-gradient(135deg,#ff5da2,#ffd166)',desc:'Every day is a party.'},
+  {id:'tophat',name:'Top Hat',price:300,rarity:'rare',icon:'🎩',sw:'linear-gradient(135deg,#1e293b,#000)',desc:'Very fancy, very Jakobe.'},
+  {id:'grad',name:'Graduation Cap',price:400,rarity:'rare',icon:'🎓',sw:'linear-gradient(135deg,#312e81,#111827)',desc:'Certified game master.'},
+  {id:'helmet',name:'Hero Helmet',price:500,rarity:'epic',icon:'🪖',sw:'linear-gradient(135deg,#4d7c0f,#1a2e05)',desc:'Ready for battle.'},
+  {id:'wizard',name:'Wizard Hat',price:700,rarity:'epic',icon:'🧙',sw:'linear-gradient(135deg,#7c3aed,#312e81)',desc:'Magic included.'},
+  {id:'crown',name:'Royal Crown',price:1000,rarity:'legendary',icon:'👑',sw:'linear-gradient(135deg,#fff3c4,#ffd166,#b45309)',desc:'Rule the arcade.'}]},
+ {cat:'cape',title:'🧥 Wardrobe — Capes',items:[
+  {id:'none',name:'No Cape',price:0,rarity:'common',sw:'linear-gradient(135deg,#334155,#0f172a)',desc:'Light and free.'},
+  {id:'rainy',name:'Rainy Cape',price:300,rarity:'rare',sw:'linear-gradient(180deg,#38bdf8,#312e81)',desc:'Woven from monsoon rain.'},
+  {id:'sunset',name:'Sunset Cape',price:500,rarity:'epic',sw:'linear-gradient(180deg,#ffd166,#ff5da2,#7c3aed)',desc:'Golden hour, always.'},
+  {id:'galaxy',name:'Galaxy Cape',price:800,rarity:'epic',sw:'linear-gradient(180deg,#c084fc,#312e81,#020617)',desc:'A piece of the night sky.'},
+  {id:'golden',name:'Golden Cape',price:1200,rarity:'legendary',sw:'linear-gradient(180deg,#fff3c4,#ffd166,#b45309)',desc:'Shines in every lobby.'},
+  {id:'rainbow',name:'Rainbow Cape',price:1600,rarity:'legendary',sw:'linear-gradient(180deg,#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa)',desc:'All the colors, flowing.'}]}
+];
+var DEFAULT_EQ={cursor:'classic',card:'classic',button:'classic',loading:'classic',badge:'none',hat:'none',cape:'none'};
+function skinState(){
+ var s=ls('skins',null);
+ if(!s||typeof s!=='object')s={owned:[],equipped:{}};
+ if(!Array.isArray(s.owned))s.owned=[];
+ if(!s.equipped||typeof s.equipped!=='object')s.equipped={};
+ Object.keys(DEFAULT_EQ).forEach(function(c){if(!s.equipped[c])s.equipped[c]=DEFAULT_EQ[c]});
+ return s;
+}
+function findItem(cat,id){var out=null;CATALOG.forEach(function(g){if(g.cat===cat)g.items.forEach(function(it){if(it.id===id)out=it})});return out}
+function isOwned(s,cat,id){var it=findItem(cat,id);return !!it&&(it.price===0||s.owned.indexOf(cat+':'+id)>=0)}
+function coinsObj(){
+ if(window.__jakCoinsApi&&window.__jakCoinsApi.get)return window.__jakCoinsApi.get();
+ return ls('coins',{bal:0,hist:[]});
+}
+function balance(){var c=coinsObj();return Math.max(0,Number(c&&c.bal)||0)}
+function rankOf(bal){var cur=RANKS[0],next=null;for(var i=0;i<RANKS.length;i++){if(bal>=RANKS[i][0])cur=RANKS[i];else{next=RANKS[i];break}}return{cur:cur,next:next}}
+function profile(){var p=ls('profile',{name:'Player',ava:'🎮'});return{name:p.name||'Player',ava:p.ava||'🎮'}}
+function applySkins(){
+ var s=skinState();
+ document.body.setAttribute('data-jak-cursor',s.equipped.cursor);
+ document.body.setAttribute('data-jak-card',s.equipped.card);
+ document.body.setAttribute('data-jak-button',s.equipped.button);
+ document.body.setAttribute('data-jak-loading',s.equipped.loading);
+ decorateStatsAvatar();
+ return s;
+}
+function avatarWrap(big){
+ var s=skinState(),p=profile();
+ var w=el('span','jak-ava-wrap'+(big?' big':''));
+ if(s.equipped.badge&&s.equipped.badge!=='none')w.classList.add('jak-badge-'+s.equipped.badge);
+ var cape=findItem('cape',s.equipped.cape);
+ if(cape&&cape.id!=='none'){var cp=el('span','jak-cape');cp.style.background=cape.sw;w.appendChild(cp)}
+ w.appendChild(document.createTextNode(p.ava));
+ var hat=findItem('hat',s.equipped.hat);
+ if(hat&&hat.icon&&hat.id!=='none')w.appendChild(el('span','jak-hat',hat.icon));
+ return w;
+}
+function decorateStatsAvatar(){
+ var box=document.querySelector('#jakStatsOv .jak-stats-box');
+ if(!box)return;
+ var head=box.querySelector('h2');if(!head)return;
+ var old=box.querySelector('.jak-stats-ava');
+ var wrap=avatarWrap(false);wrap.classList.add('jak-stats-ava');
+ wrap.style.marginRight='12px';wrap.style.verticalAlign='middle';
+ if(old)old.parentNode.replaceChild(wrap,old);
+ else head.parentNode.insertBefore(wrap,head);
+}
+/* ---- hub DOM ---- */
+var hub=el('div');hub.id='jakHub';hub.setAttribute('role','dialog');hub.setAttribute('aria-modal','true');hub.setAttribute('aria-label','Jakobe Games hub');
+hub.setAttribute('aria-hidden','true');
+var shell=el('div','jh-shell');hub.appendChild(shell);
+var top=el('div','jh-top');shell.appendChild(top);
+var logo=el('div','jh-logo');logo.innerHTML='◆ <b>JAKOBE</b> GAMES';top.appendChild(logo);
+var tabsEl=el('nav','jh-tabs');tabsEl.setAttribute('aria-label','Hub sections');top.appendChild(tabsEl);
+var profChip=el('div','jh-profile');top.appendChild(profChip);
+var retBtn=el('button','jh-return','← Return to games');retBtn.type='button';shell.appendChild(retBtn);
+var msg=el('div','jh-msg');msg.setAttribute('role','status');shell.appendChild(msg);
+var bodyEl=el('div','jh-body');shell.appendChild(bodyEl);
+document.body.appendChild(hub);
+var TABS=[['lobby','🏠 Lobby'],['market','🛒 Marketplace'],['stats','📊 Stats'],['spin','🎡 Spin'],['settings','⚙️ Settings']];
+var curTab='lobby',isOpen=false,savedScroll=0,confirmKey=null;
+var tabBtns={};
+TABS.forEach(function(t){
+ var b=el('button','jh-tab',t[1]);b.type='button';b.setAttribute('data-tab',t[0]);
+ b.onclick=function(){curTab=t[0];confirmKey=null;render()};
+ tabsEl.appendChild(b);tabBtns[t[0]]=b;
+});
+function setMsg(x){msg.textContent=x||''}
+function toast(x){setMsg(x);
+ var t=document.getElementById('jakToast');
+ if(t){t.textContent=x;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show')},3400)}}
+function confettiBurst(){
+ if(document.body.classList.contains('jak-ultra'))return;
+ var cols=['#ffd166','#ff5da2','#a78bfa','#38bdf8','#4ade80'];
+ for(var i=0;i<36;i++){
+  var p=el('span','jh-confetti');p.style.background=cols[i%cols.length];
+  p.style.left=(45+Math.random()*10)+'%';p.style.top='38%';hub.appendChild(p);
+  (function(p){var dx=(Math.random()-.5)*420,dy=-(80+Math.random()*220),r=Math.random()*540-270;
+   if(p.animate)p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+    {transform:'translate('+dx+'px,'+(dy+340)+'px) rotate('+r+'deg)',opacity:0}],
+    {duration:1100+Math.random()*500,easing:'cubic-bezier(.2,.8,.4,1)'});
+   setTimeout(function(){p.remove()},1700)})(p);
+ }
+}
+/* toggle state + actions: drive the existing buttons so state stays in sync */
+function btnById(id){return document.getElementById(id)}
+function toggleState(kind){
+ if(kind==='ambient'){var b=btnById('jakFabAmbient');return !!(b&&/On/.test(b.textContent))}
+ if(kind==='ui'){var u=btnById('jakFabUI');if(u)return /On/.test(u.textContent);return ls('uisound',true)!==false}
+ if(kind==='scroll'){var s=document.querySelector('.sound-toggle');return !!(s&&s.textContent.indexOf('🔊')>=0)}
+ if(kind==='ultra')return document.body.classList.contains('jak-ultra');
+ return false;
+}
+function toggleFlip(kind){
+ var b=null;
+ if(kind==='ambient')b=btnById('jakFabAmbient');
+ else if(kind==='ui')b=btnById('jakFabUI');
+ else if(kind==='scroll')b=document.querySelector('.sound-toggle');
+ else if(kind==='ultra')b=btnById('jakFabUltra');
+ if(b)b.click();
+ setTimeout(render,60);
+}
+var TOGGLES=[
+ ['ambient','🎧','Ambient Sound','Rain + synth pad while you browse.'],
+ ['ui','🔊','UI Sounds','Tick sounds on cards and buttons.'],
+ ['scroll','🎡','Scroll Sound','Spinning-wheel ticks as you scroll.'],
+ ['ultra','⚡','Ultra Performance','Plain flat mode, maximum speed.']
+];
+function switchEl(on){var s=el('span','jh-switch'+(on?' on':''));s.appendChild(el('i'));s.appendChild(document.createTextNode(on?'ON':'OFF'));return s}
+function closeHub(){
+ if(!isOpen)return;isOpen=false;
+ hub.classList.remove('open');hub.setAttribute('aria-hidden','true');
+ document.documentElement.style.overflow='';document.body.style.overflow='';
+ if(Math.abs(window.scrollY-savedScroll)>2)window.scrollTo(0,savedScroll);
+}
+function openHub(){
+ savedScroll=window.scrollY||0;isOpen=true;confirmKey=null;
+ hub.classList.add('open');hub.setAttribute('aria-hidden','false');
+ document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
+ render();bodyEl.scrollTop=0;
+ try{retBtn.focus()}catch(e){}
+}
+retBtn.onclick=closeHub;
+document.addEventListener('keydown',function(e){
+ if(isOpen&&e.key==='Escape'){e.stopPropagation();closeHub()}
+},true);
+function openStats(){closeHub();var b=btnById('jakStatsFab');if(b)b.click()}
+function openWheel(){closeHub();var b=btnById('jakWheelFab');if(b)b.click()}
+function openInvite(){openStats();setTimeout(function(){var s=document.getElementById('jakRefSec');
+ if(s)s.scrollIntoView({behavior:'smooth',block:'center'})},450)}
+function heroCard(){
+ var p=profile(),bal=balance(),r=rankOf(bal);
+ var hero=el('div','jh-hero');
+ hero.appendChild(avatarWrap(true));
+ var mid=el('div');mid.style.flex='1';mid.style.minWidth='220px';
+ mid.appendChild(el('h2',null,'Welcome back, '+p.name+'!'));
+ mid.appendChild(el('div',null,'🪙 '+bal+' coins · '+r.cur[1]+' rank'+(r.next?' · '+(r.next[0]-bal)+' to '+r.next[1]:' · top rank 👑')));
+ if(r.next){var bar=el('div','jh-bar');var f=el('i');
+  f.style.width=Math.min(100,Math.round(bal/r.next[0]*100))+'%';bar.appendChild(f);mid.appendChild(bar)}
+ hero.appendChild(mid);
+ var shop=el('button','jh-buy','🛒 Spend coins');shop.type='button';
+ shop.onclick=function(){curTab='market';render()};hero.appendChild(shop);
+ return hero;
+}
+function actionCard(icon,title,desc,fn){
+ var c=el('button','jh-card');c.type='button';
+ c.appendChild(el('div','jh-ico',icon));c.appendChild(el('h3',null,title));
+ c.appendChild(el('p',null,desc));c.onclick=fn;return c;
+}
+function toggleCard(t){
+ var c=el('button','jh-card');c.type='button';
+ c.appendChild(el('div','jh-ico',t[1]));c.appendChild(el('h3',null,t[2]));
+ c.appendChild(el('p',null,t[3]));c.appendChild(switchEl(toggleState(t[0])));
+ c.setAttribute('aria-pressed',toggleState(t[0])?'true':'false');
+ c.onclick=function(){toggleFlip(t[0])};return c;
+}
+function renderLobby(){
+ bodyEl.appendChild(heroCard());
+ var grid=el('div','jh-grid');
+ grid.appendChild(actionCard('📊','My Stats','Time played, discovered, coins, referral & sync.',openStats));
+ grid.appendChild(actionCard('🎡','Surprise Wheel','Spin for a random game + lucky coins.',openWheel));
+ grid.appendChild(actionCard('🛒','Marketplace','Buy skins, hats & capes with coins.',function(){curTab='market';render()}));
+ grid.appendChild(actionCard('🎁','Invite Friends','Friend gets +100, you get +50 per friend.',openInvite));
+ TOGGLES.forEach(function(t){grid.appendChild(toggleCard(t))});
+ grid.appendChild(actionCard('🎨','Themes','Rainy, Sunset, Neon, Midnight, Aurora.',function(){curTab='settings';render()}));
+ grid.appendChild(actionCard('⬆','Back to Top','Jump to the top of the showcase.',function(){closeHub();var b=btnById('jakTop');if(b)b.click();else window.scrollTo({top:0,behavior:'smooth'})}));
+ bodyEl.appendChild(grid);
+}
+function buyOrEquip(cat,it,skipConfirm){
+ var s=skinState();
+ if(isOwned(s,cat,it.id)){
+  s.equipped[cat]=it.id;save('skins',s);applySkins();confirmKey=null;
+  toast('✅ Equipped: '+it.name);render();return{ok:true,equipped:true};
+ }
+ var bal=balance();
+ if(bal<it.price){
+  toast('🪙 Not enough coins — '+it.name+' costs '+it.price+', you have '+bal+'. Earn: play 5 min +10, Game of the Day +10, invite friends +50 each!');
+  return{ok:false,reason:'insufficient'};
+ }
+ var key=cat+':'+it.id;
+ if(!skipConfirm&&confirmKey!==key){confirmKey=key;render();return{ok:false,reason:'confirm'}};
+ confirmKey=null;
+ var C=coinsObj();C.bal=Math.max(0,(Number(C.bal)||0)-it.price);
+ if(!Array.isArray(C.hist))C.hist=[];
+ C.hist.unshift({n:-it.price,label:'Marketplace: '+it.name,when:Date.now()});
+ C.hist=C.hist.slice(0,30);save('coins',C);
+ s.owned.push(key);s.equipped[cat]=it.id;save('skins',s);applySkins();
+ toast('🎉 Bought & equipped: '+it.name+' (−'+it.price+' 🪙) · Balance: '+C.bal);
+ confettiBurst();render();
+ return{ok:true,bought:true,balance:C.bal};
+}
+function renderMarket(){
+ bodyEl.appendChild(heroCard());
+ bodyEl.appendChild(el('p',null,'Coins finally have a job: dress up your cursor, cards, button, loading ring, profile — plus hats & capes for your avatar. Owned skins are yours forever and travel with Smart Sync.'));
+ var s=skinState(),bal=balance();
+ CATALOG.forEach(function(g){
+  bodyEl.appendChild(el('h2','jh-sec',g.title));
+  var grid=el('div','jh-grid');
+  g.items.forEach(function(it){
+   var owned=isOwned(s,g.cat,it.id),equipped=s.equipped[g.cat]===it.id;
+   var c=el('div','jh-card jh-skin');
+   var sw=el('div','jh-swatch',it.icon||'');sw.style.background=it.sw;c.appendChild(sw);
+   var rar=el('div','jh-rarity jh-r-'+it.rarity,it.rarity);c.appendChild(rar);
+   c.appendChild(el('h3',null,it.name));c.appendChild(el('p',null,it.desc));
+   var b=el('button','jh-buy');b.type='button';
+   if(equipped){b.textContent='✅ Equipped';b.classList.add('equipped')}
+   else if(owned){b.textContent='Equip';b.classList.add('owned')}
+   else if(confirmKey===g.cat+':'+it.id){b.textContent='Confirm −'+it.price+' 🪙?';b.classList.add('confirm')}
+   else{b.textContent='🪙 '+it.price+(bal<it.price?' · need '+(it.price-bal)+' more':'');
+    if(bal<it.price)b.classList.add('cant')}
+   b.onclick=function(){buyOrEquip(g.cat,it,false)};
+   c.appendChild(b);grid.appendChild(c);
+  });
+  bodyEl.appendChild(grid);
+ });
+}
+function fmtTime(sec){sec=Math.floor(sec||0);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);
+ return h?h+'h '+m+'m':m?m+'m':sec+'s'}
+function renderStats(){
+ bodyEl.appendChild(heroCard());
+ var disc=ls('discovered',[]),bal=balance(),r=rankOf(bal);
+ var grid=el('div','jh-statgrid');
+ [['⏱️ Time played',fmtTime(ls('playtime',0))],
+  ['🗺️ Discovered',disc.length+' / 500'],
+  ['🎮 Total plays',ls('plays',0)],
+  ['❤️ Favorites',ls('favs',[]).length],
+  ['🔥 Streak',(ls('streak',{n:0}).n||0)+' days'],
+  ['🪙 Coins',bal+' · '+r.cur[1]]
+ ].forEach(function(x){var c=el('div','jh-card');c.appendChild(el('div','jh-big',String(x[1])));
+  c.appendChild(el('p',null,x[0]));grid.appendChild(c)});
+ bodyEl.appendChild(grid);
+ var full=el('button','jh-return','📊 Open full My Stats');full.type='button';
+ full.onclick=openStats;bodyEl.appendChild(full);
+}
+function renderSpin(){
+ bodyEl.appendChild(heroCard());
+ var grid=el('div','jh-grid');
+ grid.appendChild(actionCard('🎡','Surprise Wheel','8 random games, smooth spin, tick-tick sound, lucky coins +5–25.',openWheel));
+ grid.appendChild(actionCard('⭐','Game of the Day','Play today\'s featured game for +10 coins.',function(){closeHub();window.scrollTo({top:0,behavior:'smooth'})}));
+ bodyEl.appendChild(grid);
+}
+function renderSettings(){
+ bodyEl.appendChild(el('h2','jh-sec','⚙️ Settings'));
+ TOGGLES.forEach(function(t){
+  var row=el('button','jh-row');row.type='button';
+  row.appendChild(el('span','jh-ico',t[1]));
+  var mid=el('span','grow');mid.appendChild(el('h3',null,t[2]));mid.appendChild(el('p',null,t[3]));
+  row.appendChild(mid);row.appendChild(switchEl(toggleState(t[0])));
+  row.setAttribute('aria-pressed',toggleState(t[0])?'true':'false');
+  row.onclick=function(){toggleFlip(t[0])};bodyEl.appendChild(row);
+ });
+ bodyEl.appendChild(el('h2','jh-sec','🎨 Theme'));
+ var themes=[['rainy','🌧️ Rainy'],['sunset','🌅 Sunset'],['neon','💚 Neon'],['midnight','🌌 Midnight'],['aurora','🌈 Aurora']];
+ var cur=document.documentElement.getAttribute('data-jtheme')||ls('theme','rainy');
+ var wrap=el('div','jh-themes');
+ themes.forEach(function(t){
+  var b=el('button','jh-theme'+(cur===t[0]?' on':''),t[1]);b.type='button';
+  b.onclick=function(){var orig=document.querySelector('[data-jtheme-btn="'+t[0]+'"]');
+   if(orig)orig.click();setTimeout(render,60)};
+  wrap.appendChild(b);
+ });
+ bodyEl.appendChild(wrap);
+}
+function render(){
+ Object.keys(tabBtns).forEach(function(k){tabBtns[k].classList.toggle('on',k===curTab)});
+ var p=profile();
+ profChip.innerHTML='';profChip.appendChild(avatarWrap(false));
+ profChip.appendChild(el('span',null,p.name));
+ profChip.appendChild(el('span','jh-coins','🪙 '+balance()));
+ bodyEl.innerHTML='';
+ if(curTab==='market')renderMarket();
+ else if(curTab==='stats')renderStats();
+ else if(curTab==='spin')renderSpin();
+ else if(curTab==='settings')renderSettings();
+ else renderLobby();
+}
+/* intercept the ⋯ button: hub window instead of the old pop-up stack */
+function hookDots(){
+ var dots=btnById('jakFabDots');if(!dots)return false;
+ if(dots.__jakHubHooked)return true;dots.__jakHubHooked=true;
+ dots.title='Open Jakobe hub: stats, marketplace, spin & settings';
+ dots.setAttribute('aria-label','Open Jakobe hub');
+ document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('#jakFabDots'):null;
+  if(!t)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(isOpen)closeHub();else openHub();
+ },true);
+ return true;
+}
+if(!hookDots()){var n=0;var t=setInterval(function(){if(hookDots()||++n>40)clearInterval(t)},250)}
+applySkins();
+/* keep My Stats avatar dressed when that panel re-renders */
+var statsOv=btnById('jakStatsOv');
+if(statsOv&&window.MutationObserver){
+ var pending=false;
+ new MutationObserver(function(){
+  if(pending)return;pending=true;
+  setTimeout(function(){pending=false;
+   if(statsOv.classList.contains('on'))decorateStatsAvatar()},80);
+ }).observe(statsOv,{childList:true,subtree:true});
+}
+window.__jakHubTest={open:openHub,close:closeHub,isOpen:function(){return isOpen},
+ tab:function(name){if(name){curTab=name;render()}return curTab},
+ buy:buyOrEquip,state:skinState,balance:balance,apply:applySkins,
+ toggleState:toggleState,toggleFlip:toggleFlip,catalog:CATALOG};
 })();
 </script>
 </body>
