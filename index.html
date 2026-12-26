@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ay</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26az</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1782,6 +1782,7 @@ function syncRestore(d){
   mo.bonusXp=Math.max(num(mo.bonusXp),num(mi.bonusXp));mo.season=!!(mo.season||mi.season);
   ['pass','packs'].forEach(function(k){var u=arr(mo[k]);arr(mi[k]).forEach(function(v){if(u.indexOf(v)<0)u.push(v)});mo[k]=u});
   mo.claimed=Object.assign({},obj(mo.claimed),obj(mi.claimed));
+  var stO=obj(mo.story),stI=obj(mi.story),stDone=arr(stO.done);arr(stI.done).forEach(function(v){if(stDone.indexOf(v)<0)stDone.push(v)});mo.story={done:stDone,ch:Math.max(num(stO.ch),num(stI.ch)),sc:num(stO.sc)};
   mo.lastPlayed=Object.assign({},obj(mo.lastPlayed),obj(mi.lastPlayed));
   if(mi.daily&&mo.daily&&mi.daily.date===mo.daily.date){['plays','discover','fav','spin'].forEach(function(k){mo.daily[k]=Math.max(num(mo.daily[k]),num(mi.daily[k]))})}
   else if(mi.daily&&!mo.daily)mo.daily=mi.daily;
@@ -4510,6 +4511,217 @@ window.addEventListener('scroll',function(){
  clearTimeout(stopTimer);stopTimer=setTimeout(function(){vel=0;kick()},90);
 },{passive:true});
 window.__jakMotionBlur={target:targetBlur,state:function(){return{vel:vel,blur:blur,dir:dir}}};
+})();
+</script>
+<!-- Build 2026-12-26az: hub Story button -> ENTIRELY separate fullscreen story window (animation test).
+     Rida will send his own script later: replace window.JAKOBE_STORY below, nothing else to touch. -->
+<style id="jak-story-az">
+#jakHub .jh-leftbar .jh-storybtn{position:static!important;transform:none!important;width:100%;min-width:0;min-height:50px;padding:13px 16px;border:0;border-radius:14px;background:linear-gradient(100deg,#7c3aed,#ff5da2);color:#fff;font:900 16px inherit;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(255,93,162,.35);box-sizing:border-box;white-space:nowrap}
+#jakHub .jh-leftbar .jh-storybtn:hover{filter:brightness(1.12)}
+@media(max-height:760px) and (min-width:901px){#jakHub .jh-leftbar{gap:7px;padding:11px}#jakHub .jh-leftbar .jh-tab,#jakHub .jh-leftbar .jh-invite,#jakHub .jh-leftbar .jh-bigbtn,#jakHub .jh-leftbar .jh-storybtn{min-height:42px;padding:9px 14px;font-size:15px}}
+@media(max-width:900px){#jakHub .jh-leftbar .jh-storybtn{width:auto;min-height:46px;padding:11px 14px;font-size:14.5px;flex:none}}
+body.jak-ultra #jakHub .jh-leftbar .jh-storybtn{background:#3b2a63;box-shadow:none}
+#jakStory{position:fixed;inset:0;z-index:2147482600;display:none;overflow:hidden;color:#fff;font-family:inherit;background:radial-gradient(1100px 620px at 78% -10%,rgba(255,93,162,.5),transparent 60%),radial-gradient(900px 560px at 8% 110%,rgba(124,58,237,.55),transparent 62%),linear-gradient(165deg,#171233 0%,#241047 42%,#3b1054 72%,#120a2a 100%)}
+#jakStory.open{display:block}
+#jakStory .js-rain{position:absolute;inset:-20% 0;pointer-events:none;opacity:.55;background-image:repeating-linear-gradient(102deg,transparent 0 46px,rgba(190,220,255,.20) 46px 47px,transparent 47px 92px),repeating-linear-gradient(97deg,transparent 0 70px,rgba(255,210,240,.13) 70px 71px,transparent 71px 140px);animation:jsRain .55s linear infinite}
+#jakStory.fast .js-rain{animation-duration:.28s;opacity:.8}
+@keyframes jsRain{from{transform:translateY(-6%)}to{transform:translateY(6%)}}
+#jakStory .js-glow{position:absolute;left:50%;top:44%;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,224,150,.5),rgba(255,170,60,.22) 38%,transparent 70%);mix-blend-mode:screen;transition:opacity .9s ease,transform .9s ease;animation:jsFlicker 2.6s ease-in-out infinite}
+@keyframes jsFlicker{0%,100%{filter:brightness(1)}30%{filter:brightness(1.14)}55%{filter:brightness(.92)}80%{filter:brightness(1.08)}}
+#jakStory .js-top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;padding:16px 20px;box-sizing:border-box}
+#jakStory .js-logo{font-weight:900;letter-spacing:.14em;font-size:15px;opacity:.92}
+#jakStory .js-chapter{margin-left:auto;text-align:right}
+#jakStory .js-chapter b{display:block;font-size:19px}
+#jakStory .js-chapter span{font-size:12.5px;opacity:.8;font-weight:700}
+#jakStory .js-stage-slot{position:absolute;left:50%;top:47%;z-index:3;transform:translate(-50%,-50%);transition:transform 1s cubic-bezier(.22,1,.36,1)}
+#jakStory .js-bubble{position:absolute;left:50%;top:13%;z-index:4;transform:translateX(-50%) scale(.92);max-width:min(560px,86vw);background:rgba(255,251,240,.96);color:#2a1745;border-radius:22px;padding:16px 22px;font-size:clamp(17px,2.4vw,23px);font-weight:800;line-height:1.35;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.45);opacity:0;transition:opacity .45s ease,transform .45s cubic-bezier(.22,1.4,.36,1)}
+#jakStory .js-bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+#jakStory .js-bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-top-color:rgba(255,251,240,.96);border-bottom:0}
+#jakStory .js-bubble small{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#9333ea;margin-bottom:5px}
+#jakStory .js-card{position:absolute;left:50%;bottom:22px;z-index:5;transform:translateX(-50%);width:min(760px,94vw);box-sizing:border-box;background:rgba(13,10,26,.82);border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:16px 18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 22px 54px rgba(0,0,0,.5)}
+#jakStory .js-dots{display:flex;gap:7px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+#jakStory .js-dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.28);border:0;padding:0;cursor:pointer;transition:transform .3s,background .3s}
+#jakStory .js-dot.on{background:linear-gradient(100deg,#ffd166,#ff5da2);transform:scale(1.35)}
+#jakStory .js-dot.done{background:#a78bfa}
+#jakStory .js-controls{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+#jakStory .js-btn{border:0;cursor:pointer;min-height:50px;padding:12px 20px;border-radius:14px;font:900 15.5px inherit;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);transition:filter .2s,transform .15s}
+#jakStory .js-btn:hover{filter:brightness(1.25)}#jakStory .js-btn:active{transform:scale(.96)}
+#jakStory .js-btn.primary{background:linear-gradient(100deg,#7c3aed,#ff5da2);border:0;box-shadow:0 12px 28px rgba(255,93,162,.4);min-width:150px}
+#jakStory .js-btn:disabled{opacity:.38;cursor:default}
+#jakStory .js-reward{text-align:center;font-weight:900;color:#ffd166;min-height:22px;margin-top:10px;font-size:15px}
+#jakStory .js-chapters{display:flex;gap:7px;justify-content:center;margin-bottom:11px;flex-wrap:wrap}
+#jakStory .js-chap{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 14px;font:800 13px inherit;cursor:pointer}
+#jakStory .js-chap.on{background:linear-gradient(100deg,#7c3aed,#ff5da2);border-color:transparent}
+@media(max-width:900px){#jakStory .js-stage-slot{top:42%}#jakStory .js-bubble{top:11%}#jakStory .js-btn{min-height:46px;padding:10px 14px;font-size:14.5px}#jakStory .js-btn.primary{min-width:118px}}
+@media(prefers-reduced-motion:reduce){#jakStory .js-rain{animation-duration:1.4s}#jakStory .js-stage-slot{transition-duration:.35s}}
+body.jak-ultra #jakStory{background:#14141c}body.jak-ultra #jakStory .js-rain,body.jak-ultra #jakStory .js-glow{display:none}
+body.jak-ultra #jakStory .js-card{background:#1d1d24;backdrop-filter:none;-webkit-backdrop-filter:none}
+</style>
+<script>
+(function(){'use strict';if(window.__jakStory)return;
+/* ===== RIDA'S SCRIPT GOES HERE =====
+   Replace this whole array with the real story. Each chapter: id, title,
+   rewardCoins, rewardXp, scenes[]. Each scene: who, text, emote
+   (wave/jump/spin/dance/bow/heart/laugh/clap/sleepy), pos (-1 left, 0 centre,
+   1 right), angle (character turn), glow (0..1 lantern), fast (rain speed). */
+window.JAKOBE_STORY=[
+ {id:'ch1',title:'Chapter 1 — Test Animation',rewardCoins:30,rewardXp:40,scenes:[
+  {who:'Jakobe',text:'Hi! This is a test animation. My real story is coming soon!',emote:'wave',pos:0,angle:0,glow:.55},
+  {who:'Jakobe',text:'Look — I can walk across the rainy window with my lantern.',emote:'jump',pos:-1,angle:-24,glow:.75},
+  {who:'Jakobe',text:'And dance in the rain. Animation testing… 1, 2, 3!',emote:'dance',pos:1,angle:18,glow:.9,fast:true},
+  {who:'Jakobe',text:'Chapter 1 test complete! Rida will write my real adventure next.',emote:'heart',pos:0,angle:0,glow:1}
+ ]},
+ {id:'ch2',title:'Chapter 2 — Coming Soon',rewardCoins:40,rewardXp:50,scenes:[
+  {who:'Jakobe',text:'Chapter 2 is locked in Rida\u2019s notebook for now…',emote:'sleepy',pos:0,angle:0,glow:.45},
+  {who:'Jakobe',text:'But a hero always keeps his lantern ready!',emote:'clap',pos:0,angle:0,glow:.85}
+ ]},
+ {id:'ch3',title:'Chapter 3 — Coming Soon',rewardCoins:50,rewardXp:60,scenes:[
+  {who:'Jakobe',text:'Something big is coming to Jakobe Games…',emote:'spin',pos:0,angle:0,glow:.7,fast:true},
+  {who:'Jakobe',text:'Wait for Rida\u2019s script, bro. It will be worth it!',emote:'bow',pos:0,angle:0,glow:1}
+ ]}
+];
+var STORY=window.JAKOBE_STORY;
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function modern(){try{if(window.__jakModern&&window.__jakModern.state)return window.__jakModern.state()}catch(e){}return ls('modern',{})||{}}
+function storyState(){var m=modern();if(!m.story||typeof m.story!=='object')m.story={done:[],ch:0,sc:0};
+ if(!Array.isArray(m.story.done))m.story.done=[];return m.story}
+function persistStory(){var m=modern();storyState();save('modern',m)}
+var reduced=false;try{reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+var ov=el('div');ov.id='jakStory';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+ov.setAttribute('aria-label','Jakobe Story');ov.setAttribute('aria-hidden','true');
+ov.appendChild(el('div','js-rain'));
+var glow=el('div','js-glow');ov.appendChild(glow);
+var top=el('div','js-top');top.appendChild(el('div','js-logo','◆ JAKOBE STORY'));
+var chapBox=el('div','js-chapter');var chapTitle=el('b');var chapSub=el('span');
+chapBox.appendChild(chapTitle);chapBox.appendChild(chapSub);top.appendChild(chapBox);ov.appendChild(top);
+var slot=el('div','js-stage-slot');ov.appendChild(slot);
+var bubble=el('div','js-bubble');var bWho=el('small');var bText=el('span');
+bubble.appendChild(bWho);bubble.appendChild(bText);ov.appendChild(bubble);
+var card=el('div','js-card');
+var chapRow=el('div','js-chapters');card.appendChild(chapRow);
+var dots=el('div','js-dots');card.appendChild(dots);
+var controls=el('div','js-controls');
+function mkBtn(label,cls){var b=el('button','js-btn'+(cls?' '+cls:''),label);b.type='button';controls.appendChild(b);return b}
+var backBtn=mkBtn('⬅ Back'),nextBtn=mkBtn('Next ➡','primary'),skipBtn=mkBtn('⏭ Skip'),
+    autoBtn=mkBtn('▶ Auto'),returnBtn=mkBtn('🏠 Return to Hub');
+card.appendChild(controls);
+var rewardEl=el('div','js-reward');card.appendChild(rewardEl);
+ov.appendChild(card);document.body.appendChild(ov);
+var isOpen=false,ch=0,sc=0,auto=false,autoTimer=0,typeTimer=0,movedStage=null,stageHome=null;
+function scene(){return STORY[ch].scenes[sc]}
+function typeText(text){
+ clearInterval(typeTimer);
+ if(reduced){bText.textContent=text;return}
+ bText.textContent='';var i=0;
+ typeTimer=setInterval(function(){i++;bText.textContent=text.slice(0,i);
+  if(i>=text.length)clearInterval(typeTimer)},24);
+}
+function renderChapters(){
+ chapRow.innerHTML='';
+ STORY.forEach(function(c,i){
+  var done=storyState().done.indexOf(c.id)>=0;
+  var b=el('button','js-chap'+(i===ch?' on':''),(done?'✅ ':'')+'Chapter '+(i+1));
+  b.type='button';b.onclick=function(){ch=i;sc=0;rewardEl.textContent='';show()};
+  chapRow.appendChild(b);
+ });
+}
+function show(){
+ var c=STORY[ch],s=scene(),st=storyState();
+ st.ch=ch;st.sc=sc;persistStory();
+ chapTitle.textContent=c.title;
+ chapSub.textContent='Scene '+(sc+1)+' of '+c.scenes.length+(st.done.indexOf(c.id)>=0?' · completed ✅':' · reward 🪙 '+c.rewardCoins+' + '+c.rewardXp+' XP');
+ renderChapters();
+ dots.innerHTML='';
+ c.scenes.forEach(function(_,i){
+  var d=el('button','js-dot'+(i===sc?' on':(i<sc?' done':'')));
+  d.type='button';d.setAttribute('aria-label','Scene '+(i+1));
+  d.onclick=function(){sc=i;show()};dots.appendChild(d);
+ });
+ backBtn.disabled=(sc===0);
+ nextBtn.textContent=(sc===c.scenes.length-1)?'🏁 Finish Chapter':'Next ➡';
+ slot.style.transform='translate(calc(-50% + '+(s.pos||0)*24+'vw),-50%)';
+ glow.style.opacity=String(.35+(s.glow==null?.6:s.glow)*.65);
+ glow.style.transform='translateX('+((s.pos||0)*24)+'vw) scale('+(0.85+(s.glow||.6)*.35)+')';
+ ov.classList.toggle('fast',!!s.fast);
+ bubble.classList.remove('show');
+ setTimeout(function(){
+  bWho.textContent=s.who||'Jakobe';typeText(s.text||'');
+  bubble.classList.add('show');
+ },reduced?30:220);
+ try{
+  var hub=window.__jakHubTest;
+  if(hub&&hub.char){if(hub.char.setAngle)hub.char.setAngle(s.angle||0);
+   if(s.emote&&hub.char.emote)hub.char.emote(s.emote)}
+ }catch(e){}
+ clearTimeout(autoTimer);
+ if(auto)autoTimer=setTimeout(function(){next()},Math.max(2600,(s.text||'').length*55));
+}
+function finishChapter(){
+ var c=STORY[ch],st=storyState(),first=st.done.indexOf(c.id)<0;
+ if(first){
+  st.done.push(c.id);
+  var m=modern();m.bonusXp=(Number(m.bonusXp)||0)+c.rewardXp;persistStory();
+  try{if(window.__jakCoinsApi&&window.__jakCoinsApi.award)
+   window.__jakCoinsApi.award(c.rewardCoins,'Story '+c.title)}catch(e){}
+  rewardEl.textContent='🎉 Chapter complete! +🪙 '+c.rewardCoins+' coins · +'+c.rewardXp+' XP';
+ }else rewardEl.textContent='✅ Chapter complete! (reward already claimed — replay anytime)';
+ if(ch<STORY.length-1){ch++;sc=0;show();
+  if(first)rewardEl.textContent='🎉 Reward claimed! Next chapter unlocked above ⬆';
+ }else{show()}
+}
+function next(){if(sc<STORY[ch].scenes.length-1){sc++;show()}else finishChapter()}
+function back(){if(sc>0){sc--;show()}}
+nextBtn.onclick=next;backBtn.onclick=back;
+skipBtn.onclick=function(){if(sc<STORY[ch].scenes.length-1){sc=STORY[ch].scenes.length-1;show()}else finishChapter()};
+autoBtn.onclick=function(){auto=!auto;autoBtn.textContent=auto?'⏸ Auto':'▶ Auto';
+ if(auto)show();else clearTimeout(autoTimer)};
+returnBtn.onclick=function(){closeStory()};
+document.addEventListener('keydown',function(e){
+ if(!isOpen)return;
+ if(e.key==='Escape'){e.stopPropagation();closeStory()}
+ else if(e.key==='ArrowRight')next();
+ else if(e.key==='ArrowLeft')back();
+},true);
+function openStory(){
+ var stage=document.querySelector('#jakHub .jh-center .jh-stagewrap');
+ if(stage){stageHome={parent:stage.parentNode,next:stage.nextSibling};
+  movedStage=stage;slot.appendChild(stage)}
+ var st=storyState();
+ ch=Math.min(Math.max(0,st.ch|0),STORY.length-1);
+ sc=Math.min(Math.max(0,st.sc|0),STORY[ch].scenes.length-1);
+ rewardEl.textContent='';isOpen=true;
+ ov.classList.add('open');ov.setAttribute('aria-hidden','false');
+ show();try{nextBtn.focus()}catch(e){}
+}
+function closeStory(){
+ isOpen=false;auto=false;autoBtn.textContent='▶ Auto';
+ clearTimeout(autoTimer);clearInterval(typeTimer);
+ ov.classList.remove('open');ov.setAttribute('aria-hidden','true');
+ if(movedStage&&stageHome&&stageHome.parent){
+  if(stageHome.next&&stageHome.next.parentNode===stageHome.parent)
+   stageHome.parent.insertBefore(movedStage,stageHome.next);
+  else stageHome.parent.appendChild(movedStage);
+ }
+ movedStage=null;stageHome=null;
+ try{var hub=window.__jakHubTest;if(hub&&hub.char&&hub.char.setAngle)hub.char.setAngle(0)}catch(e){}
+}
+/* one violet Story button in the hub left bar, before Invite Friends */
+function addButton(){
+ var bar=document.querySelector('#jakHub .jh-leftbar');
+ if(!bar)return false;
+ if(bar.querySelector('.jh-storybtn'))return true;
+ var b=el('button','jh-storybtn','📖 Story');b.type='button';
+ b.onclick=function(){openStory()};
+ var invite=bar.querySelector('.jh-invite');
+ if(invite)bar.insertBefore(b,invite);else bar.appendChild(b);
+ return true;
+}
+if(!addButton()){var n=0,t=setInterval(function(){if(addButton()||++n>40)clearInterval(t)},250)}
+window.__jakStory={open:openStory,close:closeStory,isOpen:function(){return isOpen},
+ state:function(){return{ch:ch,sc:sc,done:storyState().done.slice()}},
+ next:next,back:back,chapters:function(){return STORY.length}};
 })();
 </script>
 </body>
