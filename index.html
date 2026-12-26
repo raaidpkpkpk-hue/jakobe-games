@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26n</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26o</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1538,6 +1538,120 @@ if(footer){var banner=el('section','jak-shinebanner');
  var map={'#services':'hire','#stats':'numbers','#fun':'funny'};
  if(map[location.hash])show(map[location.hash]);
  window.__jakOneShow=show;
+})();
+</script>
+
+<style>
+#jakStatsFab{position:fixed;right:14px;bottom:148px;z-index:96;border:2px solid rgba(255,255,255,.75);cursor:pointer;font:inherit;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(120deg,#0ea5e9,#8b5cf6,#ec4899);padding:12px 17px;border-radius:999px;min-height:52px;box-shadow:0 14px 34px rgba(139,92,246,.55)}
+#jakStatsFab:hover{transform:scale(1.07)}
+#jakStatsOv{position:fixed;inset:0;z-index:120;background:rgba(8,4,24,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:14px}
+#jakStatsOv.on{display:flex}
+.jak-stats-box{width:min(560px,96vw);max-height:92vh;overflow:auto;border-radius:24px;padding:22px;color:#fff;background:linear-gradient(160deg,rgba(49,20,90,.97),rgba(20,10,45,.97));border:2px solid rgba(255,255,255,.35);box-shadow:0 30px 80px rgba(0,0,0,.6);font-family:inherit}
+.jak-stats-box h2{margin:0 0 4px;font-size:26px}
+.jak-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.jak-stat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:12px;text-align:center}
+.jak-stat b{display:block;font-size:24px}
+.jak-bar{height:16px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden;margin:8px 0 4px}
+.jak-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffd166,#ff5da2,#a78bfa);transition:width .8s}
+.jak-stats-box button{cursor:pointer;font:inherit;font-weight:800;border:0;border-radius:999px;padding:10px 15px;margin:4px 4px 4px 0;background:linear-gradient(120deg,#ffd166,#ff5da2);color:#2a0e1e;min-height:46px}
+.jak-stats-box input,.jak-stats-box textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;padding:11px;font:inherit;margin:5px 0}
+.jak-ava{font-size:26px!important;padding:8px 12px!important;background:rgba(255,255,255,.14)!important}
+.jak-ava.on{outline:3px solid #ffd166}
+.jak-list{margin:6px 0 12px;line-height:1.9}
+@media(max-width:560px){#jakStatsFab{right:12px;bottom:144px}.jak-stats-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+(function(){'use strict';if(window.__jakStats)return;window.__jakStats=1;
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var titles={};GAMES.forEach(function(g,i){titles[g.title]=i});
+/* seed discovered from existing data */
+var disc=ls('discovered',[]);
+[ls('recent',[]),ls('favs',[]),ls('viewed',[]),Object.keys(ls('ratings',{}))].forEach(function(a){a.forEach(function(t){if(titles[t]!=null&&disc.indexOf(t)<0)disc.push(t)})});
+save('discovered',disc);
+var counts=ls('playcounts',{}),playSec=ls('playtime',0),sessionStart=null,sessionTitle='';
+var origOpen=openGame;
+openGame=function(i){var g=GAMES[i];if(g){if(disc.indexOf(g.title)<0){disc.push(g.title);save('discovered',disc)}
+ counts[g.title]=(counts[g.title]||0)+1;save('playcounts',counts);sessionStart=Date.now();sessionTitle=g.title}
+ origOpen(i)};
+function endSession(){if(sessionStart){playSec+=Math.max(0,Math.round((Date.now()-sessionStart)/1000));save('playtime',playSec);sessionStart=null;render()}}
+var origClose=window.closeGame;
+if(typeof origClose==='function'){window.closeGame=function(){endSession();origClose()}}
+document.addEventListener('visibilitychange',function(){if(document.hidden)endSession()});
+addEventListener('beforeunload',endSession);
+function fmt(sec){sec=Math.floor(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+ return h?h+'h '+m+'m':m?m+'m '+s+'s':s+'s'}
+/* button above Spin */
+var fab=el('button',null,'📊 My Stats');fab.id='jakStatsFab';fab.type='button';document.body.appendChild(fab);
+var ov=el('div');ov.id='jakStatsOv';var box=el('div','jak-stats-box');ov.appendChild(box);document.body.appendChild(ov);
+ov.addEventListener('click',function(e){if(e.target===ov)ov.classList.remove('on')});
+function chipList(label,arr){var d=el('div');d.appendChild(el('b',null,label));var l=el('div','jak-list');
+ if(!arr.length)l.textContent='None yet — go play! 🎮';
+ arr.slice(0,8).forEach(function(t){var b=el('button',null,'▶ '+t);b.type='button';
+  b.onclick=function(){ov.classList.remove('on');openGame(titles[t])};l.appendChild(b)});
+ d.appendChild(l);return d}
+function render(){
+ var prof=ls('profile',{name:'Player',ava:'🎮'}),plays=ls('plays',0),favs=ls('favs',[]),
+     recent=ls('recent',[]),streak=ls('streak',{n:0});
+ var pct=GAMES.length?Math.round(disc.length/GAMES.length*1000)/10:0;
+ var live=playSec+(sessionStart?Math.round((Date.now()-sessionStart)/1000):0);
+ var top=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]});
+ box.innerHTML='';
+ var head=el('h2',null,prof.ava+' '+(prof.name||'Player')+"'s Stats");box.appendChild(head);
+ box.appendChild(el('div',null,'🔥 '+streak.n+'-day streak · Your Jakobe journey'));
+ var grid=el('div','jak-stats-grid');
+ [['⏱️ Time played',fmt(live)],['🎮 Total plays',plays],
+  ['🗺️ Games discovered',disc.length+' / '+GAMES.length],['❤️ Favorites',favs.length]
+ ].forEach(function(x){var c=el('div','jak-stat');c.appendChild(el('b',null,String(x[1])));c.appendChild(el('span',null,x[0]));grid.appendChild(c)});
+ box.appendChild(grid);
+ box.appendChild(el('b',null,'🌍 You explored '+pct+'% of Jakobe Games'));
+ var bar=el('div','jak-bar');var fill=el('i');fill.style.width=pct+'%';bar.appendChild(fill);box.appendChild(bar);
+ box.appendChild(el('div',null,disc.length>=GAMES.length?'👑 ALL 500 discovered. Legend!':'Only '+(GAMES.length-disc.length)+' games left to discover!'));
+ var ach=[];if(plays>=1)ach.push('🏅 First Play');if(plays>=10)ach.push('🏆 Arcade Regular');if(plays>=25)ach.push('👑 Jakobe Legend');
+ if(disc.length>=25)ach.push('🗺️ Explorer ×25');if(disc.length>=100)ach.push('🌍 World Tour ×100');if(favs.length>=3)ach.push('❤️ Collector');
+ if(streak.n>=3)ach.push('🔥 3-Day Streak');if(live>=3600)ach.push('⏱️ 1 Hour Club');
+ box.appendChild(el('div','jak-list','🏆 '+(ach.length?ach.join(' · '):'Play a game to earn achievements!')));
+ box.appendChild(chipList('👑 YOUR TOP PLAYED',top.map(function(t){return t})));
+ box.appendChild(chipList('❤️ YOUR FAVORITES',favs));
+ box.appendChild(chipList('↩️ RECENTLY PLAYED',recent));
+ /* profile */
+ box.appendChild(el('h3',null,'👤 Player Profile'));
+ var nameIn=el('input');nameIn.value=prof.name||'';nameIn.placeholder='Your player name';nameIn.maxLength=24;box.appendChild(nameIn);
+ var avas=['🎮','🦊','🐯','🚀','👑','😎','🤖','🦁','🐉','⭐'];
+ avas.forEach(function(a){var b=el('button','jak-ava'+(prof.ava===a?' on':''),a);b.type='button';
+  b.onclick=function(){prof.ava=a;save('profile',prof);render()};box.appendChild(b)});
+ var saveBtn=el('button',null,'💾 Save profile');saveBtn.type='button';
+ saveBtn.onclick=function(){prof.name=nameIn.value.trim()||'Player';save('profile',prof);render()};box.appendChild(saveBtn);
+ /* sync code (honest: no fake cloud) */
+ box.appendChild(el('h3',null,'☁️ Save & sync with code'));
+ box.appendChild(el('div',null,'Copy your code, paste it on another device to restore stats, favorites & profile.'));
+ var ta=el('textarea');ta.rows=3;ta.placeholder='Your sync code appears here / paste a code here';box.appendChild(ta);
+ var exp=el('button',null,'📋 Copy my sync code');exp.type='button';
+ exp.onclick=function(){var data={v:1,profile:ls('profile',{}),plays:ls('plays',0),favs:ls('favs',[]),recent:ls('recent',[]),
+   streak:ls('streak',{n:0}),ratings:ls('ratings',{}),discovered:disc,playcounts:counts,playtime:playSec};
+  ta.value='JAKOBE1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}
+  exp.textContent='✅ Copied! Keep it safe'};
+ var imp=el('button',null,'⬇️ Restore from code');imp.type='button';
+ imp.onclick=function(){try{var raw=ta.value.trim().replace(/^JAKOBE1\./,'');
+   var d=JSON.parse(decodeURIComponent(escape(atob(raw))));
+   if(d.profile)save('profile',d.profile);
+   save('plays',Math.max(ls('plays',0),d.plays||0));
+   ['favs','recent','discovered'].forEach(function(k){var cur=ls(k,[]);(d[k]||[]).forEach(function(t){if(cur.indexOf(t)<0)cur.push(t)});save(k,cur)});
+   disc=ls('discovered',[]);
+   var r=ls('ratings',{});Object.keys(d.ratings||{}).forEach(function(k){r[k]=d.ratings[k]});save('ratings',r);
+   Object.keys(d.playcounts||{}).forEach(function(k){counts[k]=Math.max(counts[k]||0,d.playcounts[k])});save('playcounts',counts);
+   playSec=Math.max(playSec,d.playtime||0);save('playtime',playSec);
+   if((d.streak||{}).n>(ls('streak',{n:0}).n))save('streak',d.streak);
+   imp.textContent='✅ Restored!';render();
+  }catch(e){imp.textContent='⚠️ Invalid code'}};
+ box.appendChild(exp);box.appendChild(imp);
+ var close=el('button',null,'✖ Close');close.type='button';
+ close.onclick=function(){ov.classList.remove('on')};box.appendChild(close);
+}
+fab.onclick=function(){render();ov.classList.add('on')};
+setInterval(function(){if(ov.classList.contains('on')&&sessionStart)render()},5000);
 })();
 </script>
 </body>
