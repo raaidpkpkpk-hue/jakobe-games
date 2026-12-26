@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26y</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26z</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -959,23 +959,48 @@ if(cEl)cEl.textContent='Question #1 · '+QA.length+' silly questions in the bag 
 var btn=document.createElement('button');btn.className='sound-toggle';btn.type='button';btn.setAttribute('aria-label','Toggle scroll sound');
 var muted=false;try{muted=localStorage.getItem('jk-scroll-sound')==='off'}catch(e){}
 function paint(){btn.textContent=muted?'🔇':'🔊'}paint();document.body.appendChild(btn);
-var ctx=null,unlocked=false,lastY=window.scrollY,lastT=performance.now(),lastSound=0,ticking=false,endTimer=null;
-function unlock(){if(unlocked)return;unlocked=true;try{ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
+var ctx=null,lastY=window.scrollY,lastT=performance.now(),ticking=false,endTimer=null;
+/* Build 2026-12-26z: scrolling sounds like the Surprise Wheel — one crisp tick
+   per fixed distance travelled, like segments passing the pointer. Fast scroll
+   = rapid ticks; as the glide slows the ticks space out and stop, exactly like
+   the wheel winding down. Card hover sound is untouched. */
+var tickAcc=0,lastTickAt=-1000,TICK_PX=72,TICK_MIN_MS=42;
+function unlock(){try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
 ['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){window.addEventListener(ev,unlock,{passive:true,once:false})});
+unlock(); /* auto-load attempt on entry, same as card sound; browser may hold it suspended until first interaction */
 btn.addEventListener('click',function(){unlock();muted=!muted;try{localStorage.setItem('jk-scroll-sound',muted?'off':'on')}catch(e){}paint()});
-function whoosh(vel,down){
- if(muted||!ctx)return;if(ctx.state==='suspended'){ctx.resume();return}
- var now=performance.now();if(now-lastSound<110)return;lastSound=now;
- var dur=.12+Math.min(.12,vel/3000),t=ctx.currentTime;
- var len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
- for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
- var src=ctx.createBufferSource();src.buffer=buf;
- var f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;
- var base=down?520:380;f.frequency.setValueAtTime(base+Math.min(900,vel*.55),t);f.frequency.exponentialRampToValueAtTime(base+Math.min(1400,vel*.9),t+dur);
- var g=ctx.createGain();var vol=Math.min(.055,.012+vel/45000);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- src.connect(f);f.connect(g);g.connect(ctx.destination);src.start(t);
+function tickAllowed(){
+ if(muted)return false;
+ try{
+  if(localStorage.getItem('jk-scroll-sound')==='off')return false;
+  if(localStorage.getItem('jakobe-uisound')==='false')return false;
+ }catch(e){}
+ if(document.body&&document.body.classList.contains('jak-ultra'))return false;
+ if(document.querySelector('dialog[open]'))return false;
+ var ov=document.getElementById('jakLoadOv');
+ if(ov&&!ov.classList.contains('jl-out'))return false;
+ return true;
 }
+function wheelTick(vel,down){
+ /* identical character to the Surprise Wheel segment tick: square blip
+    1500->850Hz, 45ms decay; faster scroll = a touch brighter/louder */
+ var t=ctx.currentTime;
+ var bright=1+Math.min(.18,vel/12000);
+ var f0=1500*bright*(down?.97:1.04);
+ var o=ctx.createOscillator(),g=ctx.createGain();o.type='square';
+ o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*850/1500,t+.035);
+ var vol=Math.min(.045,.02+vel/90000);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.045);
+ o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.05);
+}
+function scrollTicks(dy,vel,now){
+ if(!ctx||ctx.state!=='running'||!tickAllowed()){tickAcc=0;return}
+ tickAcc+=Math.abs(dy); /* distance-based: works for smooth-scroll glide and native touch momentum alike */
+ if(tickAcc<TICK_PX)return;
+ if(now-lastTickAt<TICK_MIN_MS){tickAcc=Math.min(tickAcc,TICK_PX);return} /* rate cap, no backlog burst */
+ tickAcc%=TICK_PX;lastTickAt=now;wheelTick(vel,dy>0);
+}
+window.__jakScrollTick={feed:scrollTicks,acc:function(){return tickAcc}};
 /* custom smooth scroll: lerp/inertia for wheel, native momentum for touch */
 var targetY=window.scrollY,currentY=window.scrollY,animating=false;
 var reduced=false;try{reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -1005,7 +1030,7 @@ window.addEventListener('scroll',function(){
   ticking=false;var y=window.scrollY,now=performance.now(),dt=Math.max(16,now-lastT),dy=y-lastY,vel=Math.abs(dy)/dt*1000;
   document.body.classList.add('is-scrolling');
   clearTimeout(endTimer);endTimer=setTimeout(function(){document.body.classList.remove('is-scrolling')},140);
-  if(Math.abs(dy)>18)whoosh(vel,dy>0);
+  if(dy)scrollTicks(dy,vel,now);
   lastY=y;lastT=now;
  });
 },{passive:true});
