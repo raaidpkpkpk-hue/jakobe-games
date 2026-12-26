@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Origami Fold Master — Jakobe Games</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{overflow:hidden;background:#0b1026;font-family:system-ui,Arial,sans-serif;color:#fff}
+canvas{display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 14px;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent);font-size:16px;z-index:5;pointer-events:none;text-shadow:0 1px 3px #000}
+#msg{position:fixed;top:44px;left:50%;transform:translateX(-50%);max-width:94vw;background:rgba(10,15,40,.78);border:1px solid #f8fafc;border-radius:14px;padding:8px 16px;font-size:15px;text-align:center;z-index:5;pointer-events:none}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%,#f8fafc55,#0b1026ee 70%);z-index:10;text-align:center;padding:20px}
+.overlay h1{font-size:clamp(28px,6vw,52px)}.overlay p{max-width:560px;font-size:17px;line-height:1.45;color:#e2e8f0}
+.btn{background:linear-gradient(135deg,#f8fafc,#f472b6);color:#fff;border:0;border-radius:999px;padding:15px 42px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.btn:active{transform:scale(.96)}.keys{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 16px;font-size:15px}
+#touch{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;z-index:6;pointer-events:none}
+#touch .grp{display:flex;gap:8px;pointer-events:auto}
+#touch button{width:52px;height:52px;border-radius:50%;border:2px solid #f8fafc;background:rgba(10,15,40,.72);color:#fff;font-size:19px;font-weight:700;touch-action:none}
+#over{display:none}
+</style></head><body>
+<div id="hud"></div><div id="msg"></div>
+<div class="overlay" id="start"><div style="font-size:64px">🦢</div><h1>Origami Fold Master</h1>
+<p>Follow each fold direction and angle to fold a paper crane step by step.</p><div class="keys">⌨️ Arrows choose fold • Space fold &nbsp;•&nbsp; 👆 Tap / click works too</div>
+<button class="btn" id="startBtn">▶ Play</button>
+<p style="font-size:13px;opacity:.75">3 levels • beat the clock • auto quality LOW–ULTRA</p></div>
+<div class="overlay" id="over"><h1 id="overTitle"></h1><p id="overText"></p><button class="btn" id="restartBtn">↻ Play Again</button></div>
+<div id="touch"><div class="grp">
+<button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div>
+<div class="grp"><button data-k="Digit1">1</button><button data-k="Digit2">2</button><button data-k="Digit3">3</button><button data-k="Digit4">4</button><button data-k="Space">●</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.CFG={"title": "Origami Fold Master", "slug": "origami-fold-master-3d", "genre": "Art", "blurb": "Follow each fold direction and angle to fold a paper crane step by step.", "keys": "Arrows choose fold • Space fold", "c1": "#f8fafc", "c2": "#f472b6", "icon": "🦢", "mechanic": "origami"};</script>
+<script>
+var CFG=window.CFG;
+var seed=0; for(var i=0;i<CFG.slug.length;i++)seed=(seed*31+CFG.slug.charCodeAt(i))>>>0;
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+function ri(n){return Math.floor(rnd()*n);}
+function pick(a){return a[ri(a.length)];}
+var PAL=[0xef4444,0x3b82f6,0x22c55e,0xfacc15,0xa855f7,0xf97316];
+var PALN=['Red','Blue','Green','Yellow','Purple','Orange'];
+var scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b1026); scene.fog=new THREE.Fog(0x0b1026,18,46);
+var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,100); camera.position.set(0,9.5,13); camera.lookAt(0,0.6,0);
+var renderer=new THREE.WebGLRenderer({antialias:true});
+var quality=(navigator.hardwareConcurrency>=8&&devicePixelRatio>1)?'ULTRA':(navigator.hardwareConcurrency>=4?'HIGH':'LOW');
+renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='ULTRA'?2:quality==='HIGH'?1.5:1));
+renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=quality!=='LOW'; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x334155,0.95));
+var sun=new THREE.DirectionalLight(0xffffff,1.15); sun.position.set(6,12,5); sun.castShadow=quality!=='LOW';
+sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-12;sun.shadow.camera.right=12;sun.shadow.camera.top=12;sun.shadow.camera.bottom=-12; scene.add(sun);
+var glow=new THREE.PointLight(new THREE.Color(CFG.c2),1.1,26); glow.position.set(0,5,4); scene.add(glow);
+function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.55:r,metalness:0.12});}
+var ground=new THREE.Mesh(new THREE.CircleGeometry(15,40),mat(0x16213e,0.95)); ground.rotation.x=-Math.PI/2; ground.position.y=-1.62; ground.receiveShadow=true; scene.add(ground);
+var ring=new THREE.Mesh(new THREE.TorusGeometry(8.6,0.09,10,64),new THREE.MeshBasicMaterial({color:new THREE.Color(CFG.c1)}));
+ring.rotation.x=Math.PI/2; ring.position.y=-1.55; scene.add(ring);
+// backdrop props seeded per game
+for(var bi=0;bi<26;bi++){var ba=bi/26*Math.PI*2,br=11+rnd()*3,bh=0.8+rnd()*3.2;
+ var bp=new THREE.Mesh(bi%3?new THREE.BoxGeometry(0.7,bh,0.7):new THREE.ConeGeometry(0.55,bh,7),mat(bi%2?new THREE.Color(CFG.c1).getHex():new THREE.Color(CFG.c2).getHex(),0.8));
+ bp.position.set(Math.cos(ba)*br,-1.6+bh/2,Math.sin(ba)*br-2); bp.castShadow=true; scene.add(bp);}
+// ambient particles
+var pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(360*3);
+for(var pi=0;pi<360;pi++){pPos[pi*3]=(rnd()-0.5)*26;pPos[pi*3+1]=rnd()*9-1;pPos[pi*3+2]=(rnd()-0.5)*20;}
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+var particles=new THREE.Points(pGeo,new THREE.PointsMaterial({color:new THREE.Color(CFG.c2),size:0.09,transparent:true,opacity:0.85})); scene.add(particles);
+var world=new THREE.Group(); scene.add(world);
+var objs=[],bursts=[],anims=[];
+var S={score:0,level:1,time:95,started:false,over:false,msg:'',sel:0,keys:{},progress:0};
+var AC=null; function audio(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended')AC.resume(); return AC;}
+function tone(f,d,type,v,when){try{var ac=audio(),o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(when||0);
+ o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+(d||0.25));
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+(d||0.25)+0.03);}catch(e){}}
+function noiseHit(fq,d,v){try{var ac=audio(),len=ac.sampleRate*(d||0.15),buf=ac.createBuffer(1,len,ac.sampleRate),ch=buf.getChannelData(0);
+ for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len); var src=ac.createBufferSource();src.buffer=buf;
+ var fl=ac.createBiquadFilter();fl.type='bandpass';fl.frequency.value=fq||1200; var g=ac.createGain();g.gain.value=v||0.25;
+ src.connect(fl);fl.connect(g);g.connect(ac.destination);src.start();}catch(e){}}
+function burst(pos,color,n,spread){for(var i=0;i<(n||22);i++){var m=new THREE.Mesh(new THREE.SphereGeometry(0.07,6,6),new THREE.MeshBasicMaterial({color:color}));
+ m.position.copy(pos); scene.add(m); bursts.push({m:m,v:new THREE.Vector3((Math.random()-0.5)*(spread||5),Math.random()*4+1,(Math.random()-0.5)*(spread||5)),life:1});}}
+function add(mesh,x,y,z,clickable,data){mesh.position.set(x||0,y||0,z||0); mesh.castShadow=true; mesh.receiveShadow=true; world.add(mesh);
+ if(clickable){mesh.userData.data=data||{}; mesh.userData.idx=objs.length; objs.push(mesh);} return mesh;}
+function box(w,h,d,c){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));}
+function sph(r,c){return new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat(c,0.35));}
+function cyl(rt,rb,h,c,seg){return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20),mat(c));}
+function cone(r,h,c){return new THREE.Mesh(new THREE.ConeGeometry(r,h,18),mat(c));}
+function torus(r,t,c){return new THREE.Mesh(new THREE.TorusGeometry(r,t,12,36),mat(c,0.35));}
+function basicBox(w,h,d,c){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));}
+function hud(){document.getElementById('hud').innerHTML=CFG.icon+' <b>'+CFG.title+'</b> &nbsp; ⭐ '+S.score+' &nbsp; Lv '+S.level+' &nbsp; ⏱ '+Math.max(0,Math.ceil(S.time))+'s &nbsp; '+quality;
+ document.getElementById('msg').textContent=S.msg;}
+function setMsg(m){S.msg=m;hud();}
+function addScore(n,pos){S.score+=n; if(pos)burst(pos,new THREE.Color(CFG.c2).getHex(),16,4); hud();}
+function levelWin(text){if(S.over)return; addScore(300+S.level*100); tone(659,0.2,'triangle',0.2);tone(880,0.3,'triangle',0.2,0.14);tone(1175,0.4,'triangle',0.18,0.3);
+ if(S.level>=3){gameOver(true,text||'You mastered all 3 levels!');return;}
+ S.level++; S.time+=25; setMsg((text||'Level complete!')+' Next level…'); setTimeout(function(){if(!S.over)setup();},1100);}
+function gameOver(win,text){S.over=true;S.started=false; stopViolin();
+ document.getElementById('overTitle').textContent=win?'🏆 You Win!':'⏰ Time Up!';
+ document.getElementById('overText').textContent=(text||'')+' Final score: '+S.score+' • Reached level '+S.level;
+ document.getElementById('over').style.display='flex'; tone(win?1047:220,0.5,'triangle',0.2);}
+function clearWorld(){while(world.children.length){var c=world.children.pop();world.remove(c);} objs=[];anims=[];S.notes=[];S.seq=[];S.input=[];S.playing=false;}
+var DIRS={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+var NOTES=[262,294,330,349,392,440,494,523];
+function gridTiles(n,spacing,y,fn){var tiles=[];for(var r=0;r<n;r++)for(var c=0;c<n;c++){var t=fn(c,r);tiles.push(t);}return tiles;}
+function makeAvatar(c){var g=new THREE.Group();var b=sph(0.34,c||0xfacc15);b.position.y=0.45;g.add(b);
+ var h=sph(0.24,0xffd9b3);h.position.y=1.0;g.add(h);var hat=cone(0.3,0.45,new THREE.Color(CFG.c1).getHex());hat.position.y=1.38;g.add(hat);return g;}
+
+/* ---------- setup per mechanic ---------- */
+function setup(){clearWorld();S.progress=0;var T=CFG.mechanic;
+ if(T==='ballMaze'||T==='portal')setupMaze(T);
+ else if(T==='tilt')setupTilt();
+ else if(T==='laser')setupLaser();
+ else if(T==='prism')setupPrism();
+ else if(T==='shadow')setupShadow();
+ else if(T==='perspective')setupPerspective();
+ else if(T==='stairs'||T==='origami')setupSequenceSteps(T);
+ else if(T==='magnet')setupMagnet();
+ else if(T==='domino')setupDomino();
+ else if(T==='marble')setupMarble();
+ else if(T==='gear')setupGear();
+ else if(T==='pipe')setupPipe();
+ else if(T==='circuit')setupCircuit();
+ else if(T==='binary')setupBinary();
+ else if(T==='memoryTower'||T==='simon'||T==='tabla')setupMemory(T);
+ else if(T==='beatbox')setupBeatbox();
+ else if(T==='drums'||T==='piano'||T==='dance'||T==='fireworks')setupLanes(T);
+ else if(T==='guitar')setupGuitar();
+ else if(T==='violin')setupViolin();
+ else if(T==='trumpet')setupTrumpet();
+ else if(T==='karaoke')setupKaraoke();
+ else if(T==='splatter'||T==='mosaic')setupPaintGrid(T);
+ else if(T==='sculpture')setupSculpture();
+ else if(T==='pottery')setupPottery();
+ else if(T==='stained')setupStained();
+ else if(T==='graffiti')setupGraffiti();
+ else if(T==='fashion')setupFashion();
+ else if(T==='interior'||T==='garden'||T==='park')setupDesign(T);
+ hud();}
+function setupMaze(T){var n=7,SZ=1.05;S.n=n;S.walls={};S.px=0;S.pz=0;S.portals=[];S.cube=new THREE.Group();world.add(S.cube);
+ // carve maze DFS
+ var vis={},stack=[[0,0]];vis['0,0']=1;var open={};open['0,0']=1;
+ while(stack.length){var cur=stack[stack.length-1],opts=[];
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var x=cur[0]+d[0],z=cur[1]+d[1];if(x>=0&&z>=0&&x<n&&z<n&&!vis[x+','+z])opts.push([x,z]);});
+  if(!opts.length){stack.pop();continue;} var nx=pick(opts);vis[nx[0]+','+nx[1]]=1;open[nx[0]+','+nx[1]]=1;stack.push(nx);}
+ // block ~28% non-start/goal cells but keep a guaranteed path: carve L path
+ for(var i=0;i<n;i++){open[i+',0']=1;open[(n-1)+','+i]=1;}
+ for(var r=0;r<n;r++)for(var c=0;c<n;c++){var key=c+','+r,blocked=!open[key]&&rnd()<0.75;S.walls[key]=blocked;
+  var tile=add(box(0.96,0.18,0.96,(c+r)%2?0x1e293b:0x273549),(c-3)*SZ,-1.4,(r-3)*SZ,T==='portal',{c:c,r:r});
+  if(blocked){var w=box(0.92,1.1,0.92,new THREE.Color(CFG.c1).getHex());w.position.set((c-3)*SZ,-0.75,(r-3)*SZ);S.cube.add(w);}}
+ S.goal=add(torus(0.42,0.1,0xfacc15),3*SZ,-0.85,3*SZ);S.goal.rotation.x=Math.PI/2;
+ S.ball=add(sph(0.34,0xf8fafc),-3*SZ,-0.95,-3*SZ);
+ if(T==='ballMaze'){S.pits=[];for(var p=0;p<4+S.level;p++){var pc=1+ri(5),pr=ri(7);if(S.walls[pc+','+pr])continue;
+   var pit=add(cyl(0.34,0.34,0.06,0x020617),(pc-3)*SZ,-1.28,(pr-3)*SZ);S.pits.push(pc+','+pr);}
+  setMsg('Roll the marble to the golden ring. Avoid black pits! The cube tumbles as you move.');}
+ else setMsg('Click 2 floor tiles to place linked portals, then move the cube (arrows) to the ring. Portals teleport you!');}
+function setupTilt(){S.board=new THREE.Group();world.add(S.board);S.tiltX=0;S.tiltZ=0;S.vx=0;S.vz=0;S.bx=-3.4;S.bz=-3.4;
+ var base=box(8.4,0.3,8.4,0x7c4a21);base.position.y=-1.3;S.board.add(base);
+ [[0,-4.2,8.6,0.3],[0,4.2,8.6,0.3],[-4.2,0,0.3,8.6],[4.2,0,0.3,8.6]].forEach(function(w){var m=box(w[2],0.8,w[3],0xa16207);m.position.set(w[0],-0.85,w[1]);S.board.add(m);});
+ S.holes=[];for(var i=0;i<5+S.level;i++){var hx=-2.8+rnd()*5.6,hz=-2.8+rnd()*5.6;if(Math.hypot(hx+3.4,hz+3.4)<1.4||Math.hypot(hx-3.4,hz-3.4)<1.4)continue;
+  var h=cyl(0.42,0.42,0.08,0x020617);h.position.set(hx,-1.12,hz);S.board.add(h);S.holes.push([hx,hz]);}
+ for(var j=0;j<6;j++){var bar=box(1.6,0.55,0.28,0x92400e);bar.position.set(-2.6+(j%3)*2.6,-0.9,-2.2+Math.floor(j/3)*4.2);bar.rotation.y=j%2?0.7:-0.7;S.board.add(bar);}
+ var goal=torus(0.5,0.11,0xfacc15);goal.rotation.x=Math.PI/2;goal.position.set(3.4,-1.05,3.4);S.board.add(goal);
+ S.ball=sph(0.34,0xe2e8f0);S.ball.position.set(S.bx,-0.8,S.bz);S.board.add(S.ball);
+ setMsg('Hold arrow keys to tilt the board. Gravity rolls the ball — reach the gold ring, avoid holes!');}
+function beamSeg(x1,z1,x2,z2,color){var dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);if(len<0.01)return;
+ var m=basicBox(len,0.09,0.09,color);m.position.set((x1+x2)/2,0.1,(z1+z2)/2);m.rotation.y=-Math.atan2(dz,dx);world.add(m);S.beams.push(m);}
+function setupLaser(){S.mirrors=[{c:2,r:2,a:ri(2)},{c:2,r:0,a:ri(2)},{c:4,r:3,a:ri(2)},{c:1,r:4,a:ri(2)}];S.beams=[];
+ for(var r=0;r<5;r++)for(var c=0;c<5;c++)add(box(1.05,0.16,1.05,(c+r)%2?0x1e293b:0x2b3a55),(c-2)*1.25,-1.35,(r-2)*1.25);
+ add(cyl(0.32,0.42,0.9,0xf43f5e),-3.9,-0.8,0); // emitter row2
+ S.targetMesh=add(cone(0.45,1.1,0x22c55e),3.9,-0.6,-2.5);
+ S.mirrorMeshes=S.mirrors.map(function(m,i){var g=new THREE.Group();
+  var plate=box(1.05,1.0,0.1,0xe0f2fe);plate.material.metalness=0.9;plate.material.roughness=0.1;g.add(plate);
+  var post=cyl(0.09,0.12,0.7,0x64748b);post.position.y=-0.7;g.add(post);
+  g.position.set((m.c-2)*1.25,-0.25,(m.r-2)*1.25);world.add(g);
+  plate.userData.data={i:i};plate.userData.idx=objs.length;objs.push(plate);return g;});
+ drawLaser();setMsg('Click mirrors to rotate them ( / or \\ ). Bounce the beam from the red emitter into the green crystal!');}
+function drawLaser(){S.beams.forEach(function(b){world.remove(b);});S.beams=[];
+ S.mirrors.forEach(function(m,i){S.mirrorMeshes[i].rotation.y=m.a?Math.PI/4:-Math.PI/4;});
+ var x=-1,r=2,dir=[1,0],hit=false,px=-3.9,pz=0;
+ for(var step=0;step<24;step++){x+=dir[0];r+=dir[1];
+  var wx=(x-2)*1.25,wz=(r-2)*1.25;
+  if(x>4){beamSeg(px,pz,wx+0.8,wz,0xf43f5e);if(r===0)hit=true;break;}
+  if(x<-1||r<0||r>4){beamSeg(px,pz,wx,wz,0xf43f5e);break;}
+  beamSeg(px,pz,wx,wz,0xfb7185);px=wx;pz=wz;
+  var mir=null;S.mirrors.forEach(function(m){if(m.c===x&&m.r===r)mir=m;});
+  if(mir){if(mir.a===0)dir=[-dir[1],-dir[0]];else dir=[dir[1],dir[0]];}}
+ // / (a=0): E->N (1,0)->(0,-1) yes [-0,-1]; N->E. \ (a=1): E->S.
+ S.laserHit=hit;S.targetMesh.material=mat(hit?0xfacc15:0x22c55e);
+ if(hit&&S.started){addScore(150,S.targetMesh.position.clone());levelWin('Crystal lit! Laser reflected perfectly.');}}
+function setupPrism(){S.angle=ri(12)*15+45;S.beams=[];S.solution=0;
+ add(cyl(0.25,0.4,1.6,0x64748b),0,-0.7,0);
+ S.prism=add(cone(0.95,1.7,0xe0f2fe),0,0.55,0,true,{prism:1});S.prism.material.transparent=true;S.prism.material.opacity=0.75;
+ add(basicBox(3.2,0.1,0.1,0xffffff),-2.6,0.55,0);
+ S.crystals=[];var cols=[0xef4444,0x22c55e,0x3b82f6];
+ [-30,0,30].forEach(function(off,i){var a=off*Math.PI/180;
+  var cr=add(cone(0.42,1.1,cols[i]),Math.cos(a)*4.4,-0.2,-Math.sin(a)*4.4);S.crystals.push(cr);});
+ drawPrism();setMsg('Click the prism or use ← → to rotate it. Split white light so red/green/blue beams hit matching crystals!');}
+function drawPrism(){S.beams.forEach(function(b){world.remove(b);});S.beams=[];S.prism.rotation.y=S.angle*Math.PI/180;
+ var cols=[0xef4444,0x22c55e,0x3b82f6],lit=0;
+ [-30,0,30].forEach(function(off,i){var a=(S.angle+off)*Math.PI/180;
+  var ex=Math.cos(a)*4.4,ez=-Math.sin(a)*4.4;
+  var m=basicBox(4.4,0.09,0.09,cols[i]);m.position.set(ex/2,0.55,ez/2);m.rotation.y=-Math.atan2(ez,ex);world.add(m);S.beams.push(m);
+  if(((S.angle%360)+360)%360===0)lit++;});
+ if(lit===3&&S.started){addScore(150,new THREE.Vector3(4,1,0));levelWin('Perfect spectrum! All crystals lit.');}}
+function setupShadow(){S.targetY=pick([30,60,90,120,150,210,270,330]);S.targetX=pick([0,15,-15,30]);
+ S.rotY=0;S.rotX=0;S.sculpt=new THREE.Group();world.add(S.sculpt);
+ var b1=box(1.5,1.5,1.5,0xf59e0b);S.sculpt.add(b1);
+ var b2=cone(0.7,1.6,0xef4444);b2.position.set(0.8,1.1,0);S.sculpt.add(b2);
+ var b3=sph(0.55,0x3b82f6);b3.position.set(-0.9,0.5,0.4);S.sculpt.add(b3);
+ var b4=box(0.5,1.8,0.5,0x22c55e);b4.position.set(0,-0.2,-0.9);S.sculpt.add(b4);
+ S.sculpt.position.set(-1.6,0.2,0);
+ // silhouette ghost
+ S.ghost=S.sculpt.clone();S.ghost.traverse(function(o){if(o.isMesh)o.material=new THREE.MeshBasicMaterial({color:0x111827,transparent:true,opacity:0.85});});
+ S.ghost.position.set(2.8,0.2,-1.2);S.ghost.rotation.set(S.targetX*Math.PI/180,S.targetY*Math.PI/180,0);world.add(S.ghost);
+ add(box(5.5,3.6,0.15,0xf8fafc),2.8,0.3,-2.1);
+ setMsg('Rotate the sculpture (← → spin, ↑ ↓ tilt) until it matches the dark silhouette, then press Space / ●.');}
+function setupPerspective(){S.blocks=[];S.targets=[];
+ for(var i=0;i<5;i++){var t=ri(3);S.targets.push(t);S.blocks.push(ri(3));
+  var x=-4+i*2,y=-0.4+Math.sin(i*1.2)*0.7;
+  var ghost=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,1.3),new THREE.MeshBasicMaterial({color:0xfacc15,wireframe:true}));
+  ghost.position.set(x,y,-1.6);ghost.scale.setScalar(0.6+t*0.45);world.add(ghost);
+  add(box(1.3,1.3,1.3,PAL[i]),x,y,0.4,true,{i:i});}
+ if(S.blocks.every(function(v,i){return v===S.targets[i];}))S.blocks[0]=(S.blocks[0]+1)%3;refreshPerspective();setMsg('Click each floating block to cycle its size until it matches its yellow wireframe twin. Perspective is everything!');}
+function refreshPerspective(){var ok=0;S.blocks.forEach(function(v,i){objs[i].scale.setScalar(0.6+v*0.45);if(v===S.targets[i])ok++;});
+ if(ok===5&&S.started)levelWin('Illusion aligned! The impossible bridge is whole.');else if(S.started)setMsg('Aligned '+ok+' / 5 blocks. Click a block to resize it.');}
+function setupSequenceSteps(T){S.seq=[];S.input=[];S.step=0;var len=6+S.level*2;
+ var dirs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+ for(var i=0;i<len;i++)S.seq.push(pick(dirs));
+ if(T==='stairs'){S.avatar=makeAvatar(0xfb923c);world.add(S.avatar);
+  for(var s=0;s<18;s++){var a=s/18*Math.PI*2;add(box(1.5,0.28,1.0,s%2?0xf8fafc:0xcbd5e1),Math.cos(a)*3.6,-1.3+s*0.24,Math.sin(a)*3.6).rotation.y=-a;}
+  placeStairAvatar();setMsg('Impossible stairs! Press the prompted arrow to climb each step: '+arrowName(S.seq[0]));}
+ else{S.paper=add(box(2.6,0.08,2.6,0xf8fafc),0,0,0);
+  S.flap=add(box(1.3,0.06,2.6,0xfbcfe8),0.65,0.1,0);
+  add(cone(0.5,1.4,0xf472b6),0,2.2,-2.5); // crane goal
+  setMsg('Origami step 1/'+len+': fold '+arrowName(S.seq[0])+' — press that arrow key.');}}
+function arrowName(k){return {ArrowLeft:'◀ LEFT',ArrowRight:'▶ RIGHT',ArrowUp:'▲ UP',ArrowDown:'▼ DOWN'}[k];}
+function placeStairAvatar(){var a=S.step/18*Math.PI*2;S.avatar.position.set(Math.cos(a)*3.6,-1.15+S.step*0.24,Math.sin(a)*3.6);}
+function setupMagnet(){S.polarity=[1,1,1];S.launched=false;S.bx=-4.6;S.bz=0;S.vx=0;S.vz=0;
+ add(box(10.5,0.25,5.5,0x1e293b),0,-1.45,0);
+ S.goal=add(torus(0.55,0.12,0xfacc15),4.6,-0.7,0);
+ S.magnetMeshes=[[-1.5,-2.0],[0.6,2.0],[2.6,-1.6]].map(function(p,i){
+  var g=new THREE.Group();var a=box(0.45,1.3,0.45,0xef4444);a.position.x=-0.32;g.add(a);
+  var b=box(0.45,1.3,0.45,0xf8fafc);b.position.x=0.32;g.add(b);var top=box(1.1,0.45,0.45,0xef4444);top.position.y=0.62;g.add(top);
+  g.position.set(p[0],-0.55,p[1]);world.add(g);a.userData.data={i:i};a.userData.idx=objs.length;objs.push(a);return g;});
+ S.ball=add(sph(0.36,0xcbd5e1),S.bx,-0.95,0);S.ball.material.metalness=0.9;
+ refreshMagnets();setMsg('Click magnets to flip polarity (red=attract, blue=repel). Press Space to launch the steel orb into the gold ring!');}
+function refreshMagnets(){S.magnetMeshes.forEach(function(g,i){g.children[0].material=mat(S.polarity[i]>0?0xef4444:0x3b82f6);g.children[2].material=mat(S.polarity[i]>0?0xef4444:0x3b82f6);});}
+function setupDomino(){var n=9+S.level;S.slots=[];S.placed=[];
+ for(var i=0;i<n;i++){var x=-4.4+i*(8.8/(n-1)),z=Math.sin(i*0.8)*1.1;
+  add(cyl(0.34,0.34,0.08,0x334155),x,-1.35,z,true,{i:i});
+  var has=rnd()<0.45;S.placed.push(has);
+  var d=add(box(0.16,1.15,0.62,PAL[i%6]),x,-0.72,z);d.visible=has;S.slots.push(d);}
+ if(S.placed.every(Boolean)){S.placed[2]=false;S.slots[2].visible=false;}add(sph(0.4,0xfacc15),5.3,-0.5,Math.sin((n-1)*0.8)*1.1); // bell
+ setMsg('Click empty pads to place dominoes — fill EVERY pad with no gaps, then press Space to topple the chain and ring the bell!');}
+function setupMarble(){S.ramps=[];S.correct=[0,1,2,1,0,1];S.dirs=S.correct.map(function(){return ri(4);});S.rolling=false;
+ var pos=[[-4,2.2,-2.4],[-1.6,1.5,-2.4],[0.8,0.8,-0.6],[-1.6,0.1,1.2],[0.8,-0.6,1.2],[3.2,-1.1,2.6]];
+ S.rampPos=pos;
+ pos.forEach(function(p,i){add(box(2.0,0.22,1.4,0x92400e),p[0],p[1]-0.45,p[2]);
+  var arrow=add(cone(0.42,1.0,0xfacc15),p[0],p[1],p[2],true,{i:i});arrow.rotation.z=-Math.PI/2;S.ramps.push(arrow);});
+ add(cyl(0.55,0.4,0.8,0xfacc15),4.9,-1.15,2.6);
+ S.ball=add(sph(0.32,0x38bdf8),-5.6,2.6,-2.4);
+ if(S.dirs.every(function(v,i){return v===S.correct[i];}))S.dirs[0]=(S.dirs[0]+1)%4;refreshRamps();setMsg('Click each ramp arrow to point the marble along the track (right → down → left → down → right → down), then Space to drop it!');}
+function refreshRamps(){var rots=[-Math.PI/2,Math.PI,Math.PI/2,0]; // E,S,W,N cone pointing
+ S.ramps.forEach(function(a,i){a.rotation.set(0,0,0);if(S.dirs[i]===0)a.rotation.z=-Math.PI/2;else if(S.dirs[i]===2)a.rotation.z=Math.PI/2;
+  else if(S.dirs[i]===1)a.rotation.x=Math.PI/2;else a.rotation.x=-Math.PI/2;
+  a.material=mat(S.dirs[i]===S.correct[i]?0x22c55e:0xfacc15);});}
+function setupGear(){S.sizes=[];S.targetSizes=[];S.gears=[];S.spinning=false;
+ for(var i=0;i<5;i++){var t=ri(3);S.targetSizes.push(t);S.sizes.push(ri(3));
+  var x=-4+i*2;add(cyl(0.14,0.14,1.4,0x64748b),x,-0.6,0);
+  var ghost=torus(0.42+t*0.22,0.05,0xfacc15);add(ghost,x,0.35,-0.55);
+  var g=new THREE.Group();var disc=cyl(0.42,0.42,0.28,i%2?0xd97706:0xb45309,12);disc.rotation.x=Math.PI/2;g.add(disc);
+  for(var tooth=0;tooth<8;tooth++){var tt=box(0.18,0.3,0.26,0xf59e0b);var a=tooth/8*Math.PI*2;tt.position.set(Math.cos(a)*0.5,Math.sin(a)*0.5,0);tt.rotation.z=a;g.add(tt);}
+  g.position.set(x,0.35,0);world.add(g);disc.userData.data={i:i};disc.userData.idx=objs.length;objs.push(disc);S.gears.push(g);}
+ // clock face
+ S.clockHand=add(basicBox(0.09,1.1,0.06,0xf8fafc),0,2.6,-1.8);add(torus(1.15,0.12,0xf59e0b),0,2.6,-1.85);
+ if(S.sizes.every(function(v,i){return v===S.targetSizes[i];}))S.sizes[0]=(S.sizes[0]+1)%3;refreshGears();setMsg('Click each gear to cycle its size to match the yellow ring behind it, then Space to test the clock!');}
+function refreshGears(){S.gears.forEach(function(g,i){g.scale.setScalar(0.75+S.sizes[i]*0.38);});}
+function setupPipe(){S.pipes=[];S.rots=[];
+ // solution path: (0,1)->(1,1)->(2,1)->(2,2)->(3,2) ; types: straight H, straight H, elbow, elbow, straight H
+ var sol={'0,1':['S',0],'1,1':['S',0],'2,1':['E',2],'2,2':['E',0],'3,2':['S',0]};
+ S.sol=sol;
+ for(var r=0;r<4;r++)for(var c=0;c<4;c++){var key=c+','+r;
+  var type=sol[key]?sol[key][0]:(rnd()<0.5?'S':'E');var rot=ri(4);
+  S.pipes.push({c:c,r:r,type:type});S.rots.push(rot);
+  var x=(c-1.5)*1.7,z=(r-1.5)*1.7;
+  add(box(1.55,0.18,1.55,0x164e63),x,-1.35,z,true,{i:S.pipes.length-1});
+  var g=new THREE.Group();g.position.set(x,-0.95,z);world.add(g);
+  var a=cyl(0.24,0.24,1.5,0x38bdf8);a.rotation.z=Math.PI/2;g.add(a);
+  if(type==='E'){var b=cyl(0.24,0.24,0.85,0x38bdf8);b.rotation.x=Math.PI/2;b.position.set(0.55,0,0.32);g.add(b);
+   a.scale.y=0.72;a.position.x=-0.2;}
+  S.pipes[S.pipes.length-1].mesh=g;}
+ add(cone(0.5,1.2,0x0ea5e9),-4.3,-0.6,-0.85);add(cyl(0.6,0.45,0.9,0x2dd4bf),4.3,-0.9,0.85);
+ refreshPipes();setMsg('Click pipe tiles to rotate them. Connect the blue spring (left) to the fountain (right) so water flows!');}
+function pipeOpenings(p,rot){var base=p.type==='S'?[0,2]:[0,1]; // 0=E,1=S,2=W,3=N
+ return base.map(function(d){return (d+rot)%4;});}
+function refreshPipes(){S.pipes.forEach(function(p,i){p.mesh.rotation.y=-S.rots[i]*Math.PI/2;});
+ // BFS from source entering (0,1) from west (dir E=0, entry side W=2)
+ var seen={},queue=[[0,1]];var start=S.pipes[1*4+0];
+ if(pipeOpenings(start,S.rots[4]).indexOf(2)<0){if(S.started)setMsg('No flow yet — rotate pipes to connect spring to fountain.');return;}
+ seen['0,1']=1;var D=[[1,0],[0,1],[-1,0],[0,-1]];
+ while(queue.length){var cur=queue.shift(),idx=cur[1]*4+cur[0],p=S.pipes[idx];
+  pipeOpenings(p,S.rots[idx]).forEach(function(d){var nx=cur[0]+D[d][0],nz=cur[1]+D[d][1];
+   if(nx<0||nz<0||nx>3||nz>3)return;var ni=nz*4+nx;
+   if(pipeOpenings(S.pipes[ni],S.rots[ni]).indexOf((d+2)%4)>=0&&!seen[nx+','+nz]){seen[nx+','+nz]=1;queue.push([nx,nz]);}});}
+ S.pipes.forEach(function(p,i){p.mesh.children.forEach(function(ch){ch.material=mat(seen[p.c+','+p.r]?0x22d3ee:0x0369a1);});});
+ if(seen['3,2']&&pipeOpenings(S.pipes[2*4+3],S.rots[2*4+3]).indexOf(0)>=0&&S.started)levelWin('Water flows! The fountain sparkles.');}
+function setupCircuit(){S.sw=[false,false,false,false];S.bulbs=[];
+ for(var i=0;i<4;i++){var x=-4.2+i*2.8;
+  add(box(1.3,0.5,1.0,0x1f2937),x,-1.15,1.6,true,{i:i});
+  var lever=add(box(0.22,1.1,0.22,0xfacc15),x,-0.5,1.6);lever.rotation.z=0.6;S['lever'+i]=lever;}
+ var labels=['A∧B','C∨D','A⊕C'];
+ for(var b=0;b<3;b++){var bulb=add(sph(0.55,0x475569),-2.8+b*2.8,0.9,-1.2);S.bulbs.push(bulb);
+  add(cyl(0.2,0.26,0.5,0x94a3b8),-2.8+b*2.8,0.15,-1.2);}
+ refreshCircuit();setMsg('Switches A B C D (left→right). Light all bulbs: Bulb1=A AND B, Bulb2=C OR D, Bulb3=A XOR C. Click switches!');}
+function refreshCircuit(){var A=S.sw[0],B=S.sw[1],C=S.sw[2],D=S.sw[3];
+ var out=[A&&B,C||D,A!==C];var lit=0;
+ out.forEach(function(v,i){S.bulbs[i].material=new THREE.MeshBasicMaterial({color:v?0xfde047:0x475569});if(v)lit++;});
+ S.sw.forEach(function(v,i){S['lever'+i].rotation.z=v?-0.6:0.6;S['lever'+i].material=mat(v?0x22c55e:0xfacc15);});
+ if(lit===3&&S.started)levelWin('All bulbs lit! Logic mastered.');
+ else if(S.started)setMsg('Bulbs lit: '+lit+'/3 — A∧B, C∨D, A⊕C. Switches: '+S.sw.map(function(v){return v?'ON':'off';}).join(' '));}
+function setupBinary(){S.bits=[0,0,0,0,0,0];S.target=5+ri(58);S.bitMeshes=[];
+ add(box(7.6,3.4,0.4,0x14532d),0,1.6,-2.2);add(box(6.8,0.5,0.3,0xfacc15),0,3.1,-2.0);
+ for(var i=0;i<6;i++){var x=-3.75+i*1.5;
+  var m=add(box(1.15,1.5,0.5,0x1f2937),x,-0.4,0.6,true,{i:i});S.bitMeshes.push(m);
+  add(cyl(0.16,0.16,0.5,0x22c55e),x,-1.35,0.6);}
+ refreshBinary();setMsg('Target number: '+S.target+'. Click bits (32 16 8 4 2 1) to build it in binary, then press Space to unlock!');}
+function refreshBinary(){var val=0;S.bits.forEach(function(b,i){val+=b*Math.pow(2,5-i);
+ S.bitMeshes[i].material=mat(b?0x22c55e:0x1f2937);S.bitMeshes[i].position.y=b?0.05:-0.4;});
+ S.binVal=val;if(S.started)setMsg('Target: '+S.target+' • Your bits = '+val+' ('+S.bits.join('')+'). Press Space to submit.');}
+function setupMemory(T){S.seq=[];S.input=[];S.playing=true;S.padMeshes=[];
+ var count=T==='memoryTower'?5:4;
+ for(var i=0;i<count;i++){var x,z,m;
+  if(T==='memoryTower'){x=-4+i*2;z=0;m=add(box(1.2,1.4+i*0.55,1.2,PAL[i]),x,-0.6+i*0.27,z,true,{i:i});
+   add(sph(0.34,0xf8fafc),x,0.35+i*0.55,z);}
+  else if(T==='simon'){var a=i/count*Math.PI*2;x=Math.cos(a)*2.8;z=Math.sin(a)*2.2;m=add(sph(0.85,PAL[i]),x,-0.3,z,true,{i:i});}
+  else{x=-3.9+i*2.6;z=i%2?0.7:-0.5;m=add(cyl(i%2?0.75:0.95,i%2?0.6:0.8,1.0,i%2?0xfde68a:0xea580c),x,-0.75,z,true,{i:i});
+   add(cyl(i%2?0.78:0.98,i%2?0.78:0.98,0.12,0xfff7ed),x,-0.2,z);}
+  S.padMeshes.push(m);}
+ var len=3+S.level;for(var s=0;s<len;s++)S.seq.push(ri(count));
+ setMsg(T==='tabla'?'Listen to the tabla cycle (Ta Ka Dhi Na), then repeat it!':'Watch the sequence, then repeat it!');
+ setTimeout(function(){playSeq(T);},700);}
+function playSeq(T){if(S.over)return;S.playing=true;var i=0;
+ var iv=setInterval(function(){if(i>=S.seq.length){clearInterval(iv);S.playing=false;S.input=[];
+   setMsg('Your turn! Repeat '+S.seq.length+' notes.');return;}
+  flashPad(S.seq[i],T);i++;},T==='tabla'?480:620);}
+function flashPad(i,T){var m=S.padMeshes[i];if(!m)return;var old=m.scale.clone();m.scale.multiplyScalar(1.22);
+ burst(m.position.clone().add(new THREE.Vector3(0,0.8,0)),PAL[i],10,3);
+ if(T==='tabla')noiseHit(300+i*260,0.18,0.3),tone(140+i*70,0.22,'sine',0.25);
+ else tone(NOTES[i*1]||440,0.35,'triangle',0.22);
+ setTimeout(function(){m.scale.copy(old);},300);}
+function setupBeatbox(){S.steps=[];S.targetSteps=[];S.stepMeshes=[];
+ var names=['·','BOOM','tss','ka'];
+ for(var i=0;i<8;i++){S.steps.push(0);S.targetSteps.push(ri(4));
+  var x=-4.4+i*1.26;var m=add(box(1.05,1.05,1.05,0x334155),x,-0.5,0.8,true,{i:i});S.stepMeshes.push(m);
+  var ghost=add(sph(0.3,PAL[S.targetSteps[i]]),x,1.15,-0.6);ghost.material.transparent=true;ghost.material.opacity=0.85;}
+ setMsg('Target loop is shown by coloured orbs above (grey=rest, red=BOOM, blue=tss, green=ka). Click steps to cycle sounds, Space to play & check!');}
+function refreshBeatbox(){S.steps.forEach(function(v,i){S.stepMeshes[i].material=mat(v?PAL[v-1]:0x334155);S.stepMeshes[i].position.y=v?-0.2:-0.5;});}
+function setupLanes(T){S.lanes=T==='piano'?7:T==='fireworks'?6:4;S.notes=[];S.spawnT=0;S.combo=0;S.hits=0;S.need=14+S.level*4;
+ for(var i=0;i<S.lanes;i++){var x=(i-(S.lanes-1)/2)*1.45;
+  var laneCol=T==='piano'?(i%2?0x111827:0xf8fafc):PAL[i%6];
+  add(box(1.25,0.18,9.5,laneCol),x,-1.4,-1);
+  var pad=T==='drums'?add(cyl(0.58,0.65,0.4,PAL[i]),x,-1.0,3.4,true,{i:i}):
+          T==='dance'?add(box(1.25,0.22,1.25,PAL[i]),x,-1.25,3.4,true,{i:i}):
+          T==='fireworks'?add(cyl(0.42,0.55,0.9,PAL[i]),x,-0.9,3.4,true,{i:i}):
+          add(box(1.25,0.35,1.6,i%2?0x111827:0xffffff),x,-1.15,3.4,true,{i:i});}
+ add(basicBox(S.lanes*1.45,0.08,0.12,0xfacc15),0,-0.75,3.4);
+ var keyHelp={drums:'D F J K',piano:'A S D F G H J',dance:'← ↓ ↑ →',fireworks:'1 2 3 4 5 6'}[T];
+ setMsg('Hit notes as they cross the gold line! Keys: '+keyHelp+' (or tap pads). Hit '+S.need+' notes!');}
+function spawnNote(){var lane=ri(S.lanes),x=(lane-(S.lanes-1)/2)*1.45;
+ var m=CFG.mechanic==='fireworks'?sph(0.36,PAL[lane]):CFG.mechanic==='dance'?cone(0.42,0.85,PAL[lane]):sph(0.4,PAL[lane]);
+ if(CFG.mechanic==='dance'){m.rotation.x=Math.PI/2;m.rotation.z=[Math.PI/2,-Math.PI,0,-Math.PI/2][lane];}
+ m.position.set(x,-0.55,-5.6);world.add(m);S.notes.push({m:m,lane:lane,z:-5.6});}
+function hitLane(lane){var best=null,bd=9;S.notes.forEach(function(n){if(n.lane===lane&&Math.abs(n.z-3.4)<bd){bd=Math.abs(n.z-3.4);best=n;}});
+ var T=CFG.mechanic;
+ if(T==='drums'){if(lane===0)tone(90,0.3,'sine',0.4);else noiseHit([0,1800,6000,500][lane],0.16,0.3);}
+ else if(T==='piano')tone(NOTES[lane],0.6,'triangle',0.24);
+ else if(T==='fireworks'){tone(300+lane*90,0.25,'sawtooth',0.1);noiseHit(900,0.3,0.2);}
+ else tone(NOTES[lane+2],0.25,'square',0.12);
+ if(best&&bd<0.85){world.remove(best.m);S.notes.splice(S.notes.indexOf(best),1);S.combo++;S.hits++;
+  addScore(bd<0.35?150:80,best.m.position.clone());
+  if(T==='fireworks')burst(new THREE.Vector3(best.m.position.x,2.8,-1),PAL[lane],42,7);
+  setMsg((bd<0.35?'PERFECT! ':'Good! ')+'Combo x'+S.combo+' • Hits '+S.hits+'/'+S.need);
+  if(S.hits>=S.need)levelWin('Performance complete! The crowd goes wild!');}
+ else{S.combo=0;setMsg('Miss! Combo reset. Hits '+S.hits+'/'+S.need);}}
+function setupGuitar(){S.chords=['G','C','D','Em'];S.chordFreq={G:[196,247,294],C:[262,330,392],D:[294,370,440],Em:[165,247,330]};
+ S.want=ri(4);S.selChord=-1;S.marker=0;S.markerDir=1;S.rounds=0;
+ var body=add(sph(1.55,0xb45309),-0.8,-0.2,-0.6);body.scale.set(1,1.15,0.45);
+ add(cyl(0.55,0.55,0.2,0x451a03),-0.8,0.15,-0.05).rotation.x=Math.PI/2;
+ var neck=add(box(3.6,0.42,0.22,0x78350f),1.9,1.15,-0.6);neck.rotation.z=0.42;
+ for(var i=0;i<4;i++)add(box(1.25,1.25,0.5,PAL[i]),-3.6+i*2.4,-1.0,2.6,true,{i:i});
+ add(basicBox(7.5,0.22,0.22,0x334155),0,2.7,1.5);add(basicBox(1.4,0.3,0.3,0x22c55e),0,2.7,1.5);
+ S.markerMesh=add(sph(0.3,0xfacc15),0,2.7,1.5);
+ setMsg('Play chord '+S.chords[S.want]+'! Press '+(S.want+1)+' (or click its pad: 1=G 2=C 3=D 4=Em), then Space to strum when the marker is in the green!');}
+function setupViolin(){S.bowSpeed=50;S.pressure=50;S.tSpeed=50;S.tPress=50;S.zoneT=0;S.progress=0;
+ var body=add(sph(1.35,0x92400e),-0.6,0.1,-0.5);body.scale.set(1.25,0.95,0.42);
+ add(box(3.2,0.3,0.25,0x451a03),1.9,0.75,-0.5).rotation.z=0.3;
+ S.bow=add(box(4.4,0.09,0.09,0xfde68a),0,1.0,0.7);S.bow.rotation.z=-0.25;
+ add(basicBox(6.5,0.25,0.25,0x334155),0,2.75,1.2);S.speedBar=add(basicBox(0.3,0.4,0.4,0xfacc15),0,2.75,1.2);
+ add(basicBox(6.5,0.25,0.25,0x334155),0,2.15,1.2);S.pressBar=add(basicBox(0.3,0.4,0.4,0x38bdf8),0,2.15,1.2);
+ startViolinTone();
+ setMsg('← → bow speed, ↑ ↓ pressure. Keep both markers in their sweet zones (shown in message) to fill the melody meter!');}
+var vOsc=null,vGain=null;
+function startViolinTone(){try{var ac=audio();stopViolin();vOsc=ac.createOscillator();vGain=ac.createGain();
+ vOsc.type='sawtooth';vOsc.frequency.value=440;vGain.gain.value=0.0;
+ var fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1800;
+ vOsc.connect(fl);fl.connect(vGain);vGain.connect(ac.destination);vOsc.start();}catch(e){}}
+function stopViolin(){if(vOsc){try{vOsc.stop();}catch(e){}vOsc=null;vGain=null;}}
+function setupTrumpet(){S.notesList=[['C','open (no valves)',[]],['D','1 + 3',[0,2]],['E','1 + 2',[0,1]],['F','1',[0]],['G','open (no valves)',[]],['A','1 + 2',[0,1]],['Bb','1',[0]]];
+ S.want=ri(S.notesList.length);S.valves=[false,false,false];S.rounds=0;S.valveMeshes=[];
+ var tube=add(cyl(0.16,0.16,5.6,0xf59e0b),0,0.5,-0.6);tube.rotation.z=Math.PI/2;
+ add(cone(0.85,1.4,0xfbbf24),3.4,0.5,-0.6).rotation.z=-Math.PI/2;
+ for(var i=0;i<3;i++){var v=add(cyl(0.34,0.34,1.15,0xfde68a),-0.9+i*0.95,0.75,0.9,true,{i:i});S.valveMeshes.push(v);}
+ trumpetMsg();}
+function trumpetMsg(){setMsg('Play note '+S.notesList[S.want][0]+' — fingering: '+S.notesList[S.want][1]+'. Toggle valves with 1 2 3 / click, Space to blow! ('+S.rounds+'/6)');}
+function setupKaraoke(){S.pitch=50;S.targetPitch=50;S.zoneT=0;S.progress=0;
+ add(box(8.6,3.6,0.3,0x831843),0,0.9,-2.4);
+ S.targetLine=add(basicBox(8.2,0.14,0.14,0xfacc15),0,0.9,-2.15);
+ S.pitchBall=add(sph(0.38,0xf472b6),-3.2,0.9,-1.6);
+ S.avatar=makeAvatar(0xec4899);S.avatar.position.set(3.1,-1.5,1.2);world.add(S.avatar);
+ setMsg('Sing! Use ↑ ↓ (or W/S) to glide your pink pitch ball onto the yellow melody line. Stay in tune to fill the meter!');}
+function setupPaintGrid(T){S.sel=0;S.cells=[];S.targetCells=[];
+ var n=T==='mosaic'?5:4,rows=T==='mosaic'?5:3;
+ // pattern: heart-ish / symmetric design
+ for(var r=0;r<rows;r++)for(var c=0;c<n;c++){var t;
+  if(T==='mosaic')t=(Math.abs(c-2)+Math.abs(r-2)<=2)?0:((c+r)%2?1:3);
+  else t=[0,1,2,3][(c+rows-r)%4];
+  S.targetCells.push(t);S.cells.push(-1);
+  var x=(c-(n-1)/2)*1.55,y=(rows/2-r)*1.35-0.3;
+  var cell=T==='mosaic'?add(box(1.4,1.2,0.35,0xe2e8f0),x,y,-0.8,true,{i:S.cells.length-1})
+                       :add(box(1.45,1.2,0.3,0xf8fafc),x,y,-0.8,true,{i:S.cells.length-1});
+  // preview dot of target colour in corner
+  add(sph(0.16,PAL[t]),x+0.5,y+0.42,-0.5);}
+ for(var p=0;p<4;p++)add(sph(0.42,PAL[p]),-2.7+p*1.8,-1.55,2.2,true,{pal:p});
+ setMsg((T==='mosaic'?'Recreate the mosaic pattern':'Splatter the canvas zones')+' — corner dot shows target colour. Keys 1-4 / click paint pots to pick '+PALN[S.sel]+', click tiles to paint!');}
+function setupSculpture(){S.cells=[];S.keep=[];
+ var pat=['.XX.X.','XXXXX','XXXXX','.XXX.','..X..']; // heart-ish 5x5 (rows top->bottom)
+ for(var r=0;r<5;r++)for(var c=0;c<5;c++){var keep=pat[r][c]==='X';S.keep.push(keep);S.cells.push(true);
+  add(box(1.05,1.05,1.05,0xa8a29e),(c-2)*1.18,(2-r)*1.18-0.1,-0.6,true,{i:r*5+c});}
+ S.overcuts=0;setMsg('Chisel away stone to reveal the heart statue. Click blocks to remove — but never chisel the statue itself (3 mistakes = cracked!)');}
+function setupPottery(){S.rings=[];S.radii=[];S.targetRadii=[];S.selRing=0;
+ add(cyl(1.7,1.9,0.35,0x64748b),0,-1.35,0);
+ for(var i=0;i<6;i++){var t=1+ri(4);S.targetRadii.push(t);S.radii.push(1+ri(4));
+  var ringMesh=add(cyl(0.8,0.8,0.42,0xc2410c,24),0,-1.0+i*0.46,0,true,{i:i});S.rings.push(ringMesh);
+  var ghost=add(torus(0.8,0.035,0xfacc15),0,-1.0+i*0.46,0);ghost.rotation.x=Math.PI/2;ghost.scale.setScalar(0.55+t*0.28);}
+ if(S.radii.every(function(v,i){return v===S.targetRadii[i];}))S.radii[0]=S.radii[0]%4+1;refreshPottery();setMsg('The wheel spins! ← → / click selects a clay ring, ↑ ↓ widens/narrows it to match the yellow ghost vase.');}
+function refreshPottery(){var ok=0;S.rings.forEach(function(m,i){m.scale.set(0.55+S.radii[i]*0.28,1,0.55+S.radii[i]*0.28);
+ m.material=mat(i===S.selRing?0xf97316:0xc2410c);if(S.radii[i]===S.targetRadii[i])ok++;});
+ if(ok===6&&S.started)levelWin('A perfect vase! The ghost silhouette matches.');
+ else if(S.started)setMsg('Rings matching: '+ok+'/6 • Selected ring '+(S.selRing+1)+' (bottom=1). ↑ ↓ to shape.');}
+function setupStained(){S.sel=0;S.cells=[];S.targetCells=[];S.panes=[];
+ add(torus(3.1,0.22,0x451a03),0,0.55,-1.0);
+ for(var i=0;i<12;i++){var a=i/12*Math.PI*2,t=i%4;S.targetCells.push(t);S.cells.push(-1);
+  var x=Math.cos(a)*2.05,y=0.55+Math.sin(a)*2.05;
+  var pane=add(box(1.15,1.15,0.22,0xe2e8f0),x,y,-1.0,true,{i:i});pane.rotation.z=a;S.panes.push(pane);
+  add(sph(0.17,PAL[t]),Math.cos(a)*2.85,0.55+Math.sin(a)*2.85,-0.7);}
+ S.targetCells.push(3);S.cells.push(-1);
+ add(cyl(0.85,0.85,0.25,0xe2e8f0,24),0,0.55,-1.0,true,{i:12}).rotation.x=Math.PI/2;
+ add(sph(0.17,PAL[3]),0,0.55,-0.55);
+ for(var p=0;p<4;p++)add(sph(0.42,PAL[p]),-2.7+p*1.8,-1.9,2.0,true,{pal:p});
+ setMsg('Fill the rose window: outer dots show each pane\'s glass colour. Keys 1-4 pick colour, click panes to glaze!');}
+function setupGraffiti(){S.points=[];S.done=[];S.overspray=0;
+ add(box(9.2,4.6,0.35,0x9a3412),0,0.75,-1.6);
+ for(var i=0;i<16;i++){var a=i/16*Math.PI*2;
+  var x=Math.cos(a)*2.9,y=0.75+Math.sin(a)*1.55;
+  S.points.push([x,y]);S.done.push(false);
+  add(sph(0.2,0xf8fafc),x,y,-1.3,true,{i:i});}
+ S.sprayCan=add(cyl(0.28,0.28,0.85,0x22c55e),3.9,-1.0,1.6);
+ setMsg('Spray the tag! Click each white outline dot to spray it green. Clicking bare wall = overspray penalty.');}
+function setupFashion(){S.cats=['Top','Bottom','Shoes','Hat'];
+ S.options=[[['Red','Sporty'],['Blue','Elegant'],['Green','Sporty']],
+            [['Red','Elegant'],['Blue','Sporty'],['Yellow','Elegant']],
+            [['Green','Elegant'],['Red','Sporty'],['Blue','Elegant']],
+            [['Yellow','Sporty'],['Red','Elegant'],['Blue','Sporty']]];
+ S.brief=[pick(['Red','Blue','Green','Yellow']),pick(['Sporty','Elegant'])];
+ S.choice=[-1,-1,-1,-1];S.marker=0;S.markerDir=1;S.posed=false;
+ S.avatar=makeAvatar(0xec4899);S.avatar.position.set(0,-1.5,-1.6);S.avatar.scale.setScalar(1.5);world.add(S.avatar);
+ add(box(2.2,0.18,7.5,0xbe185d),0,-1.5,1.2);
+ var colMap={Red:0xef4444,Blue:0x3b82f6,Green:0x22c55e,Yellow:0xfacc15};
+ S.colMap=colMap;
+ for(var c=0;c<4;c++)for(var o=0;o<3;o++){
+  var x=-4.8+c*3.2,z=2.9;
+  var m=add(box(1.05,1.05,0.6,colMap[S.options[c][o][0]]),x,-0.75+o*0.0,z-o*0.0,true,{c:c,o:o});
+  m.position.y=-1.0;m.position.x=x+(o-1)*1.15;m.scale.setScalar(0.82);}
+ add(basicBox(7.5,0.22,0.22,0x334155),0,2.85,1.2);add(basicBox(1.5,0.3,0.3,0x22c55e),0,2.85,1.2);
+ S.markerMesh=add(sph(0.3,0xfacc15),0,2.85,1.2);
+ setMsg('Theme brief: '+S.brief[0]+' + '+S.brief[1]+'. Click one item per row group (Top | Bottom | Shoes | Hat, left→right), then Space to pose in the green!');}
+function setupDesign(T){var n=T==='park'?5:4,rows=4;S.grid=[];S.n=n;S.rows=rows;S.cellMeshes=[];
+ for(var r=0;r<rows;r++)for(var c=0;c<n;c++){S.grid.push(0);
+  var x=(c-(n-1)/2)*1.75,z=(r-(rows-1)/2)*1.6;
+  var baseCol=T==='interior'?0xd6b48c:T==='garden'?(c<2?0xfde68a:0x365314):0x4ade80;
+  if(T==='garden'&&r===3)baseCol=0x38bdf8;
+  if(T==='interior'&&r===0)baseCol=0xbae6fd;
+  var m=add(box(1.6,0.22,1.45,baseCol),x,-1.35,z,true,{i:r*n+c});S.cellMeshes.push(m);}
+ S.props=[];
+ var brief={interior:'Click floor to cycle: empty→Bed→Desk→Sofa→Plant→Table. Brief: Bed against a wall, Desk by window (top row), Sofa+Table together, a Plant. Space to score (need 70+)!',
+  garden:'Click beds to cycle: empty→Sunflower→Fern→Tomato→Lily. Sunflowers/Tomatoes love sun (left), Ferns love shade (right), Lilies love water (bottom row). Space to score (need 70+)!',
+  park:'Click plots to cycle: grass→Path→Tree→Bench→Pond (costs 1/2/1/4, budget 22). Benches beside paths, trees beside pond, long connected path. Space to score (need 70+)!'}[T];
+ setMsg(brief);}
+function designProp(T,type,x,z){var g=new THREE.Group();g.position.set(x,-1.2,z);
+ if(T==='interior'){if(type===1){var b=box(1.4,0.45,1.1,0x3b82f6);b.position.y=0.25;g.add(b);var p=box(0.5,0.2,0.9,0xffffff);p.position.set(-0.4,0.55,0);g.add(p);}
+  else if(type===2){var d=box(1.3,0.15,0.8,0x92400e);d.position.y=0.65;g.add(d);}
+  else if(type===3){var s=box(1.45,0.65,0.8,0xec4899);s.position.y=0.35;g.add(s);}
+  else if(type===4){var pot=cyl(0.3,0.24,0.5,0xc2410c);pot.position.y=0.25;g.add(pot);var lv=sph(0.45,0x22c55e);lv.position.y=0.85;g.add(lv);}
+  else if(type===5){var t=cyl(0.55,0.55,0.12,0xd97706);t.position.y=0.6;g.add(t);}}
+ else if(T==='garden'){var cols=[0,0xfacc15,0x16a34a,0xef4444,0xf9a8d4];
+  var stem=cyl(0.07,0.09,0.8,0x16a34a);stem.position.y=0.4;g.add(stem);
+  var head=type===2?cone(0.5,1.0,0x16a34a):sph(0.42,cols[type]);head.position.y=1.0;g.add(head);}
+ else{if(type===1){var pth=box(1.6,0.1,1.45,0xd6b48c);pth.position.y=0.08;g.add(pth);}
+  else if(type===2){var tr=cyl(0.14,0.18,0.9,0x92400e);tr.position.y=0.45;g.add(tr);var cr=sph(0.62,0x15803d);cr.position.y=1.25;g.add(cr);}
+  else if(type===3){var bn=box(1.25,0.18,0.5,0x92400e);bn.position.y=0.45;g.add(bn);}
+  else if(type===4){var pd=cyl(0.72,0.72,0.14,0x38bdf8,24);pd.position.y=0.1;g.add(pd);}}
+ world.add(g);return g;}
+function refreshDesign(){var T=CFG.mechanic;S.props.forEach(function(p){if(p)world.remove(p);});S.props=[];
+ S.grid.forEach(function(v,i){if(!v){S.props.push(null);return;}
+  var c=i%S.n,r=Math.floor(i/S.n);
+  S.props.push(designProp(T,v,(c-(S.n-1)/2)*1.75,(r-(S.rows-1)/2)*1.6));});}
+function scoreDesign(){var T=CFG.mechanic,g=S.grid,n=S.n,score=0,notes=[];
+ function at(c,r){return (c<0||r<0||c>=n||r>=S.rows)?-1:g[r*n+c];}
+ function count(v){return g.filter(function(x){return x===v;}).length;}
+ if(T==='interior'){var bedOk=false,deskOk=false,sofaTable=false;
+  for(var r=0;r<S.rows;r++)for(var c=0;c<n;c++){var v=at(c,r);
+   if(v===1&&(c===0||c===n-1||r===0||r===S.rows-1))bedOk=true;
+   if(v===2&&r===0)deskOk=true;
+   if(v===3&&[at(c+1,r),at(c-1,r),at(c,r+1),at(c,r-1)].indexOf(5)>=0)sofaTable=true;}
+  if(count(1)>=1)score+=15; if(bedOk){score+=20;notes.push('Bed by wall ✓');}
+  if(deskOk){score+=25;notes.push('Desk by window ✓');}
+  if(sofaTable){score+=25;notes.push('Sofa+table ✓');}
+  if(count(4)>=1){score+=15;notes.push('Plant ✓');}}
+ else if(T==='garden'){var good=0,plants=0;
+  for(var r2=0;r2<S.rows;r2++)for(var c2=0;c2<n;c2++){var v2=at(c2,r2);if(!v2)continue;plants++;
+   if((v2===1||v2===3)&&c2<2)good++; else if(v2===2&&c2>=2)good++; else if(v2===4&&r2===3)good++;}
+  score=plants?Math.round(good/Math.max(plants,6)*100):0;notes.push(good+'/'+plants+' plants happy');}
+ else{var cost=count(1)*1+count(2)*2+count(3)*1+count(4)*4;
+  var benchOk=0,benchTot=count(3),treePond=0;
+  for(var r3=0;r3<S.rows;r3++)for(var c3=0;c3<n;c3++){var v3=at(c3,r3),nb=[at(c3+1,r3),at(c3-1,r3),at(c3,r3+1),at(c3,r3-1)];
+   if(v3===3&&nb.indexOf(1)>=0)benchOk++;
+   if(v3===2&&nb.indexOf(4)>=0)treePond++;}
+  score=Math.min(30,count(1)*5)+(benchTot?Math.round(benchOk/benchTot*25):0)+Math.min(25,treePond*13)+(count(4)>=1?20:0);
+  if(cost>22){score-= (cost-22)*4;notes.push('Over budget! cost '+cost+'/22');}else notes.push('Cost '+cost+'/22');
+  notes.push(benchOk+' benches by path, '+treePond+' trees by pond');}
+ addScore(Math.max(0,score));
+ if(score>=70)levelWin('Design score '+score+'! '+notes.join(' • '));
+ else setMsg('Design score '+score+'/100 (need 70). '+notes.join(' • ')+' Keep tweaking, then Space again.');}
+
+/* ---------- input ---------- */
+function handleClick(data,mesh){if(!S.started||S.over)return;var T=CFG.mechanic;
+ if(data.pal!==undefined){S.sel=data.pal;tone(NOTES[data.pal],0.15,'triangle',0.15);setMsg('Colour: '+PALN[S.sel]+'. Click tiles/panes to paint.');return;}
+ if(T==='portal'){if(S.portals.length>=2)S.portals=[];
+  if(S.walls[data.c+','+data.r]){setMsg('Cannot place a portal inside a wall!');return;}
+  S.portals.push([data.c,data.r]);
+  var pm=add(torus(0.42,0.09,S.portals.length===1?0x06b6d4:0xa855f7),(data.c-3)*1.05,-0.8,(data.r-3)*1.05);
+  tone(700+S.portals.length*200,0.25,'sine',0.2);
+  setMsg(S.portals.length===1?'Portal A placed! Click another tile for Portal B.':'Portals linked! Move with arrow keys through them.');return;}
+ if(T==='laser'){S.mirrors[data.i].a=1-S.mirrors[data.i].a;tone(900,0.12,'square',0.1);drawLaser();return;}
+ if(T==='prism'){S.angle=(S.angle+15)%360;tone(500+S.angle,0.15,'triangle',0.15);drawPrism();return;}
+ if(T==='perspective'){S.blocks[data.i]=(S.blocks[data.i]+1)%3;tone(400+data.i*80,0.15,'triangle',0.15);refreshPerspective();return;}
+ if(T==='magnet'){S.polarity[data.i]*=-1;refreshMagnets();tone(S.polarity[data.i]>0?300:700,0.2,'square',0.12);
+  setMsg('Magnet '+(data.i+1)+' now '+(S.polarity[data.i]>0?'ATTRACTS (red)':'REPELS (blue)')+'. Space to launch!');return;}
+ if(T==='domino'){S.placed[data.i]=!S.placed[data.i];S.slots[data.i].visible=S.placed[data.i];S.slots[data.i].rotation.x=0;
+  tone(500,0.1,'square',0.1);setMsg('Dominoes placed: '+S.placed.filter(Boolean).length+'/'+S.placed.length+'. Fill all, then Space!');return;}
+ if(T==='marble'){S.dirs[data.i]=(S.dirs[data.i]+1)%4;refreshRamps();tone(600,0.1,'triangle',0.12);return;}
+ if(T==='gear'){S.sizes[data.i]=(S.sizes[data.i]+1)%3;refreshGears();tone(300+data.i*60,0.12,'square',0.1);return;}
+ if(T==='pipe'){S.rots[data.i]=(S.rots[data.i]+1)%4;tone(700,0.1,'sine',0.12);refreshPipes();return;}
+ if(T==='circuit'){S.sw[data.i]=!S.sw[data.i];tone(S.sw[data.i]?880:440,0.15,'square',0.12);refreshCircuit();return;}
+ if(T==='binary'){S.bits[data.i]=1-S.bits[data.i];tone(400+data.i*70,0.12,'square',0.1);refreshBinary();return;}
+ if(T==='memoryTower'||T==='simon'||T==='tabla'){if(S.playing)return;
+  flashPad(data.i,T);S.input.push(data.i);var idx=S.input.length-1;
+  if(S.input[idx]!==S.seq[idx]){addScore(-50);setMsg('Wrong note! Watch again…');S.input=[];setTimeout(function(){playSeq(T);},900);return;}
+  addScore(40);
+  if(S.input.length===S.seq.length)levelWin('Sequence perfect! Great memory.');
+  else setMsg('Correct… '+S.input.length+'/'+S.seq.length);return;}
+ if(T==='beatbox'){S.steps[data.i]=(S.steps[data.i]+1)%4;refreshBeatbox();
+  playBeatSound(S.steps[data.i]);return;}
+ if(T==='drums'||T==='piano'||T==='dance'||T==='fireworks'){hitLane(data.i);return;}
+ if(T==='guitar'){S.selChord=data.i;tone(300+data.i*60,0.15,'triangle',0.15);
+  setMsg('Chord '+S.chords[data.i]+' selected. '+(data.i===S.want?'Now Space to strum in the green!':'But the song wants '+S.chords[S.want]+'…'));return;}
+ if(T==='trumpet'){S.valves[data.i]=!S.valves[data.i];refreshValves();tone(500+data.i*100,0.1,'square',0.1);return;}
+ if(T==='splatter'||T==='mosaic'){var i=data.i;S.cells[i]=S.sel;
+  objs[i].material=mat(PAL[S.sel]);noiseHit(800,0.12,0.15);
+  burst(objs[i].position.clone(),PAL[S.sel],12,3);checkPaint();return;}
+ if(T==='stained'){S.cells[data.i]=S.sel;objs[data.i].material=new THREE.MeshBasicMaterial({color:PAL[S.sel]});
+  tone(700+data.i*30,0.2,'triangle',0.14);checkPaint();return;}
+ if(T==='sculpture'){var i2=data.i;if(!S.cells[i2])return;
+  if(S.keep[i2]){S.overcuts++;objs[i2].material=mat(0xef4444);noiseHit(300,0.2,0.3);
+   if(S.overcuts>=3){gameOver(false,'The statue cracked from over-cutting!');return;}
+   setMsg('Careful! That is the statue itself. Mistakes: '+S.overcuts+'/3');return;}
+  S.cells[i2]=false;objs[i2].visible=false;noiseHit(1200,0.1,0.2);addScore(30);
+  var left=S.cells.filter(function(v,j){return v&&!S.keep[j];}).length;
+  if(left===0)levelWin('The heart statue is revealed! Beautiful work.');
+  else setMsg('Chiselled! '+left+' excess blocks remain.');return;}
+ if(T==='pottery'){S.selRing=data.i;refreshPottery();return;}
+ if(T==='graffiti'){var i3=data.i;if(S.done[i3])return;S.done[i3]=true;
+  objs[i3].material=new THREE.MeshBasicMaterial({color:0x22c55e});objs[i3].scale.setScalar(1.7);
+  noiseHit(5000,0.25,0.12);addScore(40);
+  var done=S.done.filter(Boolean).length;
+  if(done===S.done.length)levelWin('Tag complete! The wall pops with colour.');
+  else setMsg('Sprayed '+done+'/'+S.done.length+' outline points.');return;}
+ if(T==='fashion'){S.choice[data.c]=data.o;tone(600+data.c*80,0.15,'triangle',0.15);
+  setMsg(S.cats[data.c]+': '+S.options[data.c][data.o].join(' ')+' chosen. '+
+   (S.choice.indexOf(-1)>=0?'Pick all 4 categories.':'Outfit complete — Space to pose in the green!'));return;}
+ if(T==='interior'||T==='garden'||T==='park'){var max=T==='interior'?6:5;
+  S.grid[data.i]=(S.grid[data.i]+1)%max;refreshDesign();tone(500,0.1,'triangle',0.12);return;}
+}
+function checkPaint(){var ok=0;S.cells.forEach(function(v,i){if(v===S.targetCells[i])ok++;});
+ if(ok===S.cells.length)levelWin(CFG.mechanic==='stained'?'Light pours through the rose window!':'Artwork complete! Gallery-worthy.');
+ else setMsg('Matching: '+ok+'/'+S.cells.length+' • Colour: '+PALN[S.sel]+' (keys 1-4)');}
+function refreshValves(){S.valveMeshes.forEach(function(v,i){v.position.y=S.valves[i]?0.45:0.75;v.material=mat(S.valves[i]?0xf59e0b:0xfde68a);});}
+function playBeatSound(v){if(v===1)tone(85,0.3,'sine',0.45);else if(v===2)noiseHit(7000,0.08,0.18);else if(v===3)noiseHit(1800,0.14,0.3);}
+function handleKey(code){if(!S.started||S.over)return;var T=CFG.mechanic;
+ if(code.indexOf('Digit')===0){var d=parseInt(code.slice(5))-1;
+  if(T==='binary'&&d<6){handleClick({i:d});return;}
+  if((T==='splatter'||T==='mosaic'||T==='stained')&&d<4){handleClick({pal:d});return;}
+  if(T==='guitar'&&d<4){handleClick({i:d});return;}
+  if(T==='trumpet'&&d<3){handleClick({i:d});return;}
+  if(T==='fireworks'&&d<6){hitLane(d);return;}
+  if(T==='simon'&&d<4){handleClick({i:d});return;}}
+ if(T==='drums'){var dm={KeyD:0,KeyF:1,KeyJ:2,KeyK:3};if(dm[code]!==undefined)hitLane(dm[code]);return;}
+ if(T==='piano'){var pm={KeyA:0,KeyS:1,KeyD:2,KeyF:3,KeyG:4,KeyH:5,KeyJ:6};if(pm[code]!==undefined)hitLane(pm[code]);return;}
+ if(T==='dance'){var dn={ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};if(dn[code]!==undefined)hitLane(dn[code]);return;}
+ if(T==='tabla'){var tm={KeyD:0,KeyF:1,KeyJ:2,KeyK:3};if(tm[code]!==undefined)handleClick({i:tm[code]});return;}
+ if((T==='ballMaze'||T==='portal')&&DIRS[code]){var d2=DIRS[code],nx=S.px+d2[0],nz=S.pz+d2[1];
+  S.cube.rotation.z=-d2[0]*0.12;S.cube.rotation.x=d2[1]*0.12;
+  if(nx<0||nz<0||nx>6||nz>6||S.walls[nx+','+nz]){tone(160,0.12,'square',0.1);return;}
+  S.px=nx;S.pz=nz;tone(420,0.08,'triangle',0.08);
+  if(T==='portal'&&S.portals.length===2){var p=S.portals;
+   if(S.px===p[0][0]&&S.pz===p[0][1]){S.px=p[1][0];S.pz=p[1][1];tone(1200,0.3,'sine',0.2);burst(S.ball.position.clone(),0xa855f7,24,4);}
+   else if(S.px===p[1][0]&&S.pz===p[1][1]){S.px=p[0][0];S.pz=p[0][1];tone(1200,0.3,'sine',0.2);}}
+  S.ball.position.set((S.px-3)*1.05,-0.95,(S.pz-3)*1.05);addScore(5);
+  if(T==='ballMaze'&&S.pits.indexOf(S.px+','+S.pz)>=0){S.px=0;S.pz=0;S.ball.position.set(-3.15,-0.95,-3.15);
+   addScore(-60);setMsg('Into a pit! Back to the start.');tone(180,0.4,'sawtooth',0.15);return;}
+  if(S.px===6&&S.pz===6)levelWin(T==='portal'?'Escaped through the portals!':'Maze solved! The cube settles.');
+  return;}
+ if(T==='prism'&&(code==='ArrowLeft'||code==='ArrowRight')){S.angle=(S.angle+(code==='ArrowRight'?15:-15)+360)%360;drawPrism();return;}
+ if(T==='shadow'){if(code==='ArrowLeft')S.rotY-=15;else if(code==='ArrowRight')S.rotY+=15;
+  else if(code==='ArrowUp')S.rotX-=15;else if(code==='ArrowDown')S.rotX+=15;
+  else if(code==='Space'){var dy=Math.abs(((S.rotY-S.targetY)%360+540)%360-180),dx=Math.abs(S.rotX-S.targetX);
+   if(dy<=15&&dx<=15)levelWin('Shadow matched perfectly!');
+   else{addScore(-40);setMsg('Not quite — shadow is off by about '+Math.round(dy)+'°. Keep rotating!');}return;}
+  S.sculpt.rotation.set(S.rotX*Math.PI/180,S.rotY*Math.PI/180,0);tone(500,0.06,'triangle',0.06);return;}
+ if((T==='stairs'||T==='origami')&&DIRS[code]){var want=S.seq[S.step];
+  if(code===want||code==='Key'+want.slice(5)){S.step++;addScore(50);tone(NOTES[S.step%8],0.2,'triangle',0.16);
+   if(T==='stairs')placeStairAvatar();else{S.paper.rotation.y+=0.5;S.paper.scale.multiplyScalar(0.94);S.flap.rotation.z+=0.6;}
+   if(S.step>=S.seq.length)levelWin(T==='stairs'?'You climbed the impossible stairs!':'Paper crane folded! It takes flight.');
+   else setMsg((T==='stairs'?'Step '+S.step+'! Next: ':'Fold '+(S.step+1)+'/'+S.seq.length+': ')+arrowName(S.seq[S.step]));}
+  else{addScore(-30);tone(170,0.25,'sawtooth',0.12);setMsg('Wrong direction! Needed '+arrowName(want)+'.');}
+  return;}
+ if(T==='pottery'){if(code==='ArrowLeft')S.selRing=Math.max(0,S.selRing-1);
+  else if(code==='ArrowRight')S.selRing=Math.min(5,S.selRing+1);
+  else if(code==='ArrowUp')S.radii[S.selRing]=Math.min(4,S.radii[S.selRing]+1);
+  else if(code==='ArrowDown')S.radii[S.selRing]=Math.max(1,S.radii[S.selRing]-1);
+  else return;refreshPottery();tone(350+S.selRing*50,0.1,'sine',0.1);return;}
+ if(code==='Space'){spaceAction();}}
+function spaceAction(){var T=CFG.mechanic;
+ if(T==='magnet'){if(!S.launched){S.launched=true;S.vx=4.0;S.vz=0;tone(300,0.2,'sawtooth',0.12);setMsg('Orb launched! Magnets bend its path…');}
+  else{S.launched=false;S.bx=-4.6;S.bz=0;S.vx=0;S.vz=0;S.ball.position.set(-4.6,-0.95,0);setMsg('Orb reset. Flip magnets, then Space to launch.');}return;}
+ if(T==='domino'){var gap=S.placed.indexOf(false);
+  var upto=gap<0?S.slots.length:gap;
+  S.slots.forEach(function(d,i){if(i<upto)setTimeout(function(){d.rotation.x=-1.35;tone(300+i*40,0.1,'square',0.12);},i*160);});
+  setTimeout(function(){if(gap<0){tone(1568,0.6,'triangle',0.25);levelWin('Chain complete — the bell rings!');}
+   else setMsg('Chain stopped at the gap (pad '+(gap+1)+')! Fill it and try again.');},upto*160+350);return;}
+ if(T==='marble'){if(S.rolling)return;S.rolling=true;var ok=S.dirs.every(function(v,i){return v===S.correct[i];});
+  var pts=[[-5.6,2.6,-2.4]].concat(S.rampPos).concat([[4.9,-0.6,2.6]]);
+  var seg=0,t0=performance.now();
+  var iv=setInterval(function(){var t=(performance.now()-t0)/450;
+   if(t>=1){seg++;t0=performance.now();t=0;tone(500+seg*70,0.12,'triangle',0.14);
+    if(seg>=pts.length-1||(!ok&&seg>=3)){clearInterval(iv);S.rolling=false;
+     if(ok&&seg>=pts.length-1)levelWin('Marble run complete — splash into the cup!');
+     else{S.ball.position.set(-5.6,2.6,-2.4);setMsg('Marble fell off! Check ramp arrows (green = correct) and drop again.');}
+     return;}}
+   var a=pts[seg],b=pts[seg+1];
+   S.ball.position.set(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+Math.sin(t*Math.PI)*0.25,a[2]+(b[2]-a[2])*t);},30);return;}
+ if(T==='gear'){var ok2=S.sizes.every(function(v,i){return v===S.targetSizes[i];});
+  S.spinning=true;setTimeout(function(){S.spinning=false;
+   if(ok2)levelWin('Gears mesh — the clock ticks again!');
+   else setMsg('Gears jam! Match each gear size to its yellow ring.');},1600);
+  tone(ok2?880:200,0.4,'square',0.12);return;}
+ if(T==='binary'){if(S.binVal===S.target)levelWin('Vault unlocked! '+S.target+' in binary is '+S.bits.join('')+'.');
+  else{addScore(-40);setMsg(S.binVal+' ≠ '+S.target+'. '+(S.binVal<S.target?'You need more value.':'Too much value.'));tone(200,0.3,'sawtooth',0.12);}return;}
+ if(T==='beatbox'){var i=0;var iv2=setInterval(function(){if(i>=8){clearInterval(iv2);
+    var match=S.steps.filter(function(v,j){return v===S.targetSteps[j];}).length;
+    if(match===8)levelWin('Loop perfect! Beatbox champion.');
+    else setMsg('Loop matches '+match+'/8 steps. Adjust and play again!');return;}
+   playBeatSound(S.steps[i]);S.stepMeshes[i].scale.setScalar(1.25);
+   (function(m){setTimeout(function(){m.scale.setScalar(1);},220);})(S.stepMeshes[i]);i++;},340);return;}
+ if(T==='guitar'){if(S.selChord!==S.want){setMsg('Wrong chord! The song wants '+S.chords[S.want]+'.');tone(180,0.3,'sawtooth',0.12);return;}
+  var inGreen=Math.abs(S.marker)<0.14;
+  S.chordFreq[S.chords[S.want]].forEach(function(f,i){tone(f,0.7,'triangle',0.18,i*0.05);});
+  if(inGreen){S.rounds++;addScore(150);burst(new THREE.Vector3(0,1.5,1),0xfacc15,20,4);
+   if(S.rounds>=5)levelWin('Song complete! Guitar hero!');
+   else{S.want=ri(4);S.selChord=-1;setMsg('Strummed on beat! '+S.rounds+'/5 — next chord: '+S.chords[S.want]+' (key '+(S.want+1)+')');}}
+  else setMsg('Off the beat! Strum when the marker is in the green zone.');return;}
+ if(T==='trumpet'){var want=S.notesList[S.want][2];
+  var ok3=S.valves.every(function(v,i){return v===(want.indexOf(i)>=0);});
+  var freq=[262,294,330,349,392,440,466][S.want];
+  tone(ok3?freq:freq*0.94,0.65,'sawtooth',0.14);
+  if(ok3){S.rounds++;addScore(140);burst(new THREE.Vector3(3.6,0.8,0),0xfbbf24,18,4);
+   if(S.rounds>=6)levelWin('Trumpet solo complete! Bravo!');
+   else{S.want=ri(S.notesList.length);S.valves=[false,false,false];refreshValves();trumpetMsg();}}
+  else setMsg('Wrong fingering — that note sounds off. Need: '+S.notesList[S.want][1]);return;}
+ if(T==='fashion'){if(S.choice.indexOf(-1)>=0){setMsg('Pick an item from all 4 groups first!');return;}
+  var score=0;S.choice.forEach(function(o,c){var opt=S.options[c][o];
+   if(opt[0]===S.brief[0])score+=15;if(opt[1]===S.brief[1])score+=10;});
+  var pose=Math.abs(S.marker)<0.16?20:0;score+=pose;addScore(score);
+  S.avatar.rotation.y+=Math.PI*2;tone(880,0.4,'triangle',0.18);
+  if(score>=75)levelWin('Runway score '+score+'! The crowd loves the '+S.brief[0]+' '+S.brief[1]+' look!');
+  else setMsg('Runway score '+score+' (need 75). Brief: '+S.brief[0]+' + '+S.brief[1]+'. Restyle and pose in the green!');return;}
+ if(T==='interior'||T==='garden'||T==='park'){scoreDesign();return;}
+ if(T==='laser')drawLaser(); if(T==='perspective')refreshPerspective();
+}
+/* pointer */
+var ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),dragging=false;
+function pointerHit(e){mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;
+ ray.setFromCamera(mouse,camera);var hits=ray.intersectObjects(objs);
+ if(hits.length)handleClick(hits[0].object.userData.data,hits[0].object);
+ else if(CFG.mechanic==='graffiti'&&S.started){S.overspray++;addScore(-15);noiseHit(5000,0.15,0.08);
+  setMsg('Overspray on bare wall! (-15) Aim for the white dots.');}}
+renderer.domElement.addEventListener('pointerdown',function(e){dragging=true;pointerHit(e);});
+renderer.domElement.addEventListener('pointermove',function(e){if(dragging&&CFG.mechanic==='graffiti')pointerHit(e);});
+addEventListener('pointerup',function(){dragging=false;});
+addEventListener('keydown',function(e){S.keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
+ if(!e.repeat)handleKey(e.code);});
+addEventListener('keyup',function(e){S.keys[e.code]=false;});
+addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+/* touch buttons */
+document.querySelectorAll('[data-k]').forEach(function(b){
+ b.addEventListener('pointerdown',function(e){e.preventDefault();var k=b.getAttribute('data-k');S.keys[k]=true;handleKey(k);});
+ b.addEventListener('pointerup',function(){S.keys[b.getAttribute('data-k')]=false;});});
+/* update loop */
+var clock=new THREE.Clock(),fpsT=0,fpsN=0;
+function update(dt){var T=CFG.mechanic;
+ particles.rotation.y+=dt*0.03;ring.rotation.z+=dt*0.15;
+ bursts=bursts.filter(function(b){b.life-=dt*0.9;b.v.y-=6*dt;b.m.position.addScaledVector(b.v,dt);
+  b.m.scale.setScalar(Math.max(0.01,b.life));if(b.life<=0){scene.remove(b.m);return false;}return true;});
+ if(!S.started||S.over)return;
+ S.time-=dt;if(S.time<=0){S.time=0;gameOver(false,'Out of time on level '+S.level+'.');}
+ if(Math.floor(S.time)!==S.lastSec){S.lastSec=Math.floor(S.time);hud();}
+ if(T==='tilt'){var ax=(S.keys.ArrowRight||S.keys.KeyD?1:0)-(S.keys.ArrowLeft||S.keys.KeyA?1:0);
+  var az=(S.keys.ArrowDown||S.keys.KeyS?1:0)-(S.keys.ArrowUp||S.keys.KeyW?1:0);
+  S.tiltZ+=((-ax*0.22)-S.tiltZ)*dt*6;S.tiltX+=((az*0.22)-S.tiltX)*dt*6;
+  S.board.rotation.z=S.tiltZ;S.board.rotation.x=S.tiltX;
+  S.vx+=ax*7*dt;S.vz+=az*7*dt;S.vx*=0.985;S.vz*=0.985;S.bx+=S.vx*dt;S.bz+=S.vz*dt;
+  if(S.bx>3.8){S.bx=3.8;S.vx*=-0.4;}if(S.bx<-3.8){S.bx=-3.8;S.vx*=-0.4;}
+  if(S.bz>3.8){S.bz=3.8;S.vz*=-0.4;}if(S.bz<-3.8){S.bz=-3.8;S.vz*=-0.4;}
+  S.ball.position.set(S.bx,-0.8,S.bz);S.ball.rotation.x+=S.vz*dt*2;S.ball.rotation.z-=S.vx*dt*2;
+  for(var h=0;h<S.holes.length;h++)if(Math.hypot(S.bx-S.holes[h][0],S.bz-S.holes[h][1])<0.4){
+   S.bx=-3.4;S.bz=-3.4;S.vx=0;S.vz=0;addScore(-60);setMsg('Down a hole! Back to the corner.');tone(170,0.4,'sawtooth',0.14);break;}
+  if(Math.hypot(S.bx-3.4,S.bz-3.4)<0.55)levelWin('Ball home! Gravity mastered.');}
+ if(T==='magnet'&&S.launched){var magPos=[[-1.5,-2.0],[0.6,2.0],[2.6,-1.6]];
+  magPos.forEach(function(p,i){var dx=p[0]-S.bx,dz=p[1]-S.bz,d=Math.max(0.9,Math.hypot(dx,dz));
+   var f=S.polarity[i]*3.0/(d*d);S.vx+=dx/d*f*dt;S.vz+=dz/d*f*dt;});
+  S.vx*=0.998;S.vz*=0.998;S.bx+=S.vx*dt;S.bz+=S.vz*dt;
+  S.ball.position.set(S.bx,-0.95,S.bz);
+  if(Math.hypot(S.bx-4.6,S.bz)<0.75)levelWin('Orb captured by the goal ring! Polarity perfect.');
+  else if(S.bx>5.6||S.bx<-5.6||Math.abs(S.bz)>3.2||(Math.hypot(S.vx,S.vz)<0.12)){S.launched=false;S.bx=-4.6;S.bz=0;S.vx=0;S.vz=0;
+   S.ball.position.set(-4.6,-0.95,0);setMsg('Orb stopped short. Flip a magnet and launch again!');}}
+ if(T==='drums'||T==='piano'||T==='dance'||T==='fireworks'){S.spawnT-=dt;
+  var interval=Math.max(0.42,0.85-S.level*0.1);
+  if(S.spawnT<=0){spawnNote();S.spawnT=interval*(0.7+Math.random()*0.6);}
+  var speed=3.4+S.level*0.5;
+  S.notes=S.notes.filter(function(n){n.z+=speed*dt;n.m.position.z=n.z;n.m.rotation.y+=dt*3;
+   if(n.z>4.6){world.remove(n.m);S.combo=0;setMsg('Missed a note! Hits '+S.hits+'/'+S.need);return false;}return true;});}
+ if(T==='guitar'||T==='fashion'){S.marker+=S.markerDir*dt*1.5;
+  if(S.marker>1){S.marker=1;S.markerDir=-1;}if(S.marker<-1){S.marker=-1;S.markerDir=1;}
+  S.markerMesh.position.x=S.marker*3.6;}
+ if(T==='violin'){if(S.keys.ArrowRight||S.keys.KeyD)S.bowSpeed=Math.min(100,S.bowSpeed+55*dt);
+  if(S.keys.ArrowLeft||S.keys.KeyA)S.bowSpeed=Math.max(0,S.bowSpeed-55*dt);
+  if(S.keys.ArrowUp||S.keys.KeyW)S.pressure=Math.min(100,S.pressure+55*dt);
+  if(S.keys.ArrowDown||S.keys.KeyS)S.pressure=Math.max(0,S.pressure-55*dt);
+  S.zoneT-=dt;if(S.zoneT<=0){S.zoneT=7;S.tSpeed=25+Math.random()*55;S.tPress=25+Math.random()*55;}
+  S.speedBar.position.x=(S.bowSpeed-50)/50*3.1;S.pressBar.position.x=(S.pressure-50)/50*3.1;
+  S.bow.position.x=Math.sin(performance.now()*0.004*(0.5+S.bowSpeed/60))*1.1;
+  var inZone=Math.abs(S.bowSpeed-S.tSpeed)<16&&Math.abs(S.pressure-S.tPress)<16;
+  if(vGain){vGain.gain.value=inZone?0.055:0.018;vOsc.frequency.value=392+S.pressure*1.6;}
+  if(inZone){S.progress+=dt*11;addScore(Math.round(dt*22));
+   if(S.progress>=100){stopViolin();levelWin('A flawless violin performance!');return;}}
+  if(Math.floor(performance.now()/400)!==S.lastMsg){S.lastMsg=Math.floor(performance.now()/400);
+   setMsg('Bow speed zone ~'+Math.round(S.tSpeed)+' (you '+Math.round(S.bowSpeed)+') • Pressure zone ~'+Math.round(S.tPress)+' (you '+Math.round(S.pressure)+') • Melody '+Math.round(S.progress)+'%'+(inZone?' ♪ Pure tone!':''));}}
+ if(T==='karaoke'){if(S.keys.ArrowUp||S.keys.KeyW)S.pitch=Math.min(100,S.pitch+48*dt);
+  if(S.keys.ArrowDown||S.keys.KeyS)S.pitch=Math.max(0,S.pitch-48*dt);
+  S.zoneT-=dt;if(S.zoneT<=0){S.zoneT=4.5;S.targetPitch=18+Math.random()*64;tone(262+S.targetPitch*4.4,0.8,'sine',0.1);}
+  S.targetLine.position.y=-0.7+S.targetPitch/100*3.2;
+  S.pitchBall.position.y=-0.7+S.pitch/100*3.2;
+  var inTune=Math.abs(S.pitch-S.targetPitch)<11;
+  S.pitchBall.material=new THREE.MeshBasicMaterial({color:inTune?0x22c55e:0xf472b6});
+  if(inTune){S.progress+=dt*10;if(S.progress>=100)levelWin('Karaoke star! Perfect pitch all song.');}
+  if(Math.floor(performance.now()/500)!==S.lastMsg){S.lastMsg=Math.floor(performance.now()/500);
+   setMsg((inTune?'♪ In tune! ':'Glide to the yellow line… ')+'Song progress '+Math.round(S.progress)+'%');}}
+ if(T==='pottery')S.rings.forEach(function(m){m.rotation.y+=dt*2.2;});
+ if(T==='gear'&&S.spinning){S.gears.forEach(function(g,i){g.rotation.z+=dt*(i%2?-3:3);});
+  S.clockHand.rotation.z-=dt*2.5;}
+ if(T==='shadow'&&S.sculpt)S.sculpt.rotation.y+=0; // player-controlled
+}
+function animate(){requestAnimationFrame(animate);var dt=Math.min(clock.getDelta(),0.05);
+ update(dt);renderer.render(scene,camera);
+ fpsT+=dt;fpsN++;if(fpsT>3){var fps=fpsN/fpsT;fpsT=0;fpsN=0;
+  if(fps<28&&quality!=='LOW'){quality=quality==='ULTRA'?'HIGH':'LOW';
+   renderer.setPixelRatio(quality==='HIGH'?1.5:1);
+   if(quality==='LOW'){renderer.shadowMap.enabled=false;sun.castShadow=false;}
+   hud();}}}
+setup();hud();animate();
+document.getElementById('startBtn').onclick=function(){audio();S.started=true;S.over=false;
+ document.getElementById('start').style.display='none';setup();hud();};
+document.getElementById('restartBtn').onclick=function(){audio();S.score=0;S.level=1;S.time=95;S.over=false;S.started=true;
+ document.getElementById('over').style.display='none';setup();hud();};
+
+</script></body></html>
