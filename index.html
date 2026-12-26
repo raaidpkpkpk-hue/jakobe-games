@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26af</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ag</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1699,7 +1699,7 @@ function syncRestore(d){
  if(Array.isArray(skIn.owned)||skIn.equipped){
   var ownedU=arr(skCur.owned);arr(skIn.owned).forEach(function(k){if(ownedU.indexOf(k)<0)ownedU.push(k)});
   var eqOut={},eqIn=obj(skIn.equipped),eqCur=obj(skCur.equipped);
-  ['cursor','card','button','loading','badge','hat','cape','character','wings','glasses','aura'].forEach(function(c){
+  ['cursor','card','button','loading','badge','hat','cape','character','wings','glasses','aura','emote'].forEach(function(c){
    var cur=typeof eqCur[c]==='string'?eqCur[c]:null,inc=typeof eqIn[c]==='string'?eqIn[c]:null;
    eqOut[c]=cur||inc||null;if(!eqOut[c])delete eqOut[c]});
   save('skins',{owned:ownedU,equipped:eqOut});
@@ -2978,7 +2978,8 @@ if(window.MutationObserver){
 window.__jakCursorV={active:true,reduced:reduced,state:function(){return state},sound:playCardSound,playerOpen:playerOpen};
 })();
 </script>
-<!-- Build 2026-12-26af: character eyes + head follow the cursor in the hub.
+<!-- Build 2026-12-26ag: soft humble round mascot (not blocky), free skins, wider marketplace, scattered corner category buttons, emote bar + premium emotes.
+     Build 2026-12-26af: character eyes + head follow the cursor in the hub.
      Build 2026-12-26ae: hub = ONE scene window, character center, buttons scattered in corners, panels slide over scene.
      Build 2026-12-26ad: hub = entirely separate window, controllable rotatable character + character skins.
      Build 2026-12-26ac: hub window + Marketplace skins/wardrobe.
@@ -3216,6 +3217,105 @@ html.low-power #jakHub .jh-corner,html.low-power #jakHub .jh-panel{backdrop-filt
  #jakHub .jh-profile .jh-pname{display:none}
 }
 @media (prefers-reduced-motion:reduce){#jakHub .jh-panel,#jakHub .jh-center{transition:none}}
+
+/* ===== Build ag: soft humble mascot, scattered categories, wider panel ===== */
+#jakHub .jh-panel{width:min(640px,58vw)}
+#jakHub .jh-shell.panel-open .jh-center{left:calc(50% - 345px)}
+#jakHub .jh-panel .jh-grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+#jakHub .jh-freebadge{display:inline-block;background:linear-gradient(100deg,#22c55e,#4ade80);color:#052e16;font-weight:950;font-size:11px;letter-spacing:.08em;padding:4px 10px;border-radius:999px;width:max-content}
+#jakHub .jh-navpill{top:0;left:0;transform:none;width:100%;height:100%;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;z-index:6}
+#jakHub .jh-navpill .jh-tabs{display:contents}
+#jakHub .jh-navpill .jh-tab{position:absolute;pointer-events:auto;background:rgba(13,10,26,.78);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:12px 18px;box-shadow:0 14px 34px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-height:48px}
+#jakHub .jh-navpill .jh-tab:hover{background:rgba(60,36,96,.9)}
+#jakHub .jh-navpill .jh-tab.on{background:linear-gradient(100deg,#ffd166,#ff5da2);color:#2a0e1e;border-color:transparent}
+#jakHub .jh-navpill .jh-tab.on::after{display:none}
+#jakHub .jh-tab[data-tab="lobby"]{top:14px;left:50%;transform:translateX(-50%) rotate(-1deg)}
+#jakHub .jh-tab[data-tab="wardrobe"]{top:84px;left:26%;transform:rotate(-3deg)}
+#jakHub .jh-tab[data-tab="market"]{top:84px;right:26%;transform:rotate(3deg)}
+#jakHub .jh-tab[data-tab="stats"]{bottom:128px;left:26%;transform:rotate(2deg)}
+#jakHub .jh-tab[data-tab="spin"]{bottom:128px;right:26%;transform:rotate(-2deg)}
+#jakHub .jh-tab[data-tab="settings"]{top:14px;right:238px;transform:rotate(1.5deg)}
+@media(max-width:1180px){#jakHub .jh-shell.panel-open .jh-center{left:calc(50% - 300px)}
+ #jakHub .jh-tab[data-tab="wardrobe"]{left:23%}#jakHub .jh-tab[data-tab="market"]{right:23%}
+ #jakHub .jh-tab[data-tab="stats"]{left:23%}#jakHub .jh-tab[data-tab="spin"]{right:23%}}
+@media(max-width:900px){
+ #jakHub .jh-navpill{top:66px;left:50%;transform:translateX(-50%);width:96vw;height:auto;padding:6px;background:rgba(13,10,26,.78);border:1px solid rgba(255,255,255,.16);border-radius:999px;box-shadow:0 16px 40px rgba(0,0,0,.45);pointer-events:auto;overflow-x:auto}
+ #jakHub .jh-navpill .jh-tabs{display:flex;justify-content:flex-start}
+ #jakHub .jh-navpill .jh-tab{position:static;transform:none!important;box-shadow:none;background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #jakHub .jh-navpill .jh-tab.on{background:linear-gradient(100deg,#ffd166,#ff5da2)}
+ #jakHub .jh-panel{width:auto}
+}
+/* soft character */
+#jakHub .jh-charbob{width:152px;height:224px;margin-left:-76px;bottom:30px;animation:jakBreathe 3.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes jakBreathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(1.018,.985)}}
+#jakHub .jh-soft{position:absolute;inset:0}
+#jakHub .jh-sbody{position:absolute;left:50%;bottom:16px;width:104px;height:104px;margin-left:-52px;border-radius:48% 48% 46% 46%/58% 58% 42% 42%;box-shadow:inset -14px -18px 28px rgba(0,0,0,.22),inset 10px 14px 24px rgba(255,255,255,.35),0 14px 26px rgba(0,0,0,.35);overflow:hidden}
+#jakHub .jh-belly{position:absolute;left:50%;bottom:8px;width:58px;height:62px;margin-left:-29px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,rgba(255,251,235,.98),rgba(255,240,214,.9));opacity:.95}
+#jakHub .jh-sbody .jh-emblem{top:16px;font-size:26px;z-index:2}
+#jakHub .jh-scarf{position:absolute;left:50%;top:-4px;width:76px;height:24px;margin-left:-38px;border-radius:50%;box-shadow:inset 0 -6px 10px rgba(0,0,0,.18);z-index:3}
+#jakHub .jh-backmark{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-size:34px;opacity:0;z-index:2}
+#jakHub .jh-shead{position:absolute;left:50%;top:2px;width:104px;height:98px;margin-left:-52px;border-radius:50% 50% 48% 48%/54% 54% 46% 46%;box-shadow:inset -12px -14px 24px rgba(214,150,90,.28),inset 10px 12px 22px rgba(255,255,255,.75),0 12px 24px rgba(0,0,0,.3);transform-origin:50% 88%;z-index:4}
+#jakHub .jh-hair{position:absolute;left:6px;right:6px;top:-4px;height:38px;border-radius:50% 50% 46% 46%/90% 90% 30% 30%;box-shadow:inset 0 -8px 12px rgba(0,0,0,.16)}
+#jakHub .jh-hair::before,#jakHub .jh-hair::after{content:"";position:absolute;top:22px;width:30px;height:24px;border-radius:50%;background:inherit}
+#jakHub .jh-hair::before{left:4px}#jakHub .jh-hair::after{right:4px}
+#jakHub .jh-tuft{position:absolute;left:50%;top:-13px;width:26px;height:22px;margin-left:-4px;border-radius:60% 40% 50% 50%;transform:rotate(24deg)}
+#jakHub .jh-ear{position:absolute;top:44px;width:20px;height:26px;border-radius:50%;z-index:-1}
+#jakHub .jh-ear.l{left:-8px}#jakHub .jh-ear.r{right:-8px}
+#jakHub .jh-facewrap{position:absolute;inset:0}
+#jakHub .jh-shead .jh-eyes{top:46%;gap:26px}
+#jakHub .jh-shead .jh-eyes i{width:15px;height:21px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff 0 22%,transparent 24%),radial-gradient(circle at 50% 55%,#3a2b45,#120d1c 72%);box-shadow:0 2px 5px rgba(0,0,0,.25);position:relative}
+#jakHub .jh-brow{position:absolute;top:40%;width:17px;height:9px;border-top:3.5px solid rgba(90,55,35,.75);border-radius:50%}
+#jakHub .jh-brow.l{left:24px;transform:rotate(-7deg)}#jakHub .jh-brow.r{right:24px;transform:rotate(7deg)}
+#jakHub .jh-nose{position:absolute;left:50%;top:62%;width:7px;height:5px;margin-left:-3.5px;border-radius:50%;background:rgba(214,130,90,.65)}
+#jakHub .jh-shead .jh-mouth{top:68%;width:22px;height:11px;border-bottom:4.5px solid #8a4b3a;border-radius:0 0 16px 16px;transition:all .18s ease}
+#jakHub .jh-cheek{position:absolute;top:60%;width:25px;height:15px;border-radius:50%;filter:blur(2.5px);opacity:var(--blush,.55)}
+#jakHub .jh-cheek.l{left:9px}#jakHub .jh-cheek.r{right:9px}
+#jakHub .jh-sarm{position:absolute;top:112px;width:30px;height:58px;border-radius:999px;box-shadow:inset -6px -8px 14px rgba(0,0,0,.2),inset 5px 7px 12px rgba(255,255,255,.3);z-index:5}
+#jakHub .jh-sarm.l{left:8px;transform-origin:50% 10px;transform:rotate(34deg)}
+#jakHub .jh-sarm.r{right:8px;transform-origin:50% 10px;transform:rotate(-34deg)}
+#jakHub .jh-hand{position:absolute;left:50%;bottom:-7px;width:24px;height:24px;margin-left:-12px;border-radius:50%;box-shadow:inset -4px -5px 9px rgba(214,150,90,.35)}
+#jakHub .jh-foot{position:absolute;bottom:2px;width:42px;height:22px;border-radius:50%;box-shadow:inset 0 -7px 12px rgba(0,0,0,.3),0 6px 12px rgba(0,0,0,.35);z-index:3}
+#jakHub .jh-foot.l{left:24px;transform:rotate(-7deg)}#jakHub .jh-foot.r{right:24px;transform:rotate(7deg)}
+#jakHub .jh-cape3d{left:16px;top:74px;width:120px;height:128px;transform:none;z-index:1}
+#jakHub .jh-cape3d i{border-radius:44% 44% 52% 52%/22% 22% 62% 62%}
+#jakHub .jh-wings{top:66px;transform:none;z-index:1}
+#jakHub .jh-hat3d{top:-40px;font-size:52px;transform:translateX(-50%) rotate(-7deg);z-index:6}
+#jakHub .jh-glasses{top:34px;font-size:44px;transform:translateX(-50%);z-index:6}
+#jakHub .jh-heart{position:absolute;font-size:22px;pointer-events:none;z-index:9;animation:jakHeartFloat 1.25s ease-out forwards}
+@keyframes jakHeartFloat{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-86px) scale(1.25) rotate(14deg);opacity:0}}
+#jakHub .jh-zzz{position:absolute;right:16px;top:6px;font-weight:950;font-size:24px;color:#a5f3fc;pointer-events:none;z-index:9;animation:jakHeartFloat 1.8s ease-out forwards}
+#jakHub .jh-stage.poked .jh-charbob{animation:jakGiggle .85s cubic-bezier(.28,1.6,.4,1)}
+@keyframes jakGiggle{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-16px) scale(.94,1.07)}55%{transform:translateY(2px) scale(1.06,.92)}75%{transform:translateY(-8px) scale(.98,1.03)}}
+#jakHub .jh-stage.happy .jh-shead .jh-mouth{width:28px;height:16px;background:rgba(138,75,58,.35)}
+#jakHub .jh-stage.waving .jh-sarm.r{animation:jakWaveSoft .5s ease-in-out 4}
+@keyframes jakWaveSoft{0%,100%{transform:rotate(-34deg)}50%{transform:rotate(-152deg)}}
+#jakHub .jh-stage.jumping .jh-charbob{animation:jakJumpSoft .72s cubic-bezier(.28,1.4,.4,1)}
+@keyframes jakJumpSoft{0%,100%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-54px) scale(.95,1.06)}70%{transform:translateY(3px) scale(1.07,.9)}}
+#jakHub .jh-stage.dancing .jh-charbob{animation:jakDance .55s ease-in-out 6}
+@keyframes jakDance{0%,100%{transform:translateY(0) rotate(-5deg) scale(1.03,.97)}50%{transform:translateY(-18px) rotate(5deg) scale(.97,1.04)}}
+#jakHub .jh-stage.dancing .jh-sarm.l{animation:jakDanceArmL .55s ease-in-out 6}
+#jakHub .jh-stage.dancing .jh-sarm.r{animation:jakDanceArmR .55s ease-in-out 6}
+@keyframes jakDanceArmL{0%,100%{transform:rotate(34deg)}50%{transform:rotate(140deg)}}
+@keyframes jakDanceArmR{0%,100%{transform:rotate(-140deg)}50%{transform:rotate(-34deg)}}
+#jakHub .jh-stage.bowing .jh-charbob{animation:jakBow 1.5s ease-in-out}
+@keyframes jakBow{0%,100%{transform:rotateX(0) translateY(0)}35%,65%{transform:rotateX(24deg) translateY(10px) scale(1.02,.96)}}
+#jakHub .jh-stage.laughing .jh-charbob{animation:jakLaugh .16s ease-in-out 9}
+@keyframes jakLaugh{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+#jakHub .jh-stage.clapping .jh-sarm.l{animation:jakClapL .28s ease-in-out 7}
+#jakHub .jh-stage.clapping .jh-sarm.r{animation:jakClapR .28s ease-in-out 7}
+@keyframes jakClapL{0%,100%{transform:rotate(34deg)}50%{transform:rotate(76deg)}}
+@keyframes jakClapR{0%,100%{transform:rotate(-34deg)}50%{transform:rotate(-76deg)}}
+#jakHub .jh-stage.sleepy .jh-charbob{animation:jakSleepy 1.1s ease-in-out 3}
+@keyframes jakSleepy{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-4deg) translateY(5px) scale(1.02,.97)}}
+#jakHub .jh-stage.rainbowdance .jh-charbob{animation:jakDance .45s ease-in-out 8;filter:hue-rotate(0)}
+#jakHub .jh-emotebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:430px}
+#jakHub .jh-emote{border:1px solid rgba(255,255,255,.28);background:rgba(13,10,26,.72);color:#fff;font:900 13px inherit;padding:9px 12px;border-radius:999px;cursor:pointer;min-height:42px}
+#jakHub .jh-emote:hover{background:rgba(60,36,96,.9)}
+#jakHub .jh-emote.locked{opacity:.75;border-color:rgba(255,209,102,.65)}
+body.jak-ultra #jakHub .jh-charbob,body.jak-ultra #jakHub .jh-stage.poked .jh-charbob{animation:none!important}
+body.jak-ultra #jakHub .jh-navpill .jh-tab{background:#1d1d24;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.jak-ultra #jakHub .jh-shead,body.jak-ultra #jakHub .jh-sbody{box-shadow:none}
+@media (prefers-reduced-motion:reduce){#jakHub .jh-charbob{animation-duration:6s}}
 </style>
 <script>
 (function(){'use strict';if(window.__jakHub)return;window.__jakHub=1;
@@ -3226,6 +3326,11 @@ var RANKS=[[0,'🥉 Bronze'],[100,'🥈 Silver'],[300,'🥇 Gold'],[700,'💠 Pl
 var CATALOG=[
  {cat:'character',title:'🧍 Character Skins',items:[
   {id:'classic',name:'Classic Jakobe',price:0,rarity:'common',sw:'linear-gradient(160deg,#ffd166,#ff5da2 55%,#7c3aed)',desc:'The original Jakobe hero.',pal:{hair:'#3b2314',skin:'#f2c094',torso:'linear-gradient(180deg,#ff5da2,#7c3aed)',arms:'#ff5da2',legs:'#2b2d5c',accent:'#ffd166',emblem:'◆'}},
+  {id:'mint',name:'Mint Cream',price:0,rarity:'common',sw:'linear-gradient(160deg,#d1fae5,#6ee7b7 55%,#0f766e)',desc:'FREE · soft minty cream outfit.',pal:{hair:'#065f46',skin:'#fff3df',torso:'linear-gradient(180deg,#a7f3d0,#34d399)',arms:'#6ee7b7',legs:'#0f766e',accent:'#ecfdf5',emblem:'🍃'}},
+  {id:'peach',name:'Peach Sorbet',price:0,rarity:'common',sw:'linear-gradient(160deg,#ffe4e6,#fda4af 55%,#fb923c)',desc:'FREE · sweet peach sorbet look.',pal:{hair:'#9a3412',skin:'#fff1e0',torso:'linear-gradient(180deg,#fecdd3,#fb923c)',arms:'#fda4af',legs:'#c2410c',accent:'#fff7ed',emblem:'🍑'}},
+  {id:'sky',name:'Sky Blue',price:0,rarity:'common',sw:'linear-gradient(160deg,#e0f2fe,#7dd3fc 55%,#2563eb)',desc:'FREE · gentle sky-blue day.',pal:{hair:'#1e40af',skin:'#fff3df',torso:'linear-gradient(180deg,#bae6fd,#38bdf8)',arms:'#7dd3fc',legs:'#1d4ed8',accent:'#f0f9ff',emblem:'☁️'}},
+  {id:'lavender',name:'Lavender Dream',price:0,rarity:'common',sw:'linear-gradient(160deg,#ede9fe,#c4b5fd 55%,#7c3aed)',desc:'FREE · dreamy lavender hug.',pal:{hair:'#5b21b6',skin:'#fff1e8',torso:'linear-gradient(180deg,#ddd6fe,#a78bfa)',arms:'#c4b5fd',legs:'#6d28d9',accent:'#f5f3ff',emblem:'🪻'}},
+  {id:'lemon',name:'Lemon Drop',price:0,rarity:'common',sw:'linear-gradient(160deg,#fef9c3,#fde047 55%,#f59e0b)',desc:'FREE · sunny little lemon.',pal:{hair:'#a16207',skin:'#fff6df',torso:'linear-gradient(180deg,#fef08a,#facc15)',arms:'#fde047',legs:'#d97706',accent:'#fffbeb',emblem:'🍋'}},
   {id:'rainy',name:'Rainy Hero',price:400,rarity:'rare',sw:'linear-gradient(160deg,#38bdf8,#1d4ed8 60%,#312e81)',desc:'Monsoon-proof blue hero.',pal:{hair:'#0f2a4a',skin:'#eec39a',torso:'linear-gradient(180deg,#38bdf8,#1d4ed8)',arms:'#0284c7',legs:'#172554',accent:'#a5f3fc',emblem:'🌧️'}},
   {id:'sunset',name:'Sunset Rider',price:600,rarity:'rare',sw:'linear-gradient(160deg,#ffd166,#f97316 55%,#be185d)',desc:'Golden-hour rider outfit.',pal:{hair:'#581c0c',skin:'#d99a63',torso:'linear-gradient(180deg,#ffd166,#f97316)',arms:'#ea580c',legs:'#7c2d12',accent:'#fff3c4',emblem:'🌅'}},
   {id:'neon',name:'Neon Cyber',price:800,rarity:'epic',sw:'linear-gradient(160deg,#22d3ee,#0e7490 55%,#111827)',desc:'Cyber neon street style.',pal:{hair:'#22d3ee',skin:'#e8b48c',torso:'linear-gradient(180deg,#111827,#0e7490)',arms:'#164e63',legs:'#030712',accent:'#22d3ee',emblem:'⚡'}},
@@ -3260,6 +3365,8 @@ var CATALOG=[
   {id:'legend',name:'Legend Frame',price:2500,rarity:'legendary',sw:'linear-gradient(135deg,#ff5da2,#a78bfa,#312e81)',desc:'For true Jakobe legends.'}]},
  {cat:'hat',title:'🎩 Wardrobe — Hats',items:[
   {id:'none',name:'No Hat',price:0,rarity:'common',icon:'🚫',sw:'linear-gradient(135deg,#334155,#0f172a)',desc:'Natural look.'},
+  {id:'flower',name:'Flower Crown',price:0,rarity:'common',icon:'🌸',sw:'linear-gradient(135deg,#fbcfe8,#f9a8d4)',desc:'FREE · sweet flower crown.'},
+  {id:'straw',name:'Straw Hat',price:0,rarity:'common',icon:'👒',sw:'linear-gradient(135deg,#fef3c7,#f59e0b)',desc:'FREE · sunny straw hat.'},
   {id:'cap',name:'Cool Cap',price:150,rarity:'common',icon:'🧢',sw:'linear-gradient(135deg,#38bdf8,#1d4ed8)',desc:'Backwards, obviously.'},
   {id:'party',name:'Party Hat',price:250,rarity:'rare',icon:'🥳',sw:'linear-gradient(135deg,#ff5da2,#ffd166)',desc:'Every day is a party.'},
   {id:'tophat',name:'Top Hat',price:300,rarity:'rare',icon:'🎩',sw:'linear-gradient(135deg,#1e293b,#000)',desc:'Very fancy, very Jakobe.'},
@@ -3269,6 +3376,7 @@ var CATALOG=[
   {id:'crown',name:'Royal Crown',price:1000,rarity:'legendary',icon:'👑',sw:'linear-gradient(135deg,#fff3c4,#ffd166,#b45309)',desc:'Rule the arcade.'}]},
  {cat:'cape',title:'🧥 Wardrobe — Capes',items:[
   {id:'none',name:'No Cape',price:0,rarity:'common',sw:'linear-gradient(135deg,#334155,#0f172a)',desc:'Light and free.'},
+  {id:'cream',name:'Cream Cape',price:0,rarity:'common',sw:'linear-gradient(180deg,#fff7ed,#fde68a)',desc:'FREE · soft cream cape.'},
   {id:'rainy',name:'Rainy Cape',price:300,rarity:'rare',sw:'linear-gradient(180deg,#38bdf8,#312e81)',desc:'Woven from monsoon rain.'},
   {id:'sunset',name:'Sunset Cape',price:500,rarity:'epic',sw:'linear-gradient(180deg,#ffd166,#ff5da2,#7c3aed)',desc:'Golden hour, always.'},
   {id:'galaxy',name:'Galaxy Cape',price:800,rarity:'epic',sw:'linear-gradient(180deg,#c084fc,#312e81,#020617)',desc:'A piece of the night sky.'},
@@ -3282,6 +3390,7 @@ var CATALOG=[
   {id:'rainbow',name:'Rainbow Wings',price:1800,rarity:'legendary',icon:'🌈',sw:'linear-gradient(135deg,#ff5da2,#ffd166,#4ade80,#38bdf8)',desc:'Every color, flapping.'}]},
  {cat:'glasses',title:'🕶️ Wardrobe — Glasses',items:[
   {id:'none',name:'No Glasses',price:0,rarity:'common',icon:'🚫',sw:'linear-gradient(135deg,#334155,#0f172a)',desc:'Natural eyes.'},
+  {id:'round',name:'Round Glasses',price:0,rarity:'common',icon:'👓',sw:'linear-gradient(135deg,#fbcfe8,#a78bfa)',desc:'FREE · cute round glasses.'},
   {id:'cool',name:'Cool Shades',price:200,rarity:'common',icon:'🕶️',sw:'linear-gradient(135deg,#111827,#374151)',desc:'Too cool for rain.'},
   {id:'nerd',name:'Smart Glasses',price:300,rarity:'rare',icon:'👓',sw:'linear-gradient(135deg,#38bdf8,#1e3a8a)',desc:'Certified genius look.'},
   {id:'star',name:'Star Glasses',price:500,rarity:'epic',icon:'🤩',sw:'linear-gradient(135deg,#ffd166,#ff5da2)',desc:'Superstar sparkle.'},
@@ -3291,9 +3400,19 @@ var CATALOG=[
   {id:'rain',name:'Rain Aura',price:500,rarity:'rare',sw:'radial-gradient(circle,#a5f3fc,#0369a1)',desc:'Monsoon mist around you.',glow:'rgba(56,189,248,.85)'},
   {id:'fire',name:'Fire Aura',price:700,rarity:'epic',sw:'radial-gradient(circle,#ffd166,#dc2626)',desc:'Burning bright.',glow:'rgba(249,115,22,.9)'},
   {id:'galaxy',name:'Galaxy Aura',price:1000,rarity:'legendary',sw:'radial-gradient(circle,#e9d5ff,#6d28d9)',desc:'Stardust energy.',glow:'rgba(167,139,250,.95)'},
-  {id:'rainbow',name:'Rainbow Aura',price:1500,rarity:'legendary',sw:'conic-gradient(#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa,#ff5da2)',desc:'Legendary rainbow power.',glow:'rgba(255,93,162,.95)'}]}
+  {id:'rainbow',name:'Rainbow Aura',price:1500,rarity:'legendary',sw:'conic-gradient(#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa,#ff5da2)',desc:'Legendary rainbow power.',glow:'rgba(255,93,162,.95)'}]},
+ {cat:'emote',title:'💃 Emotes',items:[
+  {id:'wave',name:'Wave',price:0,rarity:'common',icon:'👋',sw:'linear-gradient(135deg,#fde68a,#f59e0b)',desc:'FREE · friendly hello.'},
+  {id:'dance',name:'Dance',price:0,rarity:'common',icon:'💃',sw:'linear-gradient(135deg,#f9a8d4,#ec4899)',desc:'FREE · wiggle wiggle.'},
+  {id:'bow',name:'Humble Bow',price:0,rarity:'common',icon:'🙏',sw:'linear-gradient(135deg,#ddd6fe,#8b5cf6)',desc:'FREE · polite little bow.'},
+  {id:'heart',name:'Heart',price:0,rarity:'common',icon:'❤️',sw:'linear-gradient(135deg,#fecdd3,#f43f5e)',desc:'FREE · hearts and blush.'},
+  {id:'laugh',name:'Laugh',price:0,rarity:'common',icon:'😂',sw:'linear-gradient(135deg,#fef08a,#eab308)',desc:'FREE · giggle shake.'},
+  {id:'clap',name:'Clap',price:0,rarity:'common',icon:'👏',sw:'linear-gradient(135deg,#bae6fd,#0284c7)',desc:'FREE · happy clapping.'},
+  {id:'sleepy',name:'Sleepy',price:0,rarity:'common',icon:'😴',sw:'linear-gradient(135deg,#c7d2fe,#4338ca)',desc:'FREE · sleepy Zzz.'},
+  {id:'rainbowdance',name:'Rainbow Dance',price:500,rarity:'epic',icon:'🌈',sw:'linear-gradient(135deg,#ff5da2,#ffd166,#4ade80,#38bdf8)',desc:'Dance in rainbow colors.'},
+  {id:'royalbow',name:'Royal Bow',price:800,rarity:'legendary',icon:'👑',sw:'linear-gradient(135deg,#fff3c4,#ffd166,#b45309)',desc:'A royal golden bow with sparkles.'}]}
 ];
-var DEFAULT_EQ={character:'classic',cursor:'classic',card:'classic',button:'classic',loading:'classic',badge:'none',hat:'none',cape:'none',wings:'none',glasses:'none',aura:'none'};
+var DEFAULT_EQ={character:'classic',cursor:'classic',card:'classic',button:'classic',loading:'classic',badge:'none',hat:'none',cape:'none',wings:'none',glasses:'none',aura:'none',emote:'wave'};
 function skinState(){
  var s=ls('skins',null);
  if(!s||typeof s!=='object')s={owned:[],equipped:{}};
@@ -3349,13 +3468,13 @@ var charAngle=-18,charVel=0,charTilt=6,charDrag=null,charLastTouch=0,charRaf=0,c
 var headEl=null,pupilEls=[];
 /* Build af: eyes + head follow the cursor */
 var gaze={x:0,y:0,tx:0,ty:0,near:0,nearT:0,inside:false,lastMove:0,emoteUntil:0,
- blinkUntil:0,nextBlink:Date.now()+2600,blinkScale:1,lookX:0,lookY:0,lookUntil:0,nextLook:0};
+ pokeUntil:0,emoteKind:'',blinkUntil:0,nextBlink:Date.now()+2600,blinkScale:1,lookX:0,lookY:0,lookUntil:0,nextLook:0};
 function clampG(v){return Math.max(-1,Math.min(1,v))}
 function gazePoint(cx,cy){
  var r=charStageEl&&charStageEl.getBoundingClientRect?charStageEl.getBoundingClientRect():null;
  var hx=r?r.left+r.width/2:(window.innerWidth||800)/2;
  var hy=r?r.top+r.height*0.30:(window.innerHeight||600)/2;
- var sx=Math.max(170,(window.innerWidth||800)*0.42),sy=Math.max(150,(window.innerHeight||600)*0.42);
+ var sx=Math.max(130,(window.innerWidth||800)*0.30),sy=Math.max(110,(window.innerHeight||600)*0.30);
  gaze.tx=clampG((cx-hx)/sx);gaze.ty=clampG((cy-hy)/sy);
  var d=Math.sqrt((cx-hx)*(cx-hx)+(cy-hy)*(cy-hy));
  gaze.nearT=Math.max(0,1-d/170);
@@ -3372,14 +3491,18 @@ function updateGaze(){
    gaze.lookUntil=now+800+Math.random()*700;gaze.nextLook=now+2600+Math.random()*2600}
   if(now<gaze.lookUntil){tx=gaze.lookX;ty=gaze.lookY}
  }
- var gentle=(reducedMotion()||lowPower())?0.55:1;
- var k=(reducedMotion()||lowPower())?0.06:0.095;
+ var gentle=(reducedMotion()||lowPower())?0.85:1;
+ var k=(reducedMotion()||lowPower())?0.38:0.55; /* Build ag: rida wants FAST gaze, near-instant */
  gaze.x+=(tx*gentle-gaze.x)*k;gaze.y+=(ty*gentle-gaze.y)*k;
  gaze.near+=(((busy||!gaze.inside)?0:gaze.nearT)-gaze.near)*k;
  if(now>=gaze.nextBlink){gaze.blinkUntil=now+150;gaze.nextBlink=now+2400+Math.random()*3200}
  gaze.blinkScale=now<gaze.blinkUntil?0.12:1;
- if(headEl)headEl.style.transform='rotateY('+(gaze.x*18).toFixed(2)+'deg) rotateX('+(-gaze.y*10).toFixed(2)+'deg) rotateZ('+(gaze.x*2.5).toFixed(2)+'deg)';
- var px=gaze.x*4.2,py=gaze.y*3.2,cross=gaze.near*1.9;
+ if(now<gaze.pokeUntil||gaze.emoteKind==='laugh'&&now<gaze.emoteUntil||gaze.emoteKind==='sleepy'&&now<gaze.emoteUntil)gaze.blinkScale=gaze.emoteKind==='sleepy'&&now<gaze.emoteUntil?0.06:0.16;
+ if(charStageEl){var bl=0.5+gaze.near*0.5+(now<gaze.pokeUntil?0.45:0)+((gaze.emoteKind==='heart'&&now<gaze.emoteUntil)?0.45:0);charStageEl.style.setProperty('--blush',Math.min(1,bl).toFixed(2));charStageEl.classList.toggle('happy',now<gaze.pokeUntil||(now<gaze.emoteUntil&&(gaze.emoteKind==='laugh'||gaze.emoteKind==='heart')))}
+ if(headEl)headEl.style.transform='rotateY('+(gaze.x*24).toFixed(2)+'deg) rotateX('+(-gaze.y*15+3).toFixed(2)+'deg) rotateZ('+(-2.5+gaze.x*5).toFixed(2)+'deg)';
+ var px=gaze.x*7.5,py=gaze.y*5.5,cross=gaze.near*2.6;
+ if(armEls[0])armEls[0].style.transform='rotate('+(34+gaze.x*13-gaze.y*5).toFixed(2)+'deg)';
+ if(armEls[1])armEls[1].style.transform='rotate('+(-34+gaze.x*13+gaze.y*5).toFixed(2)+'deg)';
  if(pupilEls[0])pupilEls[0].style.transform='translate('+(px+cross).toFixed(2)+'px,'+py.toFixed(2)+'px) scaleY('+gaze.blinkScale+')';
  if(pupilEls[1])pupilEls[1].style.transform='translate('+(px-cross).toFixed(2)+'px,'+py.toFixed(2)+'px) scaleY('+gaze.blinkScale+')';
 }
@@ -3402,46 +3525,84 @@ function cuboid(w,h,d,faces){
  return part;
 }
 function shadeCss(bg){return bg}
+var faceEl=null,backEl=null,softCapeEl=null,armEls=[];
+var CHEEKS={classic:'#ff9eb5',mint:'#6ee7b7',peach:'#fb923c',sky:'#7dd3fc',lavender:'#c4b5fd',lemon:'#fbbf24',rainy:'#38bdf8',sunset:'#fb923c',neon:'#22d3ee',golden:'#f59e0b',galaxy:'#c084fc',rainbow:'#ff5da2'};
 function buildCharacter(){
- var s=skinState(),skin=charSkin(),pal=skin.pal,p=profile();
+ var s=skinState(),skin=charSkin(),pal=skin.pal;
+ armEls=[];
  var bob=el('div','jh-charbob');
- var ch=el('div','jh-char');bob.appendChild(ch);
- var cape=findItem('cape',s.equipped.cape);
- if(cape&&cape.id!=='none'){var cw=el('div','jh-cape3d');var ci=el('i');ci.style.background=cape.sw;cw.appendChild(ci);ch.appendChild(cw)}
- var head=cuboid(56,56,50,{
-  front:'linear-gradient(180deg,'+pal.hair+' 0 26%,'+pal.skin+' 26% 100%)',
-  back:'linear-gradient(180deg,'+pal.hair+' 0 78%,'+pal.skin+' 78% 100%)',
-  side:'linear-gradient(180deg,'+pal.hair+' 0 45%,'+pal.skin+' 45% 100%)',
-  top:pal.hair,
-  frontHtml:'<span class="jh-eyes"><i></i><i></i></span><span class="jh-mouth"></span>'});
- head.classList.add('jh-head');head.style.left='32px';head.style.top='2px';ch.appendChild(head);
- headEl=head;pupilEls=Array.prototype.slice.call(head.querySelectorAll('.jh-eyes i'));
- var hat=findItem('hat',effEq('hat'));
- if(hat&&hat.icon&&hat.id!=='none')head.appendChild(el('div','jh-hat3d',hat.icon));
+ var ch=el('div','jh-char jh-soft');bob.appendChild(ch);
  var wings=findItem('wings',effEq('wings'));
  if(wings&&wings.id!=='none'){var wg=el('div','jh-wings');
   var wl=el('i','wl');wl.style.background=wings.sw;var wr=el('i','wr');wr.style.background=wings.sw;
-  wg.appendChild(wl);wg.appendChild(wr);ch.insertBefore(wg,ch.firstChild)}
+  wg.appendChild(wl);wg.appendChild(wr);ch.appendChild(wg)}
+ var cape=findItem('cape',effEq('cape'));softCapeEl=null;
+ if(cape&&cape.id!=='none'){var cw=el('div','jh-cape3d');var ci=el('i');ci.style.background=cape.sw;cw.appendChild(ci);ch.appendChild(cw);softCapeEl=cw}
+ /* feet */
+ ['l','r'].forEach(function(side){var f=el('div','jh-foot '+side);
+  f.style.background=(pal.legs.indexOf('gradient')>=0?pal.legs:'linear-gradient(180deg,'+pal.legs+',#241a33)');
+  ch.appendChild(f)});
+ /* round egg body */
+ var body=el('div','jh-sbody');body.style.background=pal.torso;
+ var scarf=el('div','jh-scarf');scarf.style.background=pal.accent;body.appendChild(scarf);
+ body.appendChild(el('span','jh-emblem',pal.emblem));
+ backEl=el('span','jh-backmark',pal.emblem);body.appendChild(backEl);
+ body.appendChild(el('div','jh-belly'));
+ ch.appendChild(body);
+ /* stubby arms, hands together humbly in front */
+ ['l','r'].forEach(function(side){var arm=el('div','jh-sarm jh-arm '+side);
+  arm.style.background='linear-gradient(180deg,'+pal.arms+','+pal.arms+')';
+  var hand=el('div','jh-hand');hand.style.background='radial-gradient(circle at 38% 32%,#fff8ec,'+pal.skin+')';
+  arm.appendChild(hand);ch.appendChild(arm);armEls.push(arm)});
+ /* big round cream head */
+ var head=el('div','jh-shead jh-head');
+ head.style.background='radial-gradient(circle at 38% 30%,#fffdf6,'+pal.skin+' 68%,#f3d3ae)';
+ ['l','r'].forEach(function(side){var ear=el('div','jh-ear '+side);ear.style.background=pal.skin;head.appendChild(ear)});
+ var hair=el('div','jh-hair');hair.style.background='linear-gradient(180deg,'+pal.hair+','+pal.hair+')';head.appendChild(hair);
+ var tuft=el('div','jh-tuft');tuft.style.background=pal.hair;head.appendChild(tuft);
+ faceEl=el('div','jh-facewrap');
+ faceEl.innerHTML='<span class="jh-brow l"></span><span class="jh-brow r"></span>'+
+  '<span class="jh-eyes"><i></i><i></i></span><span class="jh-nose"></span><span class="jh-mouth"></span>';
+ var cheekCol=CHEEKS[skin.id]||'#ff9eb5';
+ ['l','r'].forEach(function(side){var ck=el('span','jh-cheek '+side);
+  ck.style.background='radial-gradient(ellipse,'+cheekCol+',transparent 72%)';faceEl.appendChild(ck)});
+ head.appendChild(faceEl);
+ var hat=findItem('hat',effEq('hat'));
+ if(hat&&hat.icon&&hat.id!=='none')head.appendChild(el('div','jh-hat3d',hat.icon));
  var glasses=findItem('glasses',effEq('glasses'));
  if(glasses&&glasses.icon&&glasses.id!=='none')head.appendChild(el('div','jh-glasses',glasses.icon));
- var torso=cuboid(56,72,28,{
-  front:pal.torso,back:pal.torso,side:pal.torso,top:pal.accent,
-  frontHtml:'<span class="jh-emblem">'+pal.emblem+'</span><span class="jh-belt" style="background:'+pal.accent+'"></span>'});
- torso.style.left='32px';torso.style.top='60px';ch.appendChild(torso);
- [['l',12],['r',90]].forEach(function(a){
-  var arm=cuboid(18,64,22,{front:'linear-gradient(180deg,'+pal.arms+' 0 72%,'+pal.skin+' 72% 100%)',side:pal.arms,top:pal.arms});
-  arm.classList.add('jh-arm',a[0]);arm.style.left=a[1]+'px';arm.style.top='62px';ch.appendChild(arm);
- });
- [[32],[64]].forEach(function(a){
-  var leg=cuboid(24,68,24,{front:'linear-gradient(180deg,'+(pal.legs.indexOf('gradient')>=0?pal.legs:pal.legs+' 0 82%,#14101f 82% 100%)')+')',side:pal.legs,top:pal.legs});
-  if(pal.legs.indexOf('gradient')>=0){leg.querySelectorAll('.jh-face').forEach(function(f){f.style.background=pal.legs})}
-  leg.style.left=a[0]+'px';leg.style.top='134px';ch.appendChild(leg);
- });
+ ch.appendChild(head);
+ headEl=head;pupilEls=Array.prototype.slice.call(head.querySelectorAll('.jh-eyes i'));
  bob.__char=ch;
  return bob;
 }
+function spawnHearts(n,txt){
+ if(!charStageEl)return;
+ for(var i=0;i<(n||6);i++){var h=el('span','jh-heart',txt||['💗','💖','✨','🌸'][i%4]);
+  h.style.left=(34+Math.random()*32)+'%';h.style.top=(30+Math.random()*22)+'%';
+  h.style.animationDelay=(i*0.09)+'s';charStageEl.appendChild(h);
+  (function(h){setTimeout(function(){h.remove()},1700)})(h)}
+}
+function pokeChar(){
+ charLastTouch=Date.now();gaze.pokeUntil=Date.now()+950;
+ if(charStageEl){charStageEl.style.setProperty('--blush','1');charStageEl.classList.add('happy');charStageEl.classList.remove('poked');void charStageEl.offsetWidth;
+  charStageEl.classList.add('poked');
+  setTimeout(function(){if(charStageEl)charStageEl.classList.remove('poked')},900)}
+ spawnHearts(7);
+ return true;
+}
 function applyCharTransform(){
- if(charEl)charEl.style.transform='rotateX('+charTilt+'deg) rotateY('+charAngle+'deg) rotateZ('+(gaze.x*1.6).toFixed(2)+'deg)';
+ if(!charEl)return;
+ var rad=charAngle*Math.PI/180,facing=Math.cos(rad);
+ var squash=0.82+0.18*Math.abs(facing);
+ charEl.style.transform='translateX('+(gaze.x*13).toFixed(1)+'px) rotateX('+(charTilt+gaze.y*5).toFixed(2)+'deg) rotateY('+(Math.sin(rad)*24+gaze.x*17).toFixed(2)+'deg) scaleX('+squash.toFixed(3)+') rotateZ('+(gaze.x*4.5).toFixed(2)+'deg)';
+ var faceOp=Math.max(0,Math.min(1,(facing+0.3)/1.1));
+ if(faceEl){faceEl.style.opacity=faceOp.toFixed(2);
+  faceEl.style.transform='translateX('+(Math.sin(rad)*16).toFixed(1)+'px)'}
+ if(backEl)backEl.style.opacity=Math.max(0,Math.min(1,(-facing-0.15)/0.85)).toFixed(2);
+ if(softCapeEl){var back=Math.max(0,-facing);
+  softCapeEl.style.transform='scale('+(1+back*0.22).toFixed(3)+')';
+  softCapeEl.style.zIndex=back>0.45?'6':'1';softCapeEl.style.opacity=(0.92+back*0.08).toFixed(2)}
 }
 function charLoop(){
  charRaf=0;
@@ -3457,15 +3618,29 @@ function charLoop(){
 }
 function startCharLoop(){if(!charRaf&&typeof requestAnimationFrame==='function')charRaf=requestAnimationFrame(charLoop)}
 function stopCharLoop(){if(charRaf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(charRaf);charRaf=0}
+var EMOTE_DUR={wave:2300,jump:780,spin:900,dance:3400,bow:1600,heart:1800,laugh:1500,clap:2000,sleepy:3400,rainbowdance:3800,royalbow:2200};
 function emote(kind){
+ var premium={rainbowdance:1,royalbow:1};
+ if(premium[kind]&&!isOwned(skinState(),'emote',kind)){
+  curTab='market';render();
+  toast('🔒 '+findItem('emote',kind).name+' is a premium emote — grab it in the Marketplace!');
+  return{ok:false,reason:'locked'};
+ }
  charLastTouch=Date.now();
- gaze.emoteUntil=Date.now()+(kind==='wave'?2300:kind==='jump'?780:900);
- if(kind==='spin'){charVel+=16;return}
- if(!charStageEl)return;
- var cls=kind==='wave'?'waving':'jumping';
- charStageEl.classList.remove('waving','jumping');void charStageEl.offsetWidth;
- charStageEl.classList.add(cls);
- setTimeout(function(){if(charStageEl)charStageEl.classList.remove(cls)},kind==='wave'?2300:780);
+ gaze.emoteKind=kind;
+ gaze.emoteUntil=Date.now()+(EMOTE_DUR[kind]||900);
+ if(kind==='spin'){charVel+=16;return{ok:true}}
+ if(kind==='heart')spawnHearts(10,'💗');
+ if(kind==='royalbow')spawnHearts(8,'✨');
+ if(kind==='sleepy'&&charStageEl){for(var i=0;i<3;i++){(function(i){
+   setTimeout(function(){if(!charStageEl)return;var z=el('span','jh-zzz','Z');z.style.fontSize=(17+i*7)+'px';
+    charStageEl.appendChild(z);setTimeout(function(){z.remove()},1900)},i*550)})(i)}}
+ if(!charStageEl)return{ok:true};
+ var cls={wave:'waving',jump:'jumping',dance:'dancing',bow:'bowing',laugh:'laughing',clap:'clapping',sleepy:'sleepy',rainbowdance:'dancing',royalbow:'bowing'}[kind];
+ if(cls){charStageEl.classList.remove('waving','jumping','dancing','bowing','laughing','clapping','sleepy');
+  void charStageEl.offsetWidth;charStageEl.classList.add(cls);
+  setTimeout(function(){if(charStageEl)charStageEl.classList.remove(cls)},EMOTE_DUR[kind]||900)}
+ return{ok:true};
 }
 function cycleOwnedSkin(dir){
  var s=skinState(),owned=[];
@@ -3481,7 +3656,7 @@ function stageCard(mini){
  var wrap=el('div','jh-stagewrap');
  var stage=el('div','jh-stage'+(mini?' mini':''));
  stage.setAttribute('role','img');
- stage.setAttribute('aria-label','Your Jakobe character. Drag to rotate.');
+ stage.setAttribute('aria-label','Your soft Jakobe mascot. Drag to rotate, click to poke.');
  var tag=el('div','jh-nametag',profile().name+' · '+rankOf(balance()).cur[1]);
  stage.appendChild(tag);
  var aura=findItem('aura',effEq('aura'));
@@ -3497,34 +3672,39 @@ function stageCard(mini){
  if(previewEq){var pv=findItem(previewEq.cat,previewEq.id);
   wrap.appendChild(el('div','jh-previewtag','👁 Trying on: '+(pv?pv.name:previewEq.id)+' — buy/equip to keep it'))}
  var ctl=el('div','jh-controls');
- [['◀',function(){charVel-=7;charLastTouch=Date.now()}],
-  ['👋 Wave',function(){emote('wave')}],
-  ['⬆ Jump',function(){emote('jump')}],
-  ['🌀 Spin',function(){emote('spin')}],
-  ['▶',function(){charVel+=7;charLastTouch=Date.now()}]
+ [['◀ Rotate',function(){charVel-=7;charLastTouch=Date.now()}],
+  ['Rotate ▶',function(){charVel+=7;charLastTouch=Date.now()}]
  ].forEach(function(c){var b=el('button','jh-ctl',c[0]);b.type='button';b.onclick=c[1];ctl.appendChild(b)});
  wrap.appendChild(ctl);
+ var ebar=el('div','jh-emotebar');ebar.setAttribute('aria-label','Emotes');
+ [['wave','👋 Wave'],['jump','⬆ Jump'],['spin','🌀 Spin'],['dance','💃 Dance'],
+  ['bow','🙏 Bow'],['heart','❤️ Heart'],['laugh','😂 Laugh'],['clap','👏 Clap'],
+  ['sleepy','😴 Sleepy'],['rainbowdance','🌈 Rainbow Dance'],['royalbow','👑 Royal Bow']
+ ].forEach(function(c){var locked=(c[0]==='rainbowdance'||c[0]==='royalbow')&&!isOwned(skinState(),'emote',c[0]);
+  var b=el('button','jh-emote'+(locked?' locked':''),(locked?'🔒 ':'')+c[1]);b.type='button';
+  b.setAttribute('data-emote',c[0]);b.onclick=function(){emote(c[0])};ebar.appendChild(b)});
+ wrap.appendChild(ebar);
  var cyc=el('div','jh-controls');
  var prev=el('button','jh-ctl','◀ Skin');prev.type='button';prev.onclick=function(){cycleOwnedSkin(-1)};
  var cur=el('span','jh-hint','🧍 '+charSkin().name);
  var nxt=el('button','jh-ctl','Skin ▶');nxt.type='button';nxt.onclick=function(){cycleOwnedSkin(1)};
  cyc.appendChild(prev);cyc.appendChild(cur);cyc.appendChild(nxt);
  wrap.appendChild(cyc);
- wrap.appendChild(el('div','jh-hint','🖐️ Drag to rotate · 👀 he watches your cursor'));
+ wrap.appendChild(el('div','jh-hint','🖐️ Drag to rotate · 👀 he watches your cursor · 💗 click him, he giggles'));
  charEl=bob.__char;charStageEl=stage;applyCharTransform();
  stage.addEventListener('pointerdown',function(e){
-  charDrag={x:e.clientX,y:e.clientY,moved:0};charVel=0;charLastTouch=Date.now();
+  charDrag={x:e.clientX,y:e.clientY,moved:0,t:Date.now()};charVel=0;charLastTouch=Date.now();
   try{stage.setPointerCapture(e.pointerId)}catch(err){}
  });
  stage.addEventListener('pointermove',function(e){
   if(!charDrag)return;
   var dx=e.clientX-charDrag.x,dy=e.clientY-charDrag.y;
-  charDrag.x=e.clientX;charDrag.y=e.clientY;charDrag.moved+=Math.abs(dx);
+  charDrag.x=e.clientX;charDrag.y=e.clientY;charDrag.moved+=Math.abs(dx)+Math.abs(dy);
   charAngle+=dx*0.55;charVel=dx*0.55;
   charTilt=Math.max(-10,Math.min(20,charTilt+dy*0.12));
   charLastTouch=Date.now();applyCharTransform();
  });
- function endDrag(){if(charDrag){charDrag=null;charLastTouch=Date.now();startCharLoop()}}
+ function endDrag(){if(charDrag){var tap=charDrag.moved<7&&Date.now()-charDrag.t<450;charDrag=null;charLastTouch=Date.now();if(tap)pokeChar();startCharLoop()}}
  stage.addEventListener('pointerup',endDrag);
  stage.addEventListener('pointercancel',endDrag);
  startCharLoop();
@@ -3709,10 +3889,11 @@ function renderMarket(){
    var c=el('div','jh-card jh-skin');
    var sw=el('div','jh-swatch',it.icon||'');sw.style.background=it.sw;c.appendChild(sw);
    var rar=el('div','jh-rarity jh-r-'+it.rarity,it.rarity);c.appendChild(rar);
+   if(it.price===0&&it.id!=='none')c.appendChild(el('span','jh-freebadge','🎁 FREE'));
    c.appendChild(el('h3',null,it.name));c.appendChild(el('p',null,it.desc));
    var b=el('button','jh-buy');b.type='button';
    if(equipped){b.textContent='✅ Equipped';b.classList.add('equipped')}
-   else if(owned){b.textContent='Equip';b.classList.add('owned')}
+   else if(owned){b.textContent=it.price===0?'🎁 Free · Equip':'Equip';b.classList.add('owned')}
    else if(confirmKey===g.cat+':'+it.id){b.textContent='Confirm −'+it.price+' 🪙?';b.classList.add('confirm')}
    else{b.textContent='🪙 '+it.price+(bal<it.price?' · need '+(it.price-bal)+' more':'');
     if(bal<it.price)b.classList.add('cant')}
@@ -3787,6 +3968,7 @@ function renderWardrobe(){
    var c=el('div','jh-card jh-skin');
    var sw=el('div','jh-swatch',it.icon||'');sw.style.background=it.sw;c.appendChild(sw);
    c.appendChild(el('div','jh-rarity jh-r-'+it.rarity,it.rarity));
+   if(it.price===0&&it.id!=='none')c.appendChild(el('span','jh-freebadge','🎁 FREE'));
    c.appendChild(el('h3',null,it.name));c.appendChild(el('p',null,it.desc));
    if(['character','hat','cape','wings','glasses','aura'].indexOf(g.cat)>=0){
     var pvb=el('button','jh-ctl','👁 Preview');pvb.type='button';
@@ -3895,7 +4077,7 @@ window.__jakHubTest={open:openHub,close:closeHub,isOpen:function(){return isOpen
   drag:function(dx){charAngle+=dx*0.55;charVel=dx*0.55;charLastTouch=Date.now();applyCharTransform()},
   release:function(){charDrag=null;charLastTouch=Date.now()},
   tick:function(){if(!charDrag&&Math.abs(charVel)>0.02){charAngle+=charVel;charVel*=0.94}applyCharTransform();return charAngle},
-  emote:emote,cycle:cycleOwnedSkin,skin:function(){return charSkin().id},
+  emote:emote,poke:pokeChar,soft:function(){return{soft:!!(charEl&&charEl.querySelector('.jh-shead')),cheeks:charEl?charEl.querySelectorAll('.jh-cheek').length:0,faceOp:faceEl?faceEl.style.opacity:'',backOp:backEl?backEl.style.opacity:'',blush:charStageEl?charStageEl.style.getPropertyValue('--blush'):''}},cycle:cycleOwnedSkin,skin:function(){return charSkin().id},
   preview:function(id){previewSkin=id;previewEq={cat:'character',id:id};render()},
   previewing:function(){return previewSkin},
    loopRunning:function(){return !!charRaf},
