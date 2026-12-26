@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26bc</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26bd</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -4513,7 +4513,7 @@ window.addEventListener('scroll',function(){
 window.__jakMotionBlur={target:targetBlur,state:function(){return{vel:vel,blur:blur,dir:dir}}};
 })();
 </script>
-<!-- Build 2026-12-26bc: story Return to Home button (top-left, violet, always visible; stops voices/fight, restores character to hub). Film otherwise unchanged: no other buttons, auto timeline, squad fighting, speaking characters, long complete story. -->
+<!-- Build 2026-12-26bc: story Return to Home moved to very bottom center: compact semi-transparent glass pill above progress bar, subtitles shifted up clear of it; stops voices/fight, restores character to hub. Film otherwise unchanged: no other buttons, auto timeline, squad fighting, speaking characters, long complete story. -->
 <style id="jak-story-az">
 #jakHub .jh-leftbar .jh-storybtn{position:static!important;transform:none!important;width:100%;min-width:0;min-height:50px;padding:13px 16px;border:0;border-radius:14px;background:linear-gradient(100deg,#7c3aed,#ff5da2);color:#fff;font:900 16px inherit;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(255,93,162,.35);box-sizing:border-box;white-space:nowrap}
 #jakHub .jh-leftbar .jh-storybtn:hover{filter:brightness(1.12)}
@@ -4952,13 +4952,12 @@ window.__jakStoryFxTest={enemy:function(){return enemy.className},hp:function(){
 #jakStory .js-card,#jakStory .js-choice,#jakStory .js-controls,#jakStory .js-chapters,#jakStory .js-dots{display:none!important}
 #jakStory .js-exit{position:absolute;top:14px;right:16px;z-index:20;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,6,24,.55);color:#fff;font:900 17px inherit;cursor:pointer;opacity:.75}
 #jakStory .js-exit:hover{opacity:1;filter:brightness(1.4)}
-#jakStory .js-home{position:absolute;top:14px;left:16px;z-index:30;min-height:48px;padding:12px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:linear-gradient(100deg,#7c3aed,#ff5da2);color:#fff;font:900 16px inherit;cursor:pointer;box-shadow:0 12px 30px rgba(124,58,237,.55);opacity:1}
-#jakStory .js-home:hover{filter:brightness(1.18)}#jakStory .js-home:active{transform:scale(.96)}
-#jakStory .js-top{padding-left:230px}
-@media(max-width:640px){#jakStory .js-home{min-height:44px;padding:10px 15px;font-size:14.5px}#jakStory .js-top{padding-left:196px}}
+#jakStory .js-home{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:linear-gradient(100deg,rgba(124,58,237,.62),rgba(255,93,162,.62));color:#fff;font:900 14px inherit;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:.85;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+#jakStory .js-home:hover{opacity:1;filter:brightness(1.18)}#jakStory .js-home:active{transform:translateX(-50%) scale(.96)}
+@media(max-width:640px){#jakStory .js-home{min-height:38px;padding:7px 13px;font-size:13px}}
 #jakStory .js-prog{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:20;background:rgba(255,255,255,.14)}
 #jakStory .js-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,#ff5da2,#7c3aed);transition:width .8s ease}
-#jakStory .js-bubble{top:auto;bottom:8.5vh;max-width:min(720px,92vw);background:rgba(5,3,14,.78);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 18px;font-size:clamp(15px,2vw,20px);font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#jakStory .js-bubble{top:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px));max-width:min(720px,92vw);background:rgba(5,3,14,.78);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 18px;font-size:clamp(15px,2vw,20px);font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #jakStory .js-bubble::after{display:none}
 #jakStory .js-bubble small{color:#ffd166;font-size:11px;margin-bottom:2px}
 #jakStory .js-say{position:absolute;top:17%;z-index:9;transform:translateX(-50%) scale(.9);background:rgba(255,251,240,.96);color:#2a1745;border-radius:16px;padding:7px 13px;font:900 14px inherit;opacity:0;transition:all .35s;pointer-events:none;white-space:nowrap}
@@ -4996,7 +4995,7 @@ window.__jakStoryFxTest={enemy:function(){return enemy.className},hp:function(){
 @keyframes jsFighterBob{0%,100%{margin-bottom:0}50%{margin-bottom:7px}}
 @keyframes jsFighterArm{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-58deg)}}
 @keyframes jsFighterLeg{0%,100%{transform:rotate(13deg)}50%{transform:rotate(-13deg)}}
-@media(max-width:900px){#jakStory .js-fighter{transform:scale(.72);transform-origin:bottom center}#jakStory .js-fighter.on{transform:scale(.72)}#jakStory .js-bubble{bottom:6vh}}
+@media(max-width:900px){#jakStory .js-fighter{transform:scale(.72);transform-origin:bottom center}#jakStory .js-fighter.on{transform:scale(.72)}#jakStory .js-bubble{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){#jakStory .js-fighter.on{animation-duration:3s}#jakStory .jh-stage.js-speaking .jh-mchead{animation-duration:.6s}}
 </style>
 <script>
