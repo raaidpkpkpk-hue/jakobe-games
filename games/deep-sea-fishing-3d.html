@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Deep Sea Fishing 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Sail the sparkling sea, drop your hook into the deep and reel in rare golden fish — mind the jellyfish!">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#10142e;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;inset:0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;pointer-events:none;z-index:5;gap:10px}
+.pill{background:rgba(10,12,38,.55);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px 14px;box-shadow:0 6px 22px rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#score{font-size:clamp(20px,4.5vw,30px);font-weight:900;line-height:1}
+#score small{display:block;font-size:11px;letter-spacing:2px;opacity:.85;margin-top:3px}
+#info{font-size:clamp(13px,3vw,17px);font-weight:800;text-align:right;line-height:1.35;max-width:52vw}
+.pop{animation:pop .3s}@keyframes pop{40%{transform:scale(1.14)}}
+#banner{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.8);text-align:center;font-size:clamp(26px,6vw,48px);font-weight:900;opacity:0;transition:all .3s;pointer-events:none;z-index:6;text-shadow:0 4px 0 rgba(0,0,0,.4);width:92%}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner small{display:block;font-size:.45em;font-weight:700;margin-top:6px}
+#powerWrap{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(420px,72vw);height:20px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.7);border-radius:12px;overflow:hidden;z-index:5;display:none}
+#power{height:100%;width:0;background:linear-gradient(90deg,#2ee66b,#ffd23f,#ff4757)}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.14),transparent 55%),linear-gradient(160deg,#0077b6cc,rgba(12,10,44,.78) 60%,#00e5c7b8);padding:20px;gap:11px;z-index:10;backdrop-filter:blur(3px)}
+#ov .emo{font-size:clamp(46px,11vw,76px);filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px) rotate(-3deg)}}
+#ov h1{font-size:clamp(36px,9vw,72px);margin:0;line-height:.98;letter-spacing:.5px;background:linear-gradient(92deg,#fff,#00e5c7,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+#ov p{max-width:480px;margin:0;font-size:clamp(15px,3.4vw,18px);line-height:1.45;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+#ov .keys{font-size:13px;opacity:.92;background:rgba(0,0,0,.32);padding:7px 13px;border-radius:12px}
+#qrow{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:800;letter-spacing:1px}
+.qbtn{font:inherit;font-weight:900;font-size:13px;padding:7px 13px;border-radius:999px;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
+.qbtn.on{background:linear-gradient(90deg,#0077b6,#00e5c7);border-color:#fff;box-shadow:0 0 16px #00e5c7}
+#startBtn{font:inherit;font-weight:900;font-size:clamp(20px,5vw,26px);padding:14px 42px;border:none;border-radius:999px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#0077b6,#00e5c7);box-shadow:0 8px 0 rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.4);transition:transform .12s}
+#startBtn:hover{transform:scale(1.05)}#startBtn:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#touch{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;padding:0 12px;z-index:5;pointer-events:none}
+.tcluster{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap;max-width:48vw}
+.tcluster.r{justify-content:flex-end}
+.tbtn{pointer-events:auto;width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(10,12,38,.5);backdrop-filter:blur(6px);color:#fff;font:inherit;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.35)}
+.tbtn:active,.tbtn.held{background:linear-gradient(135deg,#0077b6,#00e5c7);transform:scale(.93)}
+.tbtn.big{width:76px;height:76px;font-size:15px}
+@media(pointer:fine){.tbtn{opacity:.75}.tbtn:hover{opacity:1}}
+</style></head><body>
+<div id="hud"><div class="pill" id="score">0<small>SCORE</small></div><div class="pill" id="info"></div></div>
+<div id="banner"></div><div id="powerWrap"><div id="power"></div></div>
+<div id="touch"><div class="tcluster"><button class="tbtn" data-k="ArrowLeft">◀</button><button class="tbtn" data-k="ArrowRight">▶</button></div><div class="tcluster r"><button class="tbtn big" data-k="Space">CAST</button></div></div>
+<div id="ov"><div class="emo">🎣</div><h1>Deep Sea Fishing 3D</h1><p id="ovText">Sail the sparkling sea, drop your hook into the deep and reel in rare golden fish — mind the jellyfish!</p>
+<div id="qrow">GRAPHICS <button class="qbtn" data-q="LOW">LOW</button><button class="qbtn" data-q="MED">MED</button><button class="qbtn" data-q="HIGH">HIGH</button><button class="qbtn" data-q="ULTRA">ULTRA ✨</button></div>
+<button id="startBtn">▶ PLAY</button><div class="keys">A/D or ◀▶ sail & steer hook · SPACE cast / reel · touch buttons work too</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+if(!window.THREE){document.getElementById('ov').innerHTML='<div class="emo">⚠️</div><h1>Could not load 3D</h1><p>The Three.js library failed to load. Check your internet connection and reload the page.</p>';throw new Error('THREE missing');}
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a),randi=(a,b)=>Math.floor(rand(a,b+1)),choice=a=>a[Math.floor(Math.random()*a.length)];
+let AC=null;function beep(f,d,t,v){f=f||660;d=d||.12;t=t||'sine';v=v||.14;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function chord(a){a.forEach((f,i)=>setTimeout(()=>beep(f,.2,'triangle',.13),i*75));}
+let Q=(navigator.deviceMemory&&navigator.deviceMemory<=2)?'LOW':((innerWidth>900&&matchMedia('(pointer:fine)').matches)?'ULTRA':'HIGH');
+const QP={LOW:{pr:1,sh:0,pfx:.25,fog:.014},MED:{pr:1.25,sh:0,pfx:.55,fog:.011},HIGH:{pr:1.5,sh:1024,pfx:1,fog:.0085},ULTRA:{pr:1.5,sh:2048,pfx:1.9,fog:.006}};
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+const hemi=new THREE.HemisphereLight(0xd8f4ff,0x5a7a4a,.95);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff2d8,1.25);sun.position.set(20,30,14);
+sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=90;sun.shadow.bias=-.0004;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbfe3ff,.3);fill.position.set(-16,12,-18);scene.add(fill);
+function applyQ(){const p=QP[Q];renderer.setPixelRatio(Math.min(devicePixelRatio||1,p.pr));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=p.sh>0;sun.castShadow=p.sh>0;
+if(p.sh>0&&sun.shadow.mapSize.x!==p.sh){sun.shadow.mapSize.set(p.sh,p.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+if(scene.fog)scene.fog.density=p.fog;
+scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});
+document.querySelectorAll('.qbtn').forEach(b=>b.classList.toggle('on',b.dataset.q===Q));}
+document.querySelectorAll('.qbtn').forEach(b=>b.addEventListener('click',()=>{Q=b.dataset.q;applyQ();beep(Q==='ULTRA'?1180:760,.1,'triangle');}));
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function mat(c,r,m,e){const o={color:c,roughness:r===undefined?.55:r,metalness:m||0,flatShading:true};if(e){o.emissive=e;o.emissiveIntensity=.55;}return new THREE.MeshStandardMaterial(o);}
+function mesh(geo,c,x,y,z,parent,r,m,e){const o=new THREE.Mesh(geo,mat(c,r,m,e));o.position.set(x||0,y||0,z||0);o.castShadow=true;o.receiveShadow=true;(parent||scene).add(o);return o;}
+function box(w,h,d,c,x,y,z,p){return mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);}
+function sph(r,c,x,y,z,p){return mesh(new THREE.SphereGeometry(r,18,14),c,x,y,z,p);}
+function cyl(rt,rb,h,c,x,y,z,p,seg){return mesh(new THREE.CylinderGeometry(rt,rb,h,seg||14),c,x,y,z,p);}
+function cone(r,h,c,x,y,z,p){return mesh(new THREE.ConeGeometry(r,h,12),c,x,y,z,p);}
+function clearGroup(g){while(g.children.length)g.remove(g.children[0]);}
+const CLOUDS=[];
+function addSky(bg,cloudN){scene.background=new THREE.Color(bg);scene.fog=new THREE.FogExp2(bg,QP[Q].fog);
+const sg=new THREE.Group();scene.add(sg);const s=sph(3.2,0xffe98a,-34,26,-58,sg);s.material=mat(0xffe98a,.4,0,0xffd23f);s.castShadow=false;
+const n=cloudN===undefined?9:cloudN;for(let i=0;i<n;i++){const cl=new THREE.Group();const cm=mat(0xffffff,.9);for(let j=0;j<4;j++){const b=new THREE.Mesh(new THREE.SphereGeometry(rand(1.2,2.4),12,10),cm);b.position.set(j*1.7-2.5,rand(-.3,.4),rand(-.6,.6));b.scale.y=.55;cl.add(b);}cl.position.set(rand(-55,55),rand(15,26),rand(-60,-18));sg.add(cl);CLOUDS.push(cl);}return sg;}
+function tree(x,z,s,p,leaf){s=s||1;const g=new THREE.Group();g.position.set(x,0,z);(p||scene).add(g);
+cyl(.16*s,.24*s,1.3*s,0x8a5a33,0,.65*s,0,g);cone(1.05*s,2.1*s,leaf||0x2fae5f,0,2.1*s,0,g);cone(.75*s,1.5*s,leaf||0x35c46a,0,3*s,0,g);return g;}
+const parts=[];
+function burst(x,y,z,color,n,spread,up){const cnt=Math.max(2,Math.round((n||14)*QP[Q].pfx));
+for(let i=0;i<cnt;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(rand(.07,.17),8,6),new THREE.MeshBasicMaterial({color:color}));
+m.position.set(x,y,z);scene.add(m);parts.push({m:m,vx:rand(-1,1)*(spread||3),vy:rand(.4,1)*(up||4.5),vz:rand(-1,1)*(spread||3),life:rand(.45,.9)});}}
+function updateParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.vy-=8*dt;
+p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;p.m.scale.setScalar(Math.max(.01,p.life));
+if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}}}
+let bannerT=null;
+function banner(txt,sub){const b=$('banner');b.innerHTML=txt+(sub?'<small>'+sub+'</small>':'');b.classList.add('on');
+clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('on'),1700);}
+function setScore(v,label){const s=$('score');s.innerHTML=v+'<small>'+(label||'SCORE')+'</small>';s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');}
+function setInfo(h){$('info').innerHTML=h;}
+function setPower(f){$('powerWrap').style.display=f===null?'none':'block';if(f!==null)$('power').style.width=(clamp(f,0,1)*100)+'%';}
+let state='menu';
+function gameOver(title,msg){state='over';setPower(null);$('ovText').innerHTML='<b style="font-size:1.25em">'+title+'</b><br>'+msg;
+$('startBtn').textContent='↻ PLAY AGAIN';$('ov').style.display='flex';chord([523,659,784,1046]);}
+const keys={};
+addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+if(!e.repeat){keys[e.code]=true;if(typeof onKey==='function')onKey(e.code);}});
+addEventListener('keyup',e=>{keys[e.code]=false;if(typeof onKeyUp==='function')onKeyUp(e.code);});
+function pickGround(e,y){const r=renderer.domElement.getBoundingClientRect();
+const v=new THREE.Vector3(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1,.5).unproject(camera);
+const dir=v.sub(camera.position).normalize();if(Math.abs(dir.y)<.0001)return null;
+const t=((y||0)-camera.position.y)/dir.y;if(t<0)return null;return camera.position.clone().add(dir.multiplyScalar(t));}
+
+addSky(0x8fe3ff,7);
+const waterGeo=new THREE.PlaneGeometry(90,46,36,18);
+const water=new THREE.Mesh(waterGeo,mat(0x1299d6,.25,.15));
+water.rotation.x=-Math.PI/2;water.position.y=0;water.receiveShadow=true;scene.add(water);
+const deep=box(90,1,46,0x063a63,0,-13.5,0);deep.castShadow=false;
+for(let i=0;i<16;i++){const x=rand(-26,26),z=rand(-14,10);
+cone(rand(.5,1.1),rand(1,2.4),choice([0xff6b9d,0xff8a5c,0xb388ff]),x,-12.4,z);
+sph(rand(.3,.7),0x2fae8a,x+rand(-1,1),-12.7,z+rand(-1,1));}
+const boat=new THREE.Group();scene.add(boat);
+const hull=box(4.6,1,1.9,0xe8416b,0,.55,0,boat);hull.scale.x=1;
+const bow=cone(1,2,0xe8416b,3.1,.55,0,boat);bow.rotation.z=-Math.PI/2;bow.scale.z=.95;
+box(4.8,.28,2.1,0xffffff,0,1.12,0,boat);
+cyl(.09,.09,3.6,0x8a5a33,-.4,2.8,0,boat);
+const sail=box(.08,2.5,1.7,0xffffff,.45,3,0,boat);sail.rotation.z=.12;
+box(.08,.8,1.1,0xffd23f,-1.15,4.35,0,boat);
+sph(.42,0xffd9b3,-1.5,1.75,0,boat);cone(.5,.55,0xffd23f,-1.5,2.2,0,boat);
+cyl(.34,.42,.8,0x0077b6,-1.5,1.05,0,boat);
+const rod=cyl(.045,.045,3.4,0x6b4423,1.9,2.1,0,boat,6);rod.rotation.z=-1;
+const dyn=new THREE.Group();scene.add(dyn);
+let score=0,caught=0,timeLeft=90,boatX=0,mode='sail',hook={x:0,y:0,vy:0},fish=[],hookMesh,lineMesh,combo=1;
+hookMesh=new THREE.Group();scene.add(hookMesh);
+const hk=mesh(new THREE.TorusGeometry(.28,.07,8,16,Math.PI*1.4),0xd9dee8,0,0,0,hookMesh,.3,.7);
+sph(.16,0xff4757,0,.32,0,hookMesh);
+lineMesh=cyl(.025,.025,1,0xffffff,0,0,0,scene,5);lineMesh.castShadow=false;
+const KINDS=[{col:0xff8a5c,val:30,spd:3.2,dep:[-4,-2]},{col:0x4fc3f7,val:50,spd:4.2,dep:[-7,-4.5]},
+{col:0xb388ff,val:90,spd:5,dep:[-10,-7]},{col:0xffd23f,val:200,spd:6.2,dep:[-11.5,-9]}];
+function makeFish(){const ki=Math.random()<.12?3:randi(0,2),K=KINDS[ki];
+const g=new THREE.Group();dyn.add(g);
+const b=sph(.62,K.col,0,0,0,g);b.scale.set(1.5,.75,.5);
+const tail=cone(.5,.8,K.col,-1.15,0,0,g);tail.rotation.z=Math.PI/2;tail.scale.z=.35;
+cone(.3,.55,K.col,0,.55,0,g);
+sph(.11,0xffffff,.62,.14,.3,g);sph(.06,0x22223a,.68,.14,.38,g);
+if(ki===3){const cr=cone(.3,.6,0xfff3a3,.25,.75,0,g);cr.material=mat(0xfff3a3,.3,.4,0xcc9900);}
+const dir=Math.random()<.5?-1:1;
+return{g:g,x:dir>0?-27:27,y:rand(K.dep[0],K.dep[1]),z:rand(-3.5,3.5),dir:dir,K:K,ki:ki,ph:rand(0,6),jelly:false};}
+function makeJelly(){const g=new THREE.Group();dyn.add(g);
+const dome=sph(.65,0xff9ee7,0,0,0,g);dome.scale.y=.75;dome.material.transparent=true;dome.material.opacity=.85;
+for(let i=0;i<5;i++)cyl(.05,.03,1.1,0xff6bd5,(i-2)*.22,-.75,0,g,5);
+return{g:g,x:rand(-22,22),y:rand(-8,-3),z:rand(-2,2),dir:Math.random()<.5?-1:1,
+K:{val:0,spd:1.2},ki:-1,ph:rand(0,6),jelly:true};}
+function hud(){setScore(score);setInfo('🐟 Caught '+caught+' · 🔥 Combo ×'+combo+'<br>⏱ '+Math.ceil(timeLeft)+'s · '+(mode==='sail'?'SPACE to cast!':mode==='drop'?'Steer with ◀ ▶':'Reeling in!'));}
+function resetGame(){score=0;caught=0;timeLeft=90;boatX=0;mode='sail';combo=1;fish=[];clearGroup(dyn);
+for(let i=0;i<9;i++){const f=makeFish();f.x=rand(-25,25);fish.push(f);}
+fish.push(makeJelly());fish.push(makeJelly());
+camera.position.set(0,7,27);camera.lookAt(0,-2.5,0);hud();
+if(state==='play')banner('🎣 Cast your line!','Golden fish hide in the deep…');}
+function onKey(c){if(state!=='play'||c!=='Space')return;
+if(mode==='sail'){mode='drop';hook.x=boatX+3.2;hook.y=2.4;beep(700,.15,'triangle');hud();}
+else if(mode==='drop'){mode='reel';beep(980,.12,'triangle');hud();}}
+function updateGame(dt,t){
+const pos=waterGeo.attributes.position;
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);
+pos.setZ(i,Math.sin(x*.45+t*2.2)*.22+Math.cos(y*.6+t*1.7)*.18);}
+pos.needsUpdate=true;waterGeo.computeVertexNormals();
+boat.position.set(boatX,Math.sin(t*2)*.22,0);boat.rotation.z=Math.sin(t*1.7)*.045;boat.rotation.y=0;
+fish.forEach(f=>{f.g.position.set(f.x,f.y+Math.sin(t*2.4+f.ph)*.3,f.z);
+f.g.rotation.y=f.dir>0?0:Math.PI;
+if(f.jelly)f.g.scale.y=1+Math.sin(t*4+f.ph)*.18;});
+if(state==='menu'){camera.position.set(Math.sin(t*.2)*6,7.5,27);camera.lookAt(0,-2.5,0);
+fish.forEach(f=>{f.x+=f.dir*f.K.spd*dt*.6;if(Math.abs(f.x)>28)f.dir*=-1;});return;}
+if(state!=='play')return;
+timeLeft-=dt;
+if(timeLeft<=0){gameOver('🌊 Back to Port!','You caught <b>'+caught+' fish</b> for <b>'+score+'</b> points.<br>The sea provides, captain!');return;}
+const mv=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+if(mode==='sail'){boatX=clamp(boatX+mv*11*dt,-19,19);
+hook.x=boatX+3.2;hook.y=2.4+Math.sin(t*2)*.2;}
+else{hook.x=clamp(hook.x+mv*8*dt,-24,24);
+if(mode==='drop'){hook.y-=6.5*dt;if(hook.y<=-12){mode='reel';banner('🪝 Bottom! Reeling up…');hud();}}
+else{hook.y+=9*dt;if(hook.y>=2.4){mode='sail';combo=1;hud();}}}
+hookMesh.position.set(hook.x,hook.y,0);hookMesh.rotation.z=Math.sin(t*3)*.2;
+const topY=3.4+boat.position.y,len=Math.max(.1,topY-hook.y);
+lineMesh.scale.y=len;lineMesh.position.set((boatX+3.2+hook.x)/2,(topY+hook.y)/2,0);
+lineMesh.rotation.z=Math.atan2(hook.x-(boatX+3.2),len);
+for(let i=fish.length-1;i>=0;i--){const f=fish[i];
+f.x+=f.dir*f.K.spd*dt;
+if(Math.abs(f.x)>28){if(f.jelly)f.dir*=-1;else{dyn.remove(f.g);fish.splice(i,1);fish.push(makeFish());continue;}}
+if(mode!=='sail'&&Math.abs(f.x-hook.x)<1.05&&Math.abs(f.y-hook.y)<.85&&Math.abs(f.z)<2.2){
+if(f.jelly){score=Math.max(0,score-60);combo=1;mode='reel';
+banner('🪼 Ouch! Jellyfish!','−60 points');beep(180,.35,'sawtooth',.16);
+burst(hook.x,hook.y,0,0xff6bd5,20,3,3);f.x+=f.dir*6;hud();}
+else{const pts=f.K.val*combo;score+=pts;caught++;combo=Math.min(5,combo+1);mode='reel';
+banner(f.ki===3?'👑 GOLDEN FISH!':'🐟 Caught one!','+'+pts+' points');
+chord(f.ki===3?[880,1175,1568,2093]:[784,1046]);
+burst(f.x,f.y,f.z,f.K.col,26,3.5,4);dyn.remove(f.g);fish.splice(i,1);fish.push(makeFish());hud();}}}
+camera.position.x=lerp(camera.position.x,boatX*.35,dt*2);camera.lookAt(boatX*.4,-2.5,0);
+if(Math.floor(timeLeft)!==Math.floor(timeLeft+dt))hud();}
+
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+const dn=e=>{e.preventDefault();b.classList.add('held');if(!keys[k]){keys[k]=true;if(typeof onKey==='function')onKey(k);}};
+const up=e=>{b.classList.remove('held');if(keys[k]){keys[k]=false;if(typeof onKeyUp==='function')onKeyUp(k);}};
+b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);});
+document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;
+b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('held');if(typeof onAction==='function')onAction(a,true);});
+const up=()=>{b.classList.remove('held');if(typeof onAction==='function')onAction(a,false);};
+b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);});
+$('startBtn').addEventListener('click',()=>{$('startBtn').blur();$('ov').style.display='none';state='play';resetGame();chord([659,880,1175]);});
+applyQ();resetGame();state='menu';
+const clock=new THREE.Clock();let T=0;
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.033);T+=dt;
+CLOUDS.forEach((c,i)=>{c.position.x+=dt*(.35+(i%3)*.15);if(c.position.x>62)c.position.x=-62;});
+updateGame(dt,T);updateParts(dt);renderer.render(scene,camera);})();
+</script></body></html>

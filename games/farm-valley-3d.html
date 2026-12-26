@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Farm Valley 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Plant, water and harvest golden crops before sundown. Pumpkins pay big — but they take their sweet time!">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#10142e;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;inset:0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;pointer-events:none;z-index:5;gap:10px}
+.pill{background:rgba(10,12,38,.55);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px 14px;box-shadow:0 6px 22px rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#score{font-size:clamp(20px,4.5vw,30px);font-weight:900;line-height:1}
+#score small{display:block;font-size:11px;letter-spacing:2px;opacity:.85;margin-top:3px}
+#info{font-size:clamp(13px,3vw,17px);font-weight:800;text-align:right;line-height:1.35;max-width:52vw}
+.pop{animation:pop .3s}@keyframes pop{40%{transform:scale(1.14)}}
+#banner{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.8);text-align:center;font-size:clamp(26px,6vw,48px);font-weight:900;opacity:0;transition:all .3s;pointer-events:none;z-index:6;text-shadow:0 4px 0 rgba(0,0,0,.4);width:92%}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner small{display:block;font-size:.45em;font-weight:700;margin-top:6px}
+#powerWrap{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(420px,72vw);height:20px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.7);border-radius:12px;overflow:hidden;z-index:5;display:none}
+#power{height:100%;width:0;background:linear-gradient(90deg,#2ee66b,#ffd23f,#ff4757)}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.14),transparent 55%),linear-gradient(160deg,#f59e0bcc,rgba(12,10,44,.78) 60%,#65a30db8);padding:20px;gap:11px;z-index:10;backdrop-filter:blur(3px)}
+#ov .emo{font-size:clamp(46px,11vw,76px);filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px) rotate(-3deg)}}
+#ov h1{font-size:clamp(36px,9vw,72px);margin:0;line-height:.98;letter-spacing:.5px;background:linear-gradient(92deg,#fff,#65a30d,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+#ov p{max-width:480px;margin:0;font-size:clamp(15px,3.4vw,18px);line-height:1.45;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+#ov .keys{font-size:13px;opacity:.92;background:rgba(0,0,0,.32);padding:7px 13px;border-radius:12px}
+#qrow{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:800;letter-spacing:1px}
+.qbtn{font:inherit;font-weight:900;font-size:13px;padding:7px 13px;border-radius:999px;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
+.qbtn.on{background:linear-gradient(90deg,#f59e0b,#65a30d);border-color:#fff;box-shadow:0 0 16px #65a30d}
+#startBtn{font:inherit;font-weight:900;font-size:clamp(20px,5vw,26px);padding:14px 42px;border:none;border-radius:999px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#f59e0b,#65a30d);box-shadow:0 8px 0 rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.4);transition:transform .12s}
+#startBtn:hover{transform:scale(1.05)}#startBtn:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#touch{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;padding:0 12px;z-index:5;pointer-events:none}
+.tcluster{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap;max-width:48vw}
+.tcluster.r{justify-content:flex-end}
+.tbtn{pointer-events:auto;width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(10,12,38,.5);backdrop-filter:blur(6px);color:#fff;font:inherit;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.35)}
+.tbtn:active,.tbtn.held{background:linear-gradient(135deg,#f59e0b,#65a30d);transform:scale(.93)}
+.tbtn.big{width:76px;height:76px;font-size:15px}
+@media(pointer:fine){.tbtn{opacity:.75}.tbtn:hover{opacity:1}}
+</style></head><body>
+<div id="hud"><div class="pill" id="score">0<small>SCORE</small></div><div class="pill" id="info"></div></div>
+<div id="banner"></div><div id="powerWrap"><div id="power"></div></div>
+<div id="touch"><div class="tcluster"><button class="tbtn" data-act="c0">🌾</button><button class="tbtn" data-act="c1">🥕</button><button class="tbtn" data-act="c2">🎃</button></div><div class="tcluster r"><button class="tbtn" data-act="act">💧</button></div></div>
+<div id="ov"><div class="emo">🚜</div><h1>Farm Valley 3D</h1><p id="ovText">Plant, water and harvest golden crops before sundown. Pumpkins pay big — but they take their sweet time!</p>
+<div id="qrow">GRAPHICS <button class="qbtn" data-q="LOW">LOW</button><button class="qbtn" data-q="MED">MED</button><button class="qbtn" data-q="HIGH">HIGH</button><button class="qbtn" data-q="ULTRA">ULTRA ✨</button></div>
+<button id="startBtn">▶ PLAY</button><div class="keys">1 Wheat · 2 Carrot · 3 Pumpkin · Click plot plant/water/harvest · Arrows + ENTER</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+if(!window.THREE){document.getElementById('ov').innerHTML='<div class="emo">⚠️</div><h1>Could not load 3D</h1><p>The Three.js library failed to load. Check your internet connection and reload the page.</p>';throw new Error('THREE missing');}
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a),randi=(a,b)=>Math.floor(rand(a,b+1)),choice=a=>a[Math.floor(Math.random()*a.length)];
+let AC=null;function beep(f,d,t,v){f=f||660;d=d||.12;t=t||'sine';v=v||.14;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function chord(a){a.forEach((f,i)=>setTimeout(()=>beep(f,.2,'triangle',.13),i*75));}
+let Q=(navigator.deviceMemory&&navigator.deviceMemory<=2)?'LOW':((innerWidth>900&&matchMedia('(pointer:fine)').matches)?'ULTRA':'HIGH');
+const QP={LOW:{pr:1,sh:0,pfx:.25,fog:.014},MED:{pr:1.25,sh:0,pfx:.55,fog:.011},HIGH:{pr:1.5,sh:1024,pfx:1,fog:.0085},ULTRA:{pr:1.5,sh:2048,pfx:1.9,fog:.006}};
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+const hemi=new THREE.HemisphereLight(0xd8f4ff,0x5a7a4a,.95);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff2d8,1.25);sun.position.set(20,30,14);
+sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=90;sun.shadow.bias=-.0004;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbfe3ff,.3);fill.position.set(-16,12,-18);scene.add(fill);
+function applyQ(){const p=QP[Q];renderer.setPixelRatio(Math.min(devicePixelRatio||1,p.pr));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=p.sh>0;sun.castShadow=p.sh>0;
+if(p.sh>0&&sun.shadow.mapSize.x!==p.sh){sun.shadow.mapSize.set(p.sh,p.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+if(scene.fog)scene.fog.density=p.fog;
+scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});
+document.querySelectorAll('.qbtn').forEach(b=>b.classList.toggle('on',b.dataset.q===Q));}
+document.querySelectorAll('.qbtn').forEach(b=>b.addEventListener('click',()=>{Q=b.dataset.q;applyQ();beep(Q==='ULTRA'?1180:760,.1,'triangle');}));
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function mat(c,r,m,e){const o={color:c,roughness:r===undefined?.55:r,metalness:m||0,flatShading:true};if(e){o.emissive=e;o.emissiveIntensity=.55;}return new THREE.MeshStandardMaterial(o);}
+function mesh(geo,c,x,y,z,parent,r,m,e){const o=new THREE.Mesh(geo,mat(c,r,m,e));o.position.set(x||0,y||0,z||0);o.castShadow=true;o.receiveShadow=true;(parent||scene).add(o);return o;}
+function box(w,h,d,c,x,y,z,p){return mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);}
+function sph(r,c,x,y,z,p){return mesh(new THREE.SphereGeometry(r,18,14),c,x,y,z,p);}
+function cyl(rt,rb,h,c,x,y,z,p,seg){return mesh(new THREE.CylinderGeometry(rt,rb,h,seg||14),c,x,y,z,p);}
+function cone(r,h,c,x,y,z,p){return mesh(new THREE.ConeGeometry(r,h,12),c,x,y,z,p);}
+function clearGroup(g){while(g.children.length)g.remove(g.children[0]);}
+const CLOUDS=[];
+function addSky(bg,cloudN){scene.background=new THREE.Color(bg);scene.fog=new THREE.FogExp2(bg,QP[Q].fog);
+const sg=new THREE.Group();scene.add(sg);const s=sph(3.2,0xffe98a,-34,26,-58,sg);s.material=mat(0xffe98a,.4,0,0xffd23f);s.castShadow=false;
+const n=cloudN===undefined?9:cloudN;for(let i=0;i<n;i++){const cl=new THREE.Group();const cm=mat(0xffffff,.9);for(let j=0;j<4;j++){const b=new THREE.Mesh(new THREE.SphereGeometry(rand(1.2,2.4),12,10),cm);b.position.set(j*1.7-2.5,rand(-.3,.4),rand(-.6,.6));b.scale.y=.55;cl.add(b);}cl.position.set(rand(-55,55),rand(15,26),rand(-60,-18));sg.add(cl);CLOUDS.push(cl);}return sg;}
+function tree(x,z,s,p,leaf){s=s||1;const g=new THREE.Group();g.position.set(x,0,z);(p||scene).add(g);
+cyl(.16*s,.24*s,1.3*s,0x8a5a33,0,.65*s,0,g);cone(1.05*s,2.1*s,leaf||0x2fae5f,0,2.1*s,0,g);cone(.75*s,1.5*s,leaf||0x35c46a,0,3*s,0,g);return g;}
+const parts=[];
+function burst(x,y,z,color,n,spread,up){const cnt=Math.max(2,Math.round((n||14)*QP[Q].pfx));
+for(let i=0;i<cnt;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(rand(.07,.17),8,6),new THREE.MeshBasicMaterial({color:color}));
+m.position.set(x,y,z);scene.add(m);parts.push({m:m,vx:rand(-1,1)*(spread||3),vy:rand(.4,1)*(up||4.5),vz:rand(-1,1)*(spread||3),life:rand(.45,.9)});}}
+function updateParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.vy-=8*dt;
+p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;p.m.scale.setScalar(Math.max(.01,p.life));
+if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}}}
+let bannerT=null;
+function banner(txt,sub){const b=$('banner');b.innerHTML=txt+(sub?'<small>'+sub+'</small>':'');b.classList.add('on');
+clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('on'),1700);}
+function setScore(v,label){const s=$('score');s.innerHTML=v+'<small>'+(label||'SCORE')+'</small>';s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');}
+function setInfo(h){$('info').innerHTML=h;}
+function setPower(f){$('powerWrap').style.display=f===null?'none':'block';if(f!==null)$('power').style.width=(clamp(f,0,1)*100)+'%';}
+let state='menu';
+function gameOver(title,msg){state='over';setPower(null);$('ovText').innerHTML='<b style="font-size:1.25em">'+title+'</b><br>'+msg;
+$('startBtn').textContent='↻ PLAY AGAIN';$('ov').style.display='flex';chord([523,659,784,1046]);}
+const keys={};
+addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+if(!e.repeat){keys[e.code]=true;if(typeof onKey==='function')onKey(e.code);}});
+addEventListener('keyup',e=>{keys[e.code]=false;if(typeof onKeyUp==='function')onKeyUp(e.code);});
+function pickGround(e,y){const r=renderer.domElement.getBoundingClientRect();
+const v=new THREE.Vector3(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1,.5).unproject(camera);
+const dir=v.sub(camera.position).normalize();if(Math.abs(dir.y)<.0001)return null;
+const t=((y||0)-camera.position.y)/dir.y;if(t<0)return null;return camera.position.clone().add(dir.multiplyScalar(t));}
+
+addSky(0xa5e3ff);
+const ground=box(46,1,34,0x6fce5e,0,-.5,0);ground.castShadow=false;
+const barn=new THREE.Group();barn.position.set(-16,0,-9);scene.add(barn);
+box(7,4.4,5.4,0xd64545,0,2.2,0,barn);const broof=cone(5,2.4,0x8a4b2a,0,5.6,0,barn);broof.rotation.y=Math.PI/4;broof.scale.z=.78;
+box(2.4,3,.16,0xffffff,0,1.5,2.75,barn);box(.18,3,.2,0xd64545,0,1.5,2.8,barn);
+cyl(1.1,1.2,6.5,0xd9dee8,5.2,3.25,-1,barn);cone(1.35,1.6,0xe8416b,5.2,7.3,-1,barn);
+for(let i=0;i<14;i++)tree(rand(-21,21),choice([rand(-15,-12),rand(11,15)]),rand(.8,1.3));
+const fenceM=0xffffff;
+for(let x=-21;x<=21;x+=2.2){box(.18,1,.18,fenceM,x,.5,13.5);box(.18,1,.18,fenceM,x,.5,-13.5);}
+box(43,.16,.12,fenceM,0,.85,13.5);box(43,.16,.12,fenceM,0,.85,-13.5);
+const animals=[];
+function animal(x,z,col,spot){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+const b=box(1.5,.95,.9,col,0,.85,0,g);box(.62,.62,.62,col,.95,1.15,0,g);
+sph(.16,0xffb3c7,1.28,1.05,0,g);
+if(spot){sph(.34,spot,-.3,1.05,.42,g);sph(.26,spot,.35,.8,-.42,g);}
+[[-.55,-.3],[.55,-.3],[-.55,.3],[.55,.3]].forEach(p=>box(.2,.55,.2,col,p[0],.28,p[1],g));
+animals.push({g:g,x:x,z:z,ph:rand(0,6)});return g;}
+animal(15,-10,0xffffff,0x333a55);animal(18.5,-7.5,0xffffff,0x8a5a33);animal(-18,9,0xffb3c7);
+const tractor=new THREE.Group();scene.add(tractor);
+box(2.2,.9,1.2,0x2fae5f,0,.95,0,tractor);box(1.1,1.1,1.1,0xbfe9ff,-.6,1.9,0,tractor);
+box(1.3,.2,1.3,0x248a4b,-.6,2.55,0,tractor);cyl(.09,.09,.9,0x333a55,.85,1.8,-.35,tractor);
+[[-.75,.75,.68],[.8,.62,.45]].forEach(w=>{[-.68,.68].forEach(zz=>{
+const wh=cyl(w[2],w[2],.3,0x22263a,w[0],w[2],zz,tractor);wh.rotation.x=Math.PI/2;
+const hub=cyl(w[2]*.45,w[2]*.45,.34,0xffd23f,w[0],w[2],zz,tractor);hub.rotation.x=Math.PI/2;});});
+const COLS=6,ROWS=4,CELL=3.6,plots=[];
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const x=(c-2.5)*CELL,z=(r-1.5)*CELL;
+const soil=box(3.3,.35,3.3,0x7a4a28,x,.18,z);soil.castShadow=false;
+for(let i=-1;i<=1;i++)box(3.1,.12,.4,0x8f5a33,x,.38,z+i*1).castShadow=false;
+plots.push({c:c,r:r,x:x,z:z,crop:-1,stage:0,t:0,watered:false,g:null,soil:soil});}
+const CROPS=[{name:'Wheat',icon:'🌾',cost:10,sell:26,grow:9,col:0xffd23f},
+{name:'Carrot',icon:'🥕',cost:18,sell:52,grow:15,col:0xff8a3d},
+{name:'Pumpkin',icon:'🎃',cost:35,sell:120,grow:26,col:0xff6b1a}];
+const dyn=new THREE.Group();scene.add(dyn);
+let coins=120,score=0,sel=0,timeLeft=150,cursor={c:2,r:1},cursorMesh,harvested=0;
+cursorMesh=box(3.6,.24,3.6,0xffffff,0,.42,0);cursorMesh.material.transparent=true;cursorMesh.material.opacity=.4;cursorMesh.castShadow=false;
+function hud(){setScore(score);setInfo('🪙 '+coins+' · 🧺 Harvested '+harvested+'<br>⏱ '+Math.ceil(timeLeft)+'s to sundown · '+CROPS[sel].icon+' '+CROPS[sel].name+' '+CROPS[sel].cost+'🪙 → '+CROPS[sel].sell+'🪙');}
+function resetGame(){coins=120;score=0;sel=0;timeLeft=150;harvested=0;clearGroup(dyn);
+plots.forEach(p=>{p.crop=-1;p.stage=0;p.t=0;p.watered=false;p.g=null;p.soil.material=mat(0x7a4a28,.9);});
+camera.position.set(0,30,27);camera.lookAt(0,0,-1);hud();
+if(state==='play')banner('🚜 Plant your first crop!','Tap a plot, tap again to water 💧');}
+function drawCrop(p){if(p.g)dyn.remove(p.g);
+const g=new THREE.Group();g.position.set(p.x,.35,p.z);dyn.add(g);p.g=g;
+const s=[.35,.65,1][p.stage];
+for(let i=0;i<5;i++){const ox=(i%3-1)*.95,oz=(Math.floor(i/3)-.4)*1.3;
+if(p.crop===0){cyl(.05,.08,1.5*s,0xe8b93d,ox,.75*s,oz,g,6);
+cone(.22*s,.7*s,0xffd23f,ox,1.7*s,oz,g);}
+else if(p.crop===1){cone(.3*s,.9*s,0x2fae5f,ox,.55*s,oz,g);
+if(p.stage===2)sph(.3,0xff8a3d,ox,.3,oz,g);}
+else{const vine=sph(.55*s,0x2f9e4f,ox,.3*s,oz,g);vine.scale.y=.5;
+if(p.stage===2){const pk=sph(.52,0xff6b1a,ox,.48,oz,g);pk.scale.y=.82;cyl(.08,.1,.3,0x2f7a3d,ox,.95,oz,g,6);}}}
+if(p.stage===2){const ring=mesh(new THREE.TorusGeometry(1.5,.08,8,26),0xffd23f,0,.25,0,g,.4,0,0xcc9900);
+ring.rotation.x=Math.PI/2;}}
+function interact(p){if(state!=='play')return;
+if(p.crop<0){const C=CROPS[sel];
+if(coins<C.cost){banner('🪙 Need '+C.cost+' coins');beep(200,.18,'square');return;}
+coins-=C.cost;p.crop=sel;p.stage=0;p.t=0;p.watered=false;drawCrop(p);
+burst(p.x,1,p.z,0x8f5a33,10,2,3);beep(520,.12,'triangle');}
+else if(p.stage<2&&!p.watered){p.watered=true;p.soil.material=mat(0x4e2d16,.95);
+burst(p.x,1.6,p.z,0x35b6e8,20,2,2.5);beep(980,.16,'sine');banner('💧 Watered!','Grows twice as fast');}
+else if(p.stage===2){const C=CROPS[p.crop];coins+=C.sell;score+=C.sell;harvested++;
+burst(p.x,1.4,p.z,C.col,24,3,5);chord([880,1175,1568]);
+banner(C.icon+' +'+C.sell+' coins!');
+if(p.g)dyn.remove(p.g);p.g=null;p.crop=-1;p.stage=0;p.watered=false;p.soil.material=mat(0x7a4a28,.9);}
+else{banner('🌱 Still growing…','Water it to speed up!');beep(700,.1,'sine');}
+hud();}
+function onKey(c){if(state!=='play')return;
+if(c.startsWith('Digit')){const n=+c[5];if(n>=1&&n<=3)sel=n-1;}
+if(c==='ArrowLeft')cursor.c=clamp(cursor.c-1,0,COLS-1);if(c==='ArrowRight')cursor.c=clamp(cursor.c+1,0,COLS-1);
+if(c==='ArrowUp')cursor.r=clamp(cursor.r-1,0,ROWS-1);if(c==='ArrowDown')cursor.r=clamp(cursor.r+1,0,ROWS-1);
+if(c==='Enter'||c==='Space')interact(plots[cursor.r*COLS+cursor.c]);hud();}
+function onAction(a,down){if(!down||state!=='play')return;
+if(a==='act')interact(plots[cursor.r*COLS+cursor.c]);
+else{sel=+a[1];beep(760,.08,'triangle');hud();}}
+renderer.domElement.addEventListener('pointerdown',e=>{if(state!=='play')return;
+const p=pickGround(e,0);if(!p)return;
+const c=clamp(Math.round(p.x/CELL+2.5),0,COLS-1),r=clamp(Math.round(p.z/CELL+1.5),0,ROWS-1);
+cursor.c=c;cursor.r=r;interact(plots[r*COLS+c]);});
+function updateGame(dt,t){
+tractor.position.set(Math.sin(t*.22)*17,Math.abs(Math.sin(t*9))*.05,10.5);
+tractor.rotation.y=Math.cos(t*.22)>0?0:Math.PI;
+animals.forEach(a=>{a.g.position.y=Math.abs(Math.sin(t*2.4+a.ph))*.12;a.g.rotation.y=Math.sin(t*.7+a.ph)*.7;});
+cursorMesh.position.set((cursor.c-2.5)*CELL,.42+Math.sin(t*5)*.05,(cursor.r-1.5)*CELL);
+cursorMesh.visible=state==='play';
+if(state==='menu'){camera.position.set(Math.sin(t*.15)*11,28,28);camera.lookAt(0,0,0);return;}
+if(state!=='play')return;
+timeLeft-=dt;
+plots.forEach(p=>{if(p.crop>=0&&p.stage<2){p.t+=dt*(p.watered?2:1);
+const need=CROPS[p.crop].grow/2;
+if(p.t>=need){p.t=0;p.stage++;p.watered=false;p.soil.material=mat(0x7a4a28,.9);drawCrop(p);
+if(p.stage===2){beep(1245,.16,'triangle');burst(p.x,1.6,p.z,0xffd23f,14,2,4);
+banner(CROPS[p.crop].icon+' Ready to harvest!');}}}});
+if(timeLeft<=0){gameOver('🌅 Sundown on the Farm','You harvested <b>'+harvested+' crops</b> and banked <b>'+coins+' coins</b>.<br>Score <b>'+score+'</b> — the valley sleeps happy.');return;}
+if(Math.floor(timeLeft)!==Math.floor(timeLeft+dt))hud();}
+
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+const dn=e=>{e.preventDefault();b.classList.add('held');if(!keys[k]){keys[k]=true;if(typeof onKey==='function')onKey(k);}};
+const up=e=>{b.classList.remove('held');if(keys[k]){keys[k]=false;if(typeof onKeyUp==='function')onKeyUp(k);}};
+b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);});
+document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;
+b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('held');if(typeof onAction==='function')onAction(a,true);});
+const up=()=>{b.classList.remove('held');if(typeof onAction==='function')onAction(a,false);};
+b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);});
+$('startBtn').addEventListener('click',()=>{$('startBtn').blur();$('ov').style.display='none';state='play';resetGame();chord([659,880,1175]);});
+applyQ();resetGame();state='menu';
+const clock=new THREE.Clock();let T=0;
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.033);T+=dt;
+CLOUDS.forEach((c,i)=>{c.position.x+=dt*(.35+(i%3)*.15);if(c.position.x>62)c.position.x=-62;});
+updateGame(dt,T);updateParts(dt);renderer.render(scene,camera);})();
+</script></body></html>
