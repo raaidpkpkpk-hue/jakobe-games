@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26z</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26aa</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -960,7 +960,7 @@ var btn=document.createElement('button');btn.className='sound-toggle';btn.type='
 var muted=false;try{muted=localStorage.getItem('jk-scroll-sound')==='off'}catch(e){}
 function paint(){btn.textContent=muted?'🔇':'🔊'}paint();document.body.appendChild(btn);
 var ctx=null,lastY=window.scrollY,lastT=performance.now(),ticking=false,endTimer=null;
-/* Build 2026-12-26z: scrolling sounds like the Surprise Wheel — one crisp tick
+/* Build 2026-12-26aa: scrolling sounds like the Surprise Wheel — one crisp tick
    per fixed distance travelled, like segments passing the pointer. Fast scroll
    = rapid ticks; as the glide slows the ticks space out and stop, exactly like
    the wheel winding down. Card hover sound is untouched. */
@@ -2507,8 +2507,8 @@ function playerOpen(){
  return !!(ov&&!ov.classList.contains('jl-out'));
 }
 
-/* ---------- card hover sound: glassy whoosh + sparkle arpeggio ---------- */
-var AC=null,master=null,lastPlay=-1000,voices=[],lastUnlockTry=0,silentPlayed=false;
+/* ---------- card hover sound: soft spinning-wheel tick (Build aa) ---------- */
+var AC=null,master=null,lastPlay=-1000,lastUnlockTry=0,silentPlayed=false;
 function silentBuffer(){
  if(!AC||silentPlayed||AC.state!=='running')return;
  try{var b=AC.createBuffer(1,1,AC.sampleRate),src=AC.createBufferSource();
@@ -2564,58 +2564,29 @@ function audio(){
  if(!a||a.state!=='running')return null; /* never queue notes into a suspended context */
  return a;
 }
-var SCALE=[0,2,4,7,9,12,14,16,19,21];
-function cardNote(card){
+/* Build aa: one soft spinning-wheel tick per card entry - no whoosh,
+   no sparkle music (rida: people don't like that much noise). Same tick
+   character as the scroll/wheel tick: square blip 1500->850Hz, 45ms.
+   Sweeping across cards naturally goes tick-tick-tick. */
+function cardTickPitch(card){
  var key=(card.getAttribute('aria-label')||'')+'|'+(card.dataset.genre||'');
  var h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
- return 587.33*Math.pow(2,SCALE[h%SCALE.length]/12); /* D5 pentatonic-ish */
+ return .97+(h%7)*.01; /* 0.97-1.03: same tick, not robotic, not musical */
 }
 function playCardSound(card){
  var now=performance.now();
- if(now-lastPlay<78)return; /* sweep throttle */
+ if(now-lastPlay<42)return; /* sweep throttle, aligned with scroll tick cap */
  var a=audio();if(!a)return;
  lastPlay=now;
- var t=a.currentTime,f=cardNote(card);
- var voice=a.createGain();voice.gain.value=1;voice.connect(master);
- voices.push(voice);
- while(voices.length>3){ /* cap polyphony, fade the oldest */
-  var old=voices.shift();
-  try{old.gain.cancelScheduledValues(t);
-      old.gain.setValueAtTime(old.gain.value,t);
-      old.gain.linearRampToValueAtTime(0,t+.06)}catch(e){}
- }
- /* futuristic whoosh: filtered noise sweep */
- try{
-  var dur=.3,len=Math.floor(a.sampleRate*dur);
-  var buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
-  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-  var src=a.createBufferSource();src.buffer=buf;
-  var bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
-  bp.frequency.setValueAtTime(520,t);
-  bp.frequency.exponentialRampToValueAtTime(2600,t+.22);
-  var ng=a.createGain();
-  ng.gain.setValueAtTime(0,t);
-  ng.gain.linearRampToValueAtTime(.055,t+.07);
-  ng.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  src.connect(bp);bp.connect(ng);ng.connect(voice);
-  src.start(t);src.stop(t+dur+.02);
- }catch(e){}
- /* glassy sparkle: note + fifth + octave shimmer */
- [[f,0,.10,'sine'],[f*1.5,.05,.065,'sine'],[f*2,.1,.04,'triangle']].forEach(function(n){
-  var o=a.createOscillator(),g=a.createGain(),st=t+n[1];
-  o.type=n[3];o.frequency.setValueAtTime(n[0]*.985,st);
-  o.frequency.exponentialRampToValueAtTime(n[0],st+.05);
-  g.gain.setValueAtTime(0,st);
-  g.gain.linearRampToValueAtTime(n[2],st+.012);
-  g.gain.exponentialRampToValueAtTime(.0001,st+.36);
-  o.connect(g);g.connect(voice);
-  o.start(st);o.stop(st+.4);
-  o.onended=function(){try{g.disconnect()}catch(e){}};
- });
- setTimeout(function(){
-  var ix=voices.indexOf(voice);if(ix>=0)voices.splice(ix,1);
-  try{voice.disconnect()}catch(e){}
- },520);
+ var t=a.currentTime,f0=1500*cardTickPitch(card);
+ var o=a.createOscillator(),g=a.createGain();o.type='square';
+ o.frequency.setValueAtTime(f0,t);
+ o.frequency.exponentialRampToValueAtTime(f0*850/1500,t+.035);
+ g.gain.setValueAtTime(.04,t); /* at/slightly below scroll tick volume */
+ g.gain.exponentialRampToValueAtTime(.0001,t+.045);
+ o.connect(g);g.connect(master);
+ o.start(t);o.stop(t+.05);
+ o.onended=function(){try{g.disconnect()}catch(e){}};
 }
 
 /* ---------- cursor elements ---------- */
