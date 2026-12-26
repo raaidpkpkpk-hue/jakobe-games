@@ -289,7 +289,7 @@ html{scroll-behavior:auto}
 </style>
 
 <style id="jak-aesthetics-as">
-/* Build 2026-12-26at — aesthetics only: premium glass, type, depth. No layout/function change. */
+/* Build 2026-12-26as — aesthetics only: premium glass, type, depth. No layout/function change. */
 :root{--as-cream:#fff6e9;--as-ink:#f7f1ff;--as-muted:rgba(238,230,255,.72);--as-line:rgba(255,246,233,.16);--as-line2:rgba(196,168,255,.28);--as-glass:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 42%,rgba(124,58,237,.10));--as-shadow:0 24px 60px rgba(5,2,18,.42),0 4px 18px rgba(5,2,18,.28);--as-ease:cubic-bezier(.22,1,.36,1)}
 html{scrollbar-color:rgba(167,139,250,.55) rgba(16,10,32,.6);scrollbar-width:thin}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:rgba(16,10,32,.55)}::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a78bfa,#ff5da2);border-radius:99px;border:2px solid rgba(16,10,32,.8)}::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#c4b5fd,#ff8fc0)}
@@ -353,65 +353,6 @@ body:not(.jak-ultra) footer{color:var(--as-muted);letter-spacing:.02em}
 body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,body.low-power:not(.jak-ultra) .jh-leftbar,body.low-power:not(.jak-ultra) .jh-featured{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 10px 26px rgba(5,2,18,.35)}
 @media (prefers-reduced-motion:reduce){body:not(.jak-ultra) .card,body:not(.jak-ultra) .play,body:not(.jak-ultra) .jh-emote,body:not(.jak-ultra) .jh-navpill,body:not(.jak-ultra) .jm-btn{transition-duration:.01ms}body:not(.jak-ultra) .card:hover,body:not(.jak-ultra) .jh-emote:hover{transform:none}}
 
-/* ===== Build 2026-12-26at BIG VISIBLE aesthetics ===== */
-body:not(.jak-ultra){background:
-radial-gradient(900px 600px at 8% 0%,rgba(255,210,62,.42),transparent 62%),
-radial-gradient(1000px 700px at 98% 18%,rgba(255,45,149,.46),transparent 64%),
-radial-gradient(1100px 800px at 12% 82%,rgba(124,58,237,.52),transparent 66%),
-linear-gradient(160deg,#2b0a4a 0%,#3b0f5e 34%,#1d0b3d 68%,#120626 100%)!important}
-.hero{border-bottom:4px solid transparent!important;border-image:linear-gradient(90deg,#ffd23e,#ff2d95,#7c3aed,#22d3ee) 1;background:
-radial-gradient(760px 460px at 88% 8%,rgba(255,45,149,.55),transparent 62%),
-radial-gradient(700px 520px at 6% 92%,rgba(255,210,62,.40),transparent 62%),
-radial-gradient(800px 560px at 52% 115%,rgba(124,58,237,.65),transparent 66%),
-linear-gradient(155deg,#160a38 0%,#33105e 45%,#5b1160 78%,#2a0a4a 100%)!important}
-.hero::after{content:"";position:absolute;width:560px;height:560px;border-radius:50%;right:-140px;top:-190px;background:radial-gradient(circle,rgba(255,210,62,.55),rgba(255,45,149,.28) 45%,transparent 70%);filter:blur(6px);animation:atOrb 9s ease-in-out infinite alternate;pointer-events:none;z-index:1}
-@keyframes atOrb{from{transform:translate(0,0) scale(1)}to{transform:translate(-70px,60px) scale(1.18)}}
-.hero .wrap{padding-top:clamp(76px,11vw,138px)!important;padding-bottom:clamp(64px,9vw,112px)!important}
-.at-eyebrow{display:inline-flex;gap:10px;align-items:center;padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#ffd23e,#ff8a3d);color:#2a0e1e;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:13px;box-shadow:0 14px 36px rgba(255,176,46,.45);margin-bottom:22px}
-.hero h1{font-size:clamp(72px,15vw,208px)!important;line-height:.86!important;letter-spacing:-.045em!important;max-width:none!important;text-transform:uppercase;background:linear-gradient(92deg,#fff6e9 0%,#ffd23e 24%,#ff8a3d 42%,#ff2d95 64%,#a78bfa 86%,#22d3ee 110%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:atShine 6s ease-in-out infinite alternate;filter:drop-shadow(0 14px 34px rgba(255,45,149,.35))}
-@keyframes atShine{from{background-position:0% 50%}to{background-position:100% 50%}}
-.hero h1 span{display:block;background:linear-gradient(92deg,#ff2d95,#7c3aed,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .wrap>p{font-size:clamp(19px,2.6vw,27px)!important;max-width:720px!important;color:#fff1de!important;font-weight:600}
-.hero .cta{font-size:20px!important;padding:20px 38px!important;border-radius:999px!important;background:linear-gradient(92deg,#ffd23e,#ff2d95 58%,#7c3aed)!important;color:#fff!important;box-shadow:0 22px 52px rgba(255,45,149,.55),inset 0 2px 0 rgba(255,255,255,.55)!important;border:2px solid rgba(255,246,233,.65)}
-.at-spot{margin-top:34px;max-width:760px;display:flex;gap:20px;align-items:center;padding:22px 26px;border-radius:30px;background:linear-gradient(120deg,rgba(255,210,62,.22),rgba(255,45,149,.24),rgba(124,58,237,.30));border:2px solid rgba(255,210,62,.55);box-shadow:0 28px 64px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);backdrop-filter:blur(14px)}
-.at-spot-ic{font-size:58px;line-height:1;filter:drop-shadow(0 10px 20px rgba(255,210,62,.5))}
-.at-spot small{display:block;letter-spacing:.18em;text-transform:uppercase;color:#ffd23e;font-weight:900}
-.at-spot strong{display:block;font-family:var(--display);font-size:clamp(26px,4vw,40px);line-height:1.05;color:#fff}
-.at-spot p{margin:6px 0 0;color:#ffe9f4;font-size:16px}
-.at-spot a{margin-left:auto;flex:none;background:#fff;color:#7c1d5e;font-weight:900;padding:16px 24px;border-radius:999px;text-decoration:none;box-shadow:0 16px 36px rgba(0,0,0,.35)}
-.facts{gap:16px!important;margin-top:34px!important}
-.facts span{padding:16px 24px;border-radius:999px;background:rgba(10,4,32,.62);border:2px solid rgba(255,246,233,.35);color:#fff!important;font-size:16px;font-weight:700;backdrop-filter:blur(10px)}
-.facts b{font-size:34px!important;color:#ffd23e!important;text-shadow:0 0 22px rgba(255,210,62,.65)}
-/* sections + cards BIG */
-.bar h2,.jak-one-title,.services-box h2{font-size:clamp(44px,7vw,84px)!important;line-height:.95!important}
-.bar{position:relative;padding-top:26px}
-.bar::before,.jak-one-head::before{content:"";position:absolute;top:0;left:0;width:180px;height:10px;border-radius:99px;background:linear-gradient(90deg,#ffd23e,#ff2d95,#7c3aed)}
-.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))!important;gap:30px!important}
-.card{border-radius:32px!important;border:2px solid rgba(255,246,233,.28)!important;box-shadow:0 30px 64px rgba(0,0,0,.48)!important}
-.card:hover{transform:translateY(-10px) scale(1.015)!important;border-color:#ffd23e!important;box-shadow:0 40px 84px rgba(0,0,0,.55),0 0 44px -4px var(--c1)!important}
-.cover{aspect-ratio:16/10.5!important;min-height:210px!important}
-.card .meta{padding:24px!important}
-.card h3{font-size:27px!important;line-height:1.08!important}
-.card p{font-size:16.5px!important}
-.card .play{font-size:19px!important;padding:16px 28px!important;border-radius:999px!important;background:linear-gradient(92deg,#ffd23e,#ff2d95,#7c3aed)!important;color:#fff!important;box-shadow:0 16px 38px rgba(255,45,149,.5)}
-.finder input,.finder select{font-size:19px!important;padding:20px 24px!important;border-radius:999px!important;border:2px solid rgba(255,210,62,.5)!important}
-.chip{font-size:16px!important;padding:13px 22px!important;border-radius:999px!important}
-.loadmore{font-size:21px!important;padding:22px 42px!important;border-radius:999px!important;background:linear-gradient(92deg,#7c3aed,#ff2d95)!important;color:#fff!important}
-/* modern panel bold */
-.jm-card{border:2px solid rgba(255,210,62,.5)!important;border-radius:34px!important;background:linear-gradient(135deg,rgba(91,17,96,.92),rgba(35,10,74,.94) 55%,rgba(16,6,42,.96))!important;box-shadow:0 36px 80px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.3)!important;padding:30px!important}
-.jm-card h2,.jm-card h3{font-size:clamp(30px,4.5vw,48px)!important}
-.jm-btn{font-size:17px!important;padding:15px 26px!important;border-radius:999px!important;background:linear-gradient(92deg,#ffd23e,#ff2d95)!important;color:#2a0e1e!important;font-weight:900}
-.jm-bar{height:18px!important;border-radius:99px!important}
-.jm-season{border:2px solid #ffd23e!important;background:linear-gradient(92deg,rgba(255,210,62,.28),rgba(255,45,149,.28))!important;border-radius:26px!important}
-/* hub bigger bolder */
-.jh-leftbar{border:2px solid rgba(255,210,62,.45)!important;box-shadow:0 36px 84px rgba(0,0,0,.6)!important}
-.jh-leftbar .jh-navpill,.jh-bigbtn,.jh-return{font-size:19px!important;min-height:62px!important;border-radius:20px!important;border:2px solid rgba(255,246,233,.4)!important;box-shadow:0 18px 40px rgba(124,58,237,.5),inset 0 2px 0 rgba(255,255,255,.45)!important}
-.jh-emote{font-size:17px!important;padding:16px 20px!important;border-radius:22px!important;border:2px solid rgba(255,210,62,.45)!important;background:linear-gradient(150deg,rgba(255,210,62,.30),rgba(124,58,237,.55))!important;box-shadow:0 20px 44px rgba(0,0,0,.5)!important}
-.jh-featured{border:3px solid #ffd23e!important;border-radius:30px!important;box-shadow:0 32px 72px rgba(0,0,0,.6),0 0 44px rgba(255,210,62,.35)!important}
-.jh-profile{font-size:17px!important;border:2px solid rgba(255,246,233,.4)!important}
-@media(max-width:760px){.grid{grid-template-columns:1fr!important}.at-spot{flex-wrap:wrap}.at-spot a{margin-left:0}.hero h1{font-size:clamp(64px,19vw,110px)!important}.cover{min-height:190px!important}}
-body.low-power .hero::after{animation:none;filter:none}
-@media(prefers-reduced-motion:reduce){.hero::after,.hero h1{animation:none}}
 </style>
 </head>
 <body>
@@ -434,10 +375,8 @@ body.low-power .hero::after{animation:none;filter:none}
     </div>
   </div>
   <div class="wrap">
-    <span class="at-eyebrow">★ 1000 free games · No download</span>
     <h1>Jakobe <span>Games</span></h1>
     <p>Enjoy games instantly, all in one tab. Pick a racer, shooter or adventure and start playing — no installation, no downloads.</p>
-    <div class="at-spot"><div class="at-spot-ic" aria-hidden="true">🏆</div><div><small>Featured spotlight</small><strong>Game of the Day</strong><p>Play today's pick, earn +10 coins, climb your level.</p></div><a href="#games">Play now ▶</a></div>
     <a class="cta" href="#games">Browse the games</a>
     <div class="facts"><span><b>1000</b>playable games</span><span><b>1</b>browser tab</span><span><b>0</b>downloads</span></div>
   </div>
@@ -512,7 +451,7 @@ body.low-power .hero::after{animation:none;filter:none}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26at</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26au</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
