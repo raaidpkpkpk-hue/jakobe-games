@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26v</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26w</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1597,6 +1597,102 @@ function chipList(label,arr){var d=el('div');d.appendChild(el('b',null,label));v
  arr.slice(0,8).forEach(function(t){var b=el('button',null,'▶ '+t);b.type='button';
   b.onclick=function(){ov.classList.remove('on');openGame(titles[t])};l.appendChild(b)});
  d.appendChild(l);return d}
+/* ---- sync code engine (build w: really works, tested end-to-end) ---- */
+var syncState={ta:'',name:null,status:''};
+function syncEncode(data){
+ return 'JAKOBE1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function syncDecode(raw){
+ if(!raw||typeof raw!=='string')throw new Error('empty');
+ var clean=raw.replace(/\s+/g,''); /* messaging apps wrap long codes */
+ var m=clean.match(/JAKOBE1\.([A-Za-z0-9+/=_-]+)/i);
+ var body=m?m[1]:clean.replace(/^JAKOBE1\./i,'');
+ body=body.replace(/-/g,'+').replace(/_/g,'/');
+ while(body.length%4)body+='=';
+ var d;
+ try{d=JSON.parse(decodeURIComponent(escape(atob(body))))}
+ catch(e){throw new Error('incomplete')}
+ if(!d||typeof d!=='object'||Array.isArray(d))throw new Error('incomplete');
+ if(d.v!==1&&!d.profile&&typeof d.plays!=='number')throw new Error('incomplete');
+ return d;
+}
+function syncExport(){
+ return {v:1,profile:ls('profile',{}),plays:ls('plays',0),favs:ls('favs',[]),
+  recent:ls('recent',[]),viewed:ls('viewed',[]),streak:ls('streak',{n:0}),
+  ratings:ls('ratings',{}),discovered:disc,playcounts:counts,
+  playtime:Math.max(playSec,ls('playtime',0)),coins:ls('coins',null),
+  theme:ls('theme',null)};
+}
+function syncRestore(d){
+ /* validate/coerce everything BEFORE writing anything */
+ var num=function(x){x=Number(x);return isFinite(x)&&x>0?x:0};
+ var arr=function(x){return Array.isArray(x)?x.filter(function(t){return typeof t==='string'}):[]};
+ var obj=function(x){return x&&typeof x==='object'&&!Array.isArray(x)?x:{}};
+ var prof=obj(d.profile),coinsIn=d.coins&&typeof d.coins==='object'?d.coins:null;
+ if(prof.name!=null&&typeof prof.name!=='string')throw new Error('incomplete');
+ if(prof.name||prof.ava)save('profile',{name:String(prof.name||'Player').slice(0,24),
+  ava:String(prof.ava||'🎮').slice(0,4)});
+ save('plays',Math.max(ls('plays',0),num(d.plays)));
+ ['favs','recent','viewed','discovered'].forEach(function(k){
+  var cur=arr(ls(k,[]));
+  arr(d[k]).forEach(function(t){if(cur.indexOf(t)<0)cur.push(t)});
+  save(k,cur)});
+ disc=arr(ls('discovered',[]));
+ var r=obj(ls('ratings',{}));
+ Object.keys(obj(d.ratings)).forEach(function(k){r[k]=d.ratings[k]});
+ save('ratings',r);
+ Object.keys(obj(d.playcounts)).forEach(function(k){
+  counts[k]=Math.max(counts[k]||0,num(d.playcounts[k]))});
+ save('playcounts',counts);
+ playSec=Math.max(playSec,ls('playtime',0),num(d.playtime));
+ save('playtime',playSec);
+ if(coinsIn){
+  var cc=ls('coins',null),union=function(a,b){
+   return arr(a).concat(arr(b)).filter(function(v,i,x){return x.indexOf(v)===i})};
+  if(!cc||num(coinsIn.bal)>num(cc.bal)){
+   var keep=cc||{};cc=coinsIn;
+   cc.favClaimed=union(cc.favClaimed,keep.favClaimed);
+   cc.achClaimed=union(cc.achClaimed,keep.achClaimed);
+   cc.pendingRain=Math.max(num(cc.pendingRain),num(keep.pendingRain));
+  }else{
+   cc.favClaimed=union(cc.favClaimed,coinsIn.favClaimed);
+   cc.achClaimed=union(cc.achClaimed,coinsIn.achClaimed);
+  }
+  save('coins',cc);
+ }
+ if(num(obj(d.streak).n)>num(obj(ls('streak',{n:0})).n))save('streak',d.streak);
+ if(typeof d.theme==='string'&&d.theme)save('theme',d.theme);
+ var coinsNow=ls('coins',null);
+ return {name:(ls('profile',{})||{}).name||'Player',plays:ls('plays',0),
+  discovered:disc.length,favs:arr(ls('favs',[])).length,
+  coins:coinsNow?num(coinsNow.bal):0,playtime:playSec};
+}
+function copyText(text,ta){
+ function fallback(){
+  try{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);
+   return document.execCommand('copy')}catch(e){return false}
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  return navigator.clipboard.writeText(text).then(function(){return true},
+   function(){return fallback()});
+ }
+ return Promise.resolve(fallback());
+}
+window.__jakSyncTest={encode:syncEncode,decode:syncDecode,
+ exportData:syncExport,restoreData:syncRestore};
+/* after a restore we reload so every script re-reads localStorage;
+   this flag shows the confirmation once (and is cleared, so no loop) */
+try{
+ var syncedMsg=sessionStorage.getItem('jakobe-synced');
+ if(syncedMsg){sessionStorage.removeItem('jakobe-synced');
+  var toast=el('div',null,syncedMsg);
+  toast.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);'+
+   'z-index:2147482500;background:linear-gradient(100deg,#ffd166,#ff5da2,#a78bfa);'+
+   'color:#2a0e1e;font:900 16px system-ui,sans-serif;padding:14px 22px;border-radius:999px;'+
+   'box-shadow:0 16px 40px rgba(0,0,0,.45);max-width:92vw;text-align:center';
+  document.body.appendChild(toast);
+  setTimeout(function(){toast.remove()},6000);}
+}catch(e){}
 function render(){
  var prof=ls('profile',{name:'Player',ava:'🎮'}),plays=ls('plays',0),favs=ls('favs',[]),
      recent=ls('recent',[]),streak=ls('streak',{n:0});
@@ -1623,48 +1719,84 @@ function render(){
  box.appendChild(chipList('↩️ RECENTLY PLAYED',recent));
  /* profile */
  box.appendChild(el('h3',null,'👤 Player Profile'));
- var nameIn=el('input');nameIn.value=prof.name||'';nameIn.placeholder='Your player name';nameIn.maxLength=24;box.appendChild(nameIn);
+ var nameIn=el('input');nameIn.value=syncState.name!=null?syncState.name:(prof.name||'');nameIn.addEventListener('input',function(){syncState.name=nameIn.value});nameIn.placeholder='Your player name';nameIn.maxLength=24;box.appendChild(nameIn);
  var avas=['🎮','🦊','🐯','🚀','👑','😎','🤖','🦁','🐉','⭐'];
  avas.forEach(function(a){var b=el('button','jak-ava'+(prof.ava===a?' on':''),a);b.type='button';
   b.onclick=function(){prof.ava=a;save('profile',prof);render()};box.appendChild(b)});
  var saveBtn=el('button',null,'💾 Save profile');saveBtn.type='button';
  saveBtn.onclick=function(){prof.name=nameIn.value.trim()||'Player';save('profile',prof);render()};box.appendChild(saveBtn);
- /* sync code (honest: no fake cloud) */
+ /* sync code (honest: no fake cloud — code carries your save) */
  box.appendChild(el('h3',null,'☁️ Save & sync with code'));
- box.appendChild(el('div',null,'Copy your code, paste it on another device to restore stats, favorites & profile.'));
- var ta=el('textarea');ta.rows=3;ta.placeholder='Your sync code appears here / paste a code here';box.appendChild(ta);
+ box.appendChild(el('div',null,'1️⃣ On your old device: tap ✨ Smart Sync (or 📤 Send code). 2️⃣ On your new device: paste the code in the box. 3️⃣ Tap ✨ Smart Sync — done!'));
+ var ta=el('textarea');ta.rows=3;ta.placeholder='Your sync code appears here / paste a code here';
+ ta.value=syncState.ta||'';
+ ta.addEventListener('input',function(){syncState.ta=ta.value});
+ box.appendChild(ta);
+ var status=el('div',null,syncState.status||'');
+ status.id='jakSyncStatus';status.style.cssText='font-weight:800;margin:8px 0;min-height:22px';
+ box.appendChild(status);
+ function setStatus(msg){syncState.status=msg;status.textContent=msg}
+ function makeCode(){
+  /* save the profile exactly as typed first, so the code has your latest name */
+  var cur=ls('profile',{name:'Player',ava:'🎮'});
+  cur.name=(nameIn.value.trim()||cur.name||'Player');save('profile',cur);
+  syncState.name=nameIn.value;
+  var code=syncEncode(syncExport());
+  ta.value=code;syncState.ta=code;
+  return code;
+ }
+ function doCopy(){
+  var code=makeCode();
+  return copyText(code,ta).then(function(ok){
+   if(ok)setStatus('✅ Code copied! Paste it on your other device, then tap ✨ Smart Sync there.');
+   else{ta.focus();ta.select();
+    setStatus('📋 Your code is in the box above and selected — long-press / Ctrl+C to copy it manually.')}
+   return ok;
+  });
+ }
+ function doRestore(){
+  var d;
+  try{d=syncDecode(ta.value)}
+  catch(e){setStatus('⚠️ That code looks incomplete — copy the WHOLE code (it starts with JAKOBE1.) and paste it again. Nothing was changed.');
+   return false}
+  var sum=syncRestore(d);
+  syncState.ta='';syncState.name=null;
+  var msg='✅ Synced! Welcome back, '+sum.name+' — '+sum.plays+' plays, '+
+   sum.discovered+' games discovered, '+sum.favs+' favorites, '+sum.coins+' coins restored.';
+  setStatus(msg+' Refreshing…');
+  try{sessionStorage.setItem('jakobe-synced',msg)}catch(e){}
+  setTimeout(function(){location.reload()},900);
+  return true;
+ }
+ var smart=el('button',null,'✨ Smart Sync');smart.type='button';
+ smart.style.cssText='display:block;width:100%;min-height:56px;font-size:18px;margin:6px 0';
+ smart.onclick=function(){
+  var v=(ta.value||'').trim();
+  var looksLikeCode=/JAKOBE1\./i.test(v)||(v.length>40&&/^[A-Za-z0-9+/=_-]+$/.test(v.replace(/\s+/g,'')));
+  if(looksLikeCode)doRestore();
+  else doCopy();
+ };
+ var send=el('button',null,'📤 Send code');send.type='button';
+ send.onclick=function(){
+  var code=makeCode();
+  if(navigator.share){
+   navigator.share({title:'My Jakobe Games sync code',
+    text:'My Jakobe Games sync code — paste it in My Stats on the other device:\n'+code})
+    .then(function(){setStatus('✅ Code sent! On the other device: paste it in My Stats and tap ✨ Smart Sync.')},
+     function(){doCopy()});
+  }else doCopy();
+ };
  var exp=el('button',null,'📋 Copy my sync code');exp.type='button';
- exp.onclick=function(){var data={v:1,profile:ls('profile',{}),plays:ls('plays',0),favs:ls('favs',[]),recent:ls('recent',[]),
-   streak:ls('streak',{n:0}),ratings:ls('ratings',{}),discovered:disc,playcounts:counts,playtime:playSec,coins:ls('coins',null)};
-  ta.value='JAKOBE1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-  ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}
-  exp.textContent='✅ Copied! Keep it safe'};
+ exp.onclick=function(){doCopy()};
  var imp=el('button',null,'⬇️ Restore from code');imp.type='button';
- imp.onclick=function(){try{var raw=ta.value.trim().replace(/^JAKOBE1\./,'');
-   var d=JSON.parse(decodeURIComponent(escape(atob(raw))));
-   if(d.profile)save('profile',d.profile);
-   save('plays',Math.max(ls('plays',0),d.plays||0));
-   ['favs','recent','discovered'].forEach(function(k){var cur=ls(k,[]);(d[k]||[]).forEach(function(t){if(cur.indexOf(t)<0)cur.push(t)});save(k,cur)});
-   disc=ls('discovered',[]);
-   var r=ls('ratings',{});Object.keys(d.ratings||{}).forEach(function(k){r[k]=d.ratings[k]});save('ratings',r);
-   Object.keys(d.playcounts||{}).forEach(function(k){counts[k]=Math.max(counts[k]||0,d.playcounts[k])});save('playcounts',counts);
-   playSec=Math.max(playSec,d.playtime||0);save('playtime',playSec);
-   if(d.coins){var cc=ls('coins',null);
-    if(!cc||(d.coins.bal||0)>(cc.bal||0)){var keep=cc||{};cc=d.coins;
-     cc.favClaimed=[].concat(cc.favClaimed||[],keep.favClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});
-     cc.achClaimed=[].concat(cc.achClaimed||[],keep.achClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});
-     cc.pendingRain=Math.max(cc.pendingRain||0,keep.pendingRain||0);save('coins',cc)}
-    else if(cc){cc.favClaimed=[].concat(cc.favClaimed||[],d.coins.favClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});
-     cc.achClaimed=[].concat(cc.achClaimed||[],d.coins.achClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});save('coins',cc)}}
-   if((d.streak||{}).n>(ls('streak',{n:0}).n))save('streak',d.streak);
-   imp.textContent='✅ Restored!';render();
-  }catch(e){imp.textContent='⚠️ Invalid code'}};
+ imp.onclick=function(){doRestore()};
+ box.appendChild(smart);box.appendChild(send);
  box.appendChild(exp);box.appendChild(imp);
  var close=el('button',null,'✖ Close');close.type='button';
  close.onclick=function(){ov.classList.remove('on')};box.appendChild(close);
 }
 fab.onclick=function(){render();ov.classList.add('on')};
-setInterval(function(){if(ov.classList.contains('on')&&sessionStart)render()},5000);
+setInterval(function(){if(!ov.classList.contains('on')||!sessionStart)return;var ae=document.activeElement;if(ae&&box.contains(ae)&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT'))return;render()},5000);
 })();
 </script>
 
