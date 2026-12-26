@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ag</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ah</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -2978,7 +2978,7 @@ if(window.MutationObserver){
 window.__jakCursorV={active:true,reduced:reduced,state:function(){return state},sound:playCardSound,playerOpen:playerOpen};
 })();
 </script>
-<!-- Build 2026-12-26ag: soft humble round mascot (not blocky), free skins, wider marketplace, scattered corner category buttons, emote bar + premium emotes.
+<!-- Build 2026-12-26ah: organized left/right/top button zones (no scatter), cream detailed human-body mascot, overlap fix. Build 2026-12-26ag: soft humble round mascot (not blocky), free skins, wider marketplace, scattered corner category buttons, emote bar + premium emotes.
      Build 2026-12-26af: character eyes + head follow the cursor in the hub.
      Build 2026-12-26ae: hub = ONE scene window, character center, buttons scattered in corners, panels slide over scene.
      Build 2026-12-26ad: hub = entirely separate window, controllable rotatable character + character skins.
@@ -3316,6 +3316,103 @@ body.jak-ultra #jakHub .jh-charbob,body.jak-ultra #jakHub .jh-stage.poked .jh-ch
 body.jak-ultra #jakHub .jh-navpill .jh-tab{background:#1d1d24;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 body.jak-ultra #jakHub .jh-shead,body.jak-ultra #jakHub .jh-sbody{box-shadow:none}
 @media (prefers-reduced-motion:reduce){#jakHub .jh-charbob{animation-duration:6s}}
+
+/* ===== Build ah: organized zones, NO scatter; cream detailed body; overlap fix ===== */
+/* layers: scene/character low, cards mid, category buttons TOP, panel above all */
+#jakHub .jh-scene{pointer-events:none}
+#jakHub .jh-center,#jakHub .jh-corner,#jakHub .jh-profile{pointer-events:auto}
+#jakHub .jh-center{z-index:2}
+#jakHub .jh-corner,#jakHub .jh-profile{z-index:20}
+#jakHub .jh-navpill{z-index:30;pointer-events:none}
+#jakHub .jh-panel{z-index:40}
+#jakHub .jh-msg{z-index:50}
+#jakHub .jh-podium,#jakHub .jh-aura,#jakHub .jh-wings,#jakHub .jh-cape3d{pointer-events:none}
+/* center column fits between top bar and bottom at laptop heights (was sliding under Lobby) */
+#jakHub .jh-center{top:53%}
+#jakHub .jh-center .jh-stagewrap{transform:scale(.94)}
+#jakHub .jh-emotebar{max-width:520px}
+#jakHub .jh-emote{padding:8px 11px;min-height:40px}
+@media(max-height:820px){#jakHub .jh-center .jh-stagewrap{transform:scale(.82)}#jakHub .jh-center{top:54%}}
+@media(max-height:680px){#jakHub .jh-center .jh-stagewrap{transform:scale(.70)}#jakHub .jh-center{top:55%}}
+/* TOP BAR: Lobby + Wardrobe beside the Jakobe Games logo */
+#jakHub .jh-navpill .jh-tab{transform:none!important;min-height:52px;padding:13px 20px;font-size:16px;font-weight:900;color:#fff;background:rgba(24,16,48,.94);border:2px solid rgba(255,255,255,.45);box-shadow:0 10px 28px rgba(0,0,0,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+#jakHub .jh-navpill .jh-tab:hover{background:rgba(74,44,128,.97)}
+#jakHub .jh-navpill .jh-tab.on{background:linear-gradient(100deg,#ffd166,#ff5da2);color:#2a0e1e;border-color:#fff}
+#jakHub .jh-tab[data-tab="lobby"]{top:14px;left:252px}
+#jakHub .jh-tab[data-tab="wardrobe"]{top:14px;left:392px}
+/* LEFT stack: Marketplace, Stats */
+#jakHub .jh-tab[data-tab="market"]{top:88px;left:16px;right:auto;width:196px;text-align:center;background:linear-gradient(100deg,#7c3aed,#ff5da2);border-color:#fff;font-size:17px}
+#jakHub .jh-tab[data-tab="stats"]{top:152px;left:16px;width:196px;text-align:center}
+/* RIGHT stack: Spin, Settings (Return stays big bottom-right, Invite in left player card) */
+#jakHub .jh-tab[data-tab="spin"]{top:88px;right:16px;left:auto;width:196px;text-align:center}
+#jakHub .jh-tab[data-tab="settings"]{top:152px;right:16px;left:auto;width:196px;text-align:center}
+#jakHub .jh-shell.panel-open .jh-tab[data-tab="spin"],#jakHub .jh-shell.panel-open .jh-tab[data-tab="settings"]{opacity:0;pointer-events:none}
+/* profile/coins chip: bigger, clearly visible top-right */
+#jakHub .jh-profile{font-size:16px;padding:7px 18px 7px 8px;border:2px solid rgba(255,209,102,.75);background:rgba(24,16,48,.94)}
+#jakHub .jh-profile .jh-coins{color:#ffd166;font-weight:950}
+#jakHub .jh-nametag{font-size:14px;padding:6px 14px;border:1.5px solid rgba(255,209,102,.8);background:rgba(24,16,48,.92)}
+#jakHub .jh-leftstack .jh-mini:first-of-type{border-color:rgba(255,209,102,.7);font-weight:900;color:#ffd166}
+/* tablet: compact side stacks, top row still beside logo */
+@media(max-width:900px){
+ #jakHub .jh-navpill{top:0;left:0;transform:none;width:100%;height:100%;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;overflow:visible}
+ #jakHub .jh-navpill .jh-tabs{display:contents}
+ #jakHub .jh-navpill .jh-tab{position:absolute;pointer-events:auto;background:rgba(24,16,48,.94);border:2px solid rgba(255,255,255,.45);border-radius:999px;min-height:46px;padding:10px 14px;font-size:14px}
+ #jakHub .jh-navpill .jh-tab.on{background:linear-gradient(100deg,#ffd166,#ff5da2);color:#2a0e1e}
+ #jakHub .jh-tab[data-tab="lobby"]{top:12px;left:206px}
+ #jakHub .jh-tab[data-tab="wardrobe"]{top:12px;left:322px}
+ #jakHub .jh-tab[data-tab="market"]{top:78px;left:10px;width:146px;font-size:15px}
+ #jakHub .jh-tab[data-tab="stats"]{top:134px;left:10px;width:146px}
+ #jakHub .jh-tab[data-tab="spin"]{top:78px;right:10px;width:146px}
+ #jakHub .jh-tab[data-tab="settings"]{top:134px;right:10px;width:146px}
+ #jakHub .jh-center .jh-stagewrap{transform:scale(.80)}
+ #jakHub .jh-center{top:56%}
+ #jakHub .jh-panel{top:70px}
+}
+@media(max-width:640px){
+ #jakHub .jh-tab[data-tab="lobby"]{top:64px;left:10px}
+ #jakHub .jh-tab[data-tab="wardrobe"]{top:64px;left:126px}
+ #jakHub .jh-tab[data-tab="market"]{top:122px;width:132px}
+ #jakHub .jh-tab[data-tab="stats"]{top:176px;width:132px}
+ #jakHub .jh-tab[data-tab="spin"]{top:122px;width:132px}
+ #jakHub .jh-tab[data-tab="settings"]{top:176px;width:132px}
+ #jakHub .jh-center .jh-stagewrap{transform:scale(.64)}
+ #jakHub .jh-center{top:60%}
+ #jakHub .jh-emotebar{max-width:430px}
+}
+/* ===== detailed human body, soft and humble ===== */
+#jakHub .jh-neck{position:absolute;left:50%;top:88px;width:34px;height:26px;margin-left:-17px;border-radius:0 0 14px 14px;box-shadow:inset 0 -8px 10px rgba(214,150,90,.35);z-index:3}
+#jakHub .jh-sbody{bottom:50px;width:100px;height:82px;margin-left:-50px;border-radius:42% 42% 34% 34%/52% 52% 30% 30%;z-index:4}
+#jakHub .jh-belly{bottom:14px;width:52px;height:46px;margin-left:-26px;opacity:.55}
+#jakHub .jh-scarf{top:-7px;width:72px;height:22px;margin-left:-36px;z-index:5}
+#jakHub .jh-collar{position:absolute;top:6px;width:26px;height:16px;background:rgba(255,255,255,.75);z-index:4}
+#jakHub .jh-collar.l{left:22px;border-radius:4px 4px 14px 4px;transform:rotate(18deg)}
+#jakHub .jh-collar.r{right:22px;border-radius:4px 4px 4px 14px;transform:rotate(-18deg)}
+#jakHub .jh-zipper{position:absolute;left:50%;top:16px;bottom:8px;width:4px;margin-left:-2px;border-radius:2px;background:repeating-linear-gradient(180deg,rgba(90,60,40,.55) 0 4px,transparent 4px 8px);z-index:4}
+#jakHub .jh-pocket{position:absolute;bottom:16px;width:24px;height:20px;border:2px solid rgba(90,60,40,.35);border-top:0;border-radius:0 0 10px 10px;background:rgba(255,255,255,.28);z-index:4}
+#jakHub .jh-pocket.l{left:12px;transform:rotate(6deg)}#jakHub .jh-pocket.r{right:12px;transform:rotate(-6deg)}
+#jakHub .jh-hem{position:absolute;left:8px;right:8px;bottom:4px;height:8px;border-radius:999px;background:rgba(90,60,40,.22);z-index:4}
+#jakHub .jh-sbody .jh-emblem{top:24px;font-size:22px;z-index:5;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+#jakHub .jh-leg{position:absolute;bottom:16px;width:30px;height:46px;border-radius:12px 12px 10px 10px;box-shadow:inset -7px -8px 14px rgba(0,0,0,.18),inset 6px 8px 12px rgba(255,255,255,.35);z-index:2}
+#jakHub .jh-leg.l{left:40px;transform:rotate(3deg)}#jakHub .jh-leg.r{right:40px;transform:rotate(-3deg)}
+#jakHub .jh-cuff{position:absolute;left:1px;right:1px;bottom:3px;height:9px;border-radius:6px;background:rgba(255,255,255,.55);box-shadow:inset 0 -3px 5px rgba(0,0,0,.15)}
+#jakHub .jh-foot{bottom:0;width:48px;height:25px;border-radius:46% 54% 42% 42%/78% 78% 30% 30%;overflow:hidden;z-index:3}
+#jakHub .jh-foot.l{left:26px}#jakHub .jh-foot.r{right:26px}
+#jakHub .jh-sole{position:absolute;left:0;right:0;bottom:0;height:7px;background:linear-gradient(180deg,#ff9eb5,#e56b93)}
+#jakHub .jh-laces{position:absolute;left:50%;top:3px;width:18px;height:12px;margin-left:-9px;background:repeating-linear-gradient(180deg,rgba(90,60,40,.6) 0 2px,transparent 2px 5px);border-radius:4px}
+#jakHub .jh-sarm{top:104px;width:29px;height:74px;z-index:6}
+#jakHub .jh-sarm.l{left:7px}#jakHub .jh-sarm.r{right:7px}
+#jakHub .jh-shoulder{position:absolute;left:50%;top:-4px;width:34px;height:26px;margin-left:-17px;border-radius:50%;background:inherit;box-shadow:inset 5px 7px 12px rgba(255,255,255,.3)}
+#jakHub .jh-elbow{position:absolute;left:4px;right:4px;top:36px;height:3px;border-radius:2px;background:rgba(90,60,40,.28)}
+#jakHub .jh-sleeve{position:absolute;left:1px;right:1px;bottom:12px;height:11px;border-radius:7px;box-shadow:inset 0 -4px 6px rgba(0,0,0,.18)}
+#jakHub .jh-hand{bottom:-9px;width:27px;height:27px;margin-left:-13.5px;z-index:2}
+#jakHub .jh-hand i{position:absolute;bottom:2px;width:2px;height:9px;border-radius:2px;background:rgba(160,100,60,.55)}
+#jakHub .jh-hand i:nth-child(1){left:7px;transform:rotate(8deg)}
+#jakHub .jh-hand i:nth-child(2){left:12.5px}
+#jakHub .jh-hand i:nth-child(3){right:7px;transform:rotate(-8deg)}
+#jakHub .jh-earin{position:absolute;left:50%;top:50%;width:9px;height:14px;margin:-7px 0 0 -4.5px;border-radius:50%;background:rgba(255,158,181,.65)}
+#jakHub .jh-shead .jh-eyes i{width:16px;height:23px}
+body.jak-ultra #jakHub .jh-navpill .jh-tab{background:#26262e;color:#fff;border-color:#8a8a96;box-shadow:none}
+body.jak-ultra #jakHub .jh-navpill .jh-tab.on{background:#e8e8ec;color:#14141a}
 </style>
 <script>
 (function(){'use strict';if(window.__jakHub)return;window.__jakHub=1;
@@ -3325,18 +3422,18 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 var RANKS=[[0,'🥉 Bronze'],[100,'🥈 Silver'],[300,'🥇 Gold'],[700,'💠 Platinum'],[1500,'💎 Diamond'],[3000,'👑 Jakobe Legend']];
 var CATALOG=[
  {cat:'character',title:'🧍 Character Skins',items:[
-  {id:'classic',name:'Classic Jakobe',price:0,rarity:'common',sw:'linear-gradient(160deg,#ffd166,#ff5da2 55%,#7c3aed)',desc:'The original Jakobe hero.',pal:{hair:'#3b2314',skin:'#f2c094',torso:'linear-gradient(180deg,#ff5da2,#7c3aed)',arms:'#ff5da2',legs:'#2b2d5c',accent:'#ffd166',emblem:'◆'}},
+  {id:'classic',name:'Classic Cream',price:0,rarity:'common',sw:'linear-gradient(160deg,#fffdf6,#f7ead2 55%,#ff9eb5)',desc:'FREE · cream and humble, the Jakobe mascot.',pal:{hair:'#6b4429',skin:'#fff3df',torso:'linear-gradient(180deg,#fffaf0,#f3e2c7)',arms:'#f7ead2',legs:'#e3cfa8',accent:'#ff9eb5',emblem:'◆'}},
   {id:'mint',name:'Mint Cream',price:0,rarity:'common',sw:'linear-gradient(160deg,#d1fae5,#6ee7b7 55%,#0f766e)',desc:'FREE · soft minty cream outfit.',pal:{hair:'#065f46',skin:'#fff3df',torso:'linear-gradient(180deg,#a7f3d0,#34d399)',arms:'#6ee7b7',legs:'#0f766e',accent:'#ecfdf5',emblem:'🍃'}},
-  {id:'peach',name:'Peach Sorbet',price:0,rarity:'common',sw:'linear-gradient(160deg,#ffe4e6,#fda4af 55%,#fb923c)',desc:'FREE · sweet peach sorbet look.',pal:{hair:'#9a3412',skin:'#fff1e0',torso:'linear-gradient(180deg,#fecdd3,#fb923c)',arms:'#fda4af',legs:'#c2410c',accent:'#fff7ed',emblem:'🍑'}},
+  {id:'peach',name:'Peach Sorbet',price:0,rarity:'common',sw:'linear-gradient(160deg,#ffe4e6,#fda4af 55%,#fb923c)',desc:'FREE · sweet peach sorbet look.',pal:{hair:'#9a3412',skin:'#fff3df',torso:'linear-gradient(180deg,#fecdd3,#fb923c)',arms:'#fda4af',legs:'#c2410c',accent:'#fff7ed',emblem:'🍑'}},
   {id:'sky',name:'Sky Blue',price:0,rarity:'common',sw:'linear-gradient(160deg,#e0f2fe,#7dd3fc 55%,#2563eb)',desc:'FREE · gentle sky-blue day.',pal:{hair:'#1e40af',skin:'#fff3df',torso:'linear-gradient(180deg,#bae6fd,#38bdf8)',arms:'#7dd3fc',legs:'#1d4ed8',accent:'#f0f9ff',emblem:'☁️'}},
-  {id:'lavender',name:'Lavender Dream',price:0,rarity:'common',sw:'linear-gradient(160deg,#ede9fe,#c4b5fd 55%,#7c3aed)',desc:'FREE · dreamy lavender hug.',pal:{hair:'#5b21b6',skin:'#fff1e8',torso:'linear-gradient(180deg,#ddd6fe,#a78bfa)',arms:'#c4b5fd',legs:'#6d28d9',accent:'#f5f3ff',emblem:'🪻'}},
-  {id:'lemon',name:'Lemon Drop',price:0,rarity:'common',sw:'linear-gradient(160deg,#fef9c3,#fde047 55%,#f59e0b)',desc:'FREE · sunny little lemon.',pal:{hair:'#a16207',skin:'#fff6df',torso:'linear-gradient(180deg,#fef08a,#facc15)',arms:'#fde047',legs:'#d97706',accent:'#fffbeb',emblem:'🍋'}},
-  {id:'rainy',name:'Rainy Hero',price:400,rarity:'rare',sw:'linear-gradient(160deg,#38bdf8,#1d4ed8 60%,#312e81)',desc:'Monsoon-proof blue hero.',pal:{hair:'#0f2a4a',skin:'#eec39a',torso:'linear-gradient(180deg,#38bdf8,#1d4ed8)',arms:'#0284c7',legs:'#172554',accent:'#a5f3fc',emblem:'🌧️'}},
-  {id:'sunset',name:'Sunset Rider',price:600,rarity:'rare',sw:'linear-gradient(160deg,#ffd166,#f97316 55%,#be185d)',desc:'Golden-hour rider outfit.',pal:{hair:'#581c0c',skin:'#d99a63',torso:'linear-gradient(180deg,#ffd166,#f97316)',arms:'#ea580c',legs:'#7c2d12',accent:'#fff3c4',emblem:'🌅'}},
-  {id:'neon',name:'Neon Cyber',price:800,rarity:'epic',sw:'linear-gradient(160deg,#22d3ee,#0e7490 55%,#111827)',desc:'Cyber neon street style.',pal:{hair:'#22d3ee',skin:'#e8b48c',torso:'linear-gradient(180deg,#111827,#0e7490)',arms:'#164e63',legs:'#030712',accent:'#22d3ee',emblem:'⚡'}},
-  {id:'golden',name:'Golden Legend',price:1500,rarity:'legendary',sw:'linear-gradient(160deg,#fff3c4,#ffd166 55%,#b45309)',desc:'Solid gold, head to toe.',pal:{hair:'#b45309',skin:'#f7d08a',torso:'linear-gradient(180deg,#fff3c4,#d97706)',arms:'#f59e0b',legs:'#92400e',accent:'#fffbeb',emblem:'👑'}},
-  {id:'galaxy',name:'Galaxy Void',price:2000,rarity:'legendary',sw:'linear-gradient(160deg,#c084fc,#6d28d9 55%,#020617)',desc:'Born from deep space.',pal:{hair:'#c084fc',skin:'#cdb4f0',torso:'linear-gradient(180deg,#6d28d9,#020617)',arms:'#4c1d95',legs:'#0f0524',accent:'#e9d5ff',emblem:'🌌'}},
-  {id:'rainbow',name:'Rainbow Party',price:2500,rarity:'legendary',sw:'linear-gradient(160deg,#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa)',desc:'Every color. All at once.',pal:{hair:'#ff5da2',skin:'#f2c094',torso:'linear-gradient(180deg,#ff5da2,#ffd166 45%,#4ade80)',arms:'#38bdf8',legs:'linear-gradient(180deg,#a78bfa,#312e81)',accent:'#ffffff',emblem:'🌈'}}]},
+  {id:'lavender',name:'Lavender Dream',price:0,rarity:'common',sw:'linear-gradient(160deg,#ede9fe,#c4b5fd 55%,#7c3aed)',desc:'FREE · dreamy lavender hug.',pal:{hair:'#5b21b6',skin:'#fff3df',torso:'linear-gradient(180deg,#ddd6fe,#a78bfa)',arms:'#c4b5fd',legs:'#6d28d9',accent:'#f5f3ff',emblem:'🪻'}},
+  {id:'lemon',name:'Lemon Drop',price:0,rarity:'common',sw:'linear-gradient(160deg,#fef9c3,#fde047 55%,#f59e0b)',desc:'FREE · sunny little lemon.',pal:{hair:'#a16207',skin:'#fff3df',torso:'linear-gradient(180deg,#fef08a,#facc15)',arms:'#fde047',legs:'#d97706',accent:'#fffbeb',emblem:'🍋'}},
+  {id:'rainy',name:'Rainy Hero',price:400,rarity:'rare',sw:'linear-gradient(160deg,#38bdf8,#1d4ed8 60%,#312e81)',desc:'Monsoon-proof blue hero.',pal:{hair:'#0f2a4a',skin:'#fff3df',torso:'linear-gradient(180deg,#38bdf8,#1d4ed8)',arms:'#0284c7',legs:'#172554',accent:'#a5f3fc',emblem:'🌧️'}},
+  {id:'sunset',name:'Sunset Rider',price:600,rarity:'rare',sw:'linear-gradient(160deg,#ffd166,#f97316 55%,#be185d)',desc:'Golden-hour rider outfit.',pal:{hair:'#581c0c',skin:'#fff3df',torso:'linear-gradient(180deg,#ffd166,#f97316)',arms:'#ea580c',legs:'#7c2d12',accent:'#fff3c4',emblem:'🌅'}},
+  {id:'neon',name:'Neon Cyber',price:800,rarity:'epic',sw:'linear-gradient(160deg,#22d3ee,#0e7490 55%,#111827)',desc:'Cyber neon street style.',pal:{hair:'#22d3ee',skin:'#fff3df',torso:'linear-gradient(180deg,#111827,#0e7490)',arms:'#164e63',legs:'#030712',accent:'#22d3ee',emblem:'⚡'}},
+  {id:'golden',name:'Golden Legend',price:1500,rarity:'legendary',sw:'linear-gradient(160deg,#fff3c4,#ffd166 55%,#b45309)',desc:'Solid gold, head to toe.',pal:{hair:'#b45309',skin:'#fff3df',torso:'linear-gradient(180deg,#fff3c4,#d97706)',arms:'#f59e0b',legs:'#92400e',accent:'#fffbeb',emblem:'👑'}},
+  {id:'galaxy',name:'Galaxy Void',price:2000,rarity:'legendary',sw:'linear-gradient(160deg,#c084fc,#6d28d9 55%,#020617)',desc:'Born from deep space.',pal:{hair:'#c084fc',skin:'#fff3df',torso:'linear-gradient(180deg,#6d28d9,#020617)',arms:'#4c1d95',legs:'#0f0524',accent:'#e9d5ff',emblem:'🌌'}},
+  {id:'rainbow',name:'Rainbow Party',price:2500,rarity:'legendary',sw:'linear-gradient(160deg,#ff5da2,#ffd166,#4ade80,#38bdf8,#a78bfa)',desc:'Every color. All at once.',pal:{hair:'#ff5da2',skin:'#fff3df',torso:'linear-gradient(180deg,#ff5da2,#ffd166 45%,#4ade80)',arms:'#38bdf8',legs:'linear-gradient(180deg,#a78bfa,#312e81)',accent:'#ffffff',emblem:'🌈'}}]},
  {cat:'cursor',title:'🖱️ Cursor Ring Skins',items:[
   {id:'classic',name:'Classic Gradient',price:0,rarity:'common',sw:'conic-gradient(from 210deg,#ffd166,#ff5da2,#a78bfa,#38bdf8,#ffd166)',desc:'The original Jakobe ring.'},
   {id:'gold',name:'Golden Ring',price:300,rarity:'rare',sw:'conic-gradient(from 210deg,#fff3c4,#ffd166,#b45309,#ffd166)',desc:'Pure gold around your cursor.'},
@@ -3526,7 +3623,7 @@ function cuboid(w,h,d,faces){
 }
 function shadeCss(bg){return bg}
 var faceEl=null,backEl=null,softCapeEl=null,armEls=[];
-var CHEEKS={classic:'#ff9eb5',mint:'#6ee7b7',peach:'#fb923c',sky:'#7dd3fc',lavender:'#c4b5fd',lemon:'#fbbf24',rainy:'#38bdf8',sunset:'#fb923c',neon:'#22d3ee',golden:'#f59e0b',galaxy:'#c084fc',rainbow:'#ff5da2'};
+var CHEEKS={classic:'#ff9eb5',mint:'#ff9eb5',peach:'#ff9eb5',sky:'#ff9eb5',lavender:'#ff9eb5',lemon:'#ff9eb5',rainy:'#ff9eb5',sunset:'#ff9eb5',neon:'#ff9eb5',golden:'#ff9eb5',galaxy:'#ff9eb5',rainbow:'#ff9eb5'};
 function buildCharacter(){
  var s=skinState(),skin=charSkin(),pal=skin.pal;
  armEls=[];
@@ -3538,13 +3635,23 @@ function buildCharacter(){
   wg.appendChild(wl);wg.appendChild(wr);ch.appendChild(wg)}
  var cape=findItem('cape',effEq('cape'));softCapeEl=null;
  if(cape&&cape.id!=='none'){var cw=el('div','jh-cape3d');var ci=el('i');ci.style.background=cape.sw;cw.appendChild(ci);ch.appendChild(cw);softCapeEl=cw}
- /* feet */
- ['l','r'].forEach(function(side){var f=el('div','jh-foot '+side);
-  f.style.background=(pal.legs.indexOf('gradient')>=0?pal.legs:'linear-gradient(180deg,'+pal.legs+',#241a33)');
+ /* legs with pants + cuffs, shoes with soles and laces */
+ ['l','r'].forEach(function(side){
+  var leg=el('div','jh-leg '+side);
+  leg.style.background=(pal.legs.indexOf('gradient')>=0?pal.legs:'linear-gradient(180deg,'+pal.legs+','+pal.legs+')');
+  leg.appendChild(el('span','jh-cuff'));ch.appendChild(leg);
+  var f=el('div','jh-foot '+side);
+  f.style.background='linear-gradient(180deg,#fffdf6,#f1dfc2)';
+  f.appendChild(el('span','jh-laces'));f.appendChild(el('span','jh-sole'));
   ch.appendChild(f)});
  /* round egg body */
+ var neck=el('div','jh-neck');neck.style.background='linear-gradient(180deg,#ffe9cf,'+pal.skin+')';ch.appendChild(neck);
  var body=el('div','jh-sbody');body.style.background=pal.torso;
  var scarf=el('div','jh-scarf');scarf.style.background=pal.accent;body.appendChild(scarf);
+ body.appendChild(el('span','jh-collar l'));body.appendChild(el('span','jh-collar r'));
+ body.appendChild(el('span','jh-zipper'));
+ body.appendChild(el('span','jh-pocket l'));body.appendChild(el('span','jh-pocket r'));
+ body.appendChild(el('span','jh-hem'));
  body.appendChild(el('span','jh-emblem',pal.emblem));
  backEl=el('span','jh-backmark',pal.emblem);body.appendChild(backEl);
  body.appendChild(el('div','jh-belly'));
@@ -3552,12 +3659,16 @@ function buildCharacter(){
  /* stubby arms, hands together humbly in front */
  ['l','r'].forEach(function(side){var arm=el('div','jh-sarm jh-arm '+side);
   arm.style.background='linear-gradient(180deg,'+pal.arms+','+pal.arms+')';
+  arm.appendChild(el('span','jh-shoulder'));
+  arm.appendChild(el('span','jh-elbow'));
+  var cuff=el('span','jh-sleeve');cuff.style.background=pal.accent;arm.appendChild(cuff);
   var hand=el('div','jh-hand');hand.style.background='radial-gradient(circle at 38% 32%,#fff8ec,'+pal.skin+')';
+  hand.innerHTML='<i></i><i></i><i></i>';
   arm.appendChild(hand);ch.appendChild(arm);armEls.push(arm)});
  /* big round cream head */
  var head=el('div','jh-shead jh-head');
  head.style.background='radial-gradient(circle at 38% 30%,#fffdf6,'+pal.skin+' 68%,#f3d3ae)';
- ['l','r'].forEach(function(side){var ear=el('div','jh-ear '+side);ear.style.background=pal.skin;head.appendChild(ear)});
+ ['l','r'].forEach(function(side){var ear=el('div','jh-ear '+side);ear.style.background=pal.skin;ear.appendChild(el('span','jh-earin'));head.appendChild(ear)});
  var hair=el('div','jh-hair');hair.style.background='linear-gradient(180deg,'+pal.hair+','+pal.hair+')';head.appendChild(hair);
  var tuft=el('div','jh-tuft');tuft.style.background=pal.hair;head.appendChild(tuft);
  faceEl=el('div','jh-facewrap');
@@ -3657,7 +3768,7 @@ function stageCard(mini){
  var stage=el('div','jh-stage'+(mini?' mini':''));
  stage.setAttribute('role','img');
  stage.setAttribute('aria-label','Your soft Jakobe mascot. Drag to rotate, click to poke.');
- var tag=el('div','jh-nametag',profile().name+' · '+rankOf(balance()).cur[1]);
+ var tag=el('div','jh-nametag',profile().name+' · '+rankOf(balance()).cur[1]+' · 🪙 '+balance());
  stage.appendChild(tag);
  var aura=findItem('aura',effEq('aura'));
  if(aura&&aura.id!=='none'){var au=el('div','jh-aura');au.style.background='radial-gradient(ellipse at 50% 78%,'+(aura.glow||'rgba(255,93,162,.8)')+' 0%,transparent 62%)';au.style.color=aura.glow||'#ff5da2';
