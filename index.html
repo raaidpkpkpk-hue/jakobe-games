@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26aq</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ar</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1645,7 +1645,7 @@ function syncExport(){
   recent:ls('recent',[]),viewed:ls('viewed',[]),streak:ls('streak',{n:0}),
   ratings:ls('ratings',{}),discovered:disc,playcounts:counts,
   playtime:Math.max(playSec,ls('playtime',0)),coins:ls('coins',null),
-  theme:ls('theme',null),referral:ls('referral',null),skins:ls('skins',null)};
+  theme:ls('theme',null),referral:ls('referral',null),skins:ls('skins',null),modern:ls('modern',null)};
 }
 function syncRestore(d){
  /* validate/coerce everything BEFORE writing anything */
@@ -1705,6 +1705,14 @@ function syncRestore(d){
   save('skins',{owned:ownedU,equipped:eqOut});
  }
  if(num(obj(d.streak).n)>num(obj(ls('streak',{n:0})).n))save('streak',d.streak);
+ if(d.modern&&typeof d.modern==='object'){var mo=obj(ls('modern',{})),mi=d.modern;
+  mo.bonusXp=Math.max(num(mo.bonusXp),num(mi.bonusXp));mo.season=!!(mo.season||mi.season);
+  ['pass','packs'].forEach(function(k){var u=arr(mo[k]);arr(mi[k]).forEach(function(v){if(u.indexOf(v)<0)u.push(v)});mo[k]=u});
+  mo.claimed=Object.assign({},obj(mo.claimed),obj(mi.claimed));
+  mo.lastPlayed=Object.assign({},obj(mo.lastPlayed),obj(mi.lastPlayed));
+  if(mi.daily&&mo.daily&&mi.daily.date===mo.daily.date){['plays','discover','fav','spin'].forEach(function(k){mo.daily[k]=Math.max(num(mo.daily[k]),num(mi.daily[k]))})}
+  else if(mi.daily&&!mo.daily)mo.daily=mi.daily;
+  save('modern',mo)}
  if(typeof d.theme==='string'&&d.theme)save('theme',d.theme);
  var coinsNow=ls('coins',null);
  return {name:(ls('profile',{})||{}).name||'Player',plays:ls('plays',0),
@@ -3347,9 +3355,9 @@ body.jak-ultra #jakHub .jh-leftbar .jh-tab,body.jak-ultra #jakHub .jh-leftbar .j
 
 
 /* Build an: Minecraft skin character + lantern */
-#jakHub .jh-mcglow{position:absolute;left:50%;top:46%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;border-radius:50%;pointer-events:none;transform:translateZ(-46px);background:radial-gradient(circle,rgba(255,224,150,.95) 0%,rgba(255,180,70,.62) 18%,rgba(255,140,45,.34) 38%,rgba(255,120,40,.14) 58%,transparent 78%);mix-blend-mode:screen;animation:jakLanternFlicker 2.6s ease-in-out infinite}
+#jakHub .jh-mcglow{position:absolute;left:50%;top:46%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;transform:translateZ(-46px);background:radial-gradient(circle,rgba(255,224,150,.34) 0%,rgba(255,180,70,.20) 30%,rgba(255,140,45,.09) 55%,transparent 72%);mix-blend-mode:screen;animation:jakLanternFlicker 2.6s ease-in-out infinite}
 @keyframes jakLanternFlicker{0%,100%{opacity:.92;transform:translateZ(-46px) scale(1)}18%{opacity:1;transform:translateZ(-46px) scale(1.035)}34%{opacity:.84;transform:translateZ(-46px) scale(.985)}52%{opacity:.97;transform:translateZ(-46px) scale(1.02)}71%{opacity:.88;transform:translateZ(-46px) scale(.995)}86%{opacity:1;transform:translateZ(-46px) scale(1.03)}}
-#jakHub .jh-mcpool{position:absolute;left:50%;bottom:-40px;width:900px;height:200px;margin-left:-450px;border-radius:50%;pointer-events:none;transform:translateZ(-30px);background:radial-gradient(ellipse,rgba(255,205,110,.75),rgba(255,150,50,.32) 45%,transparent 72%);mix-blend-mode:screen;animation:jakLanternFlicker 2.6s ease-in-out infinite}
+#jakHub .jh-mcpool{position:absolute;left:50%;bottom:-40px;width:520px;height:130px;margin-left:-260px;border-radius:50%;pointer-events:none;transform:translateZ(-30px);background:radial-gradient(ellipse,rgba(255,205,110,.30),rgba(255,150,50,.13) 45%,transparent 72%);mix-blend-mode:screen;animation:jakLanternFlicker 2.6s ease-in-out infinite}
 #jakHub .jh-mcpart{position:absolute;transform-style:preserve-3d}
 #jakHub .jh-mcface{position:absolute;box-sizing:border-box;backface-visibility:hidden;background-repeat:no-repeat;image-rendering:pixelated;image-rendering:crisp-edges}
 #jakHub .jh-mchead{left:48px;top:0;width:56px;height:56px;transform-origin:50% 100%;z-index:4}
@@ -3374,10 +3382,10 @@ body.jak-ultra #jakHub .jh-leftbar .jh-tab,body.jak-ultra #jakHub .jh-leftbar .j
 #jakHub .jh-stage.clapping .jh-mcarm.r{animation:jakMcClapR .32s ease-in-out 6}
 @keyframes jakMcClapL{0%,100%{transform:rotateX(-72deg) rotateZ(18deg)}50%{transform:rotateX(-72deg) rotateZ(42deg)}}
 @keyframes jakMcClapR{0%,100%{transform:rotateX(-72deg) rotateZ(-18deg)}50%{transform:rotateX(-72deg) rotateZ(-42deg)}}
-#jakHub .jh-lantern{position:absolute;left:50%;bottom:-78px;width:58px;height:76px;margin-left:-29px;transform-style:preserve-3d;transform-origin:50% -10px;animation:jakLanternSwing 2.8s ease-in-out infinite;pointer-events:none;z-index:6;filter:drop-shadow(0 0 18px rgba(255,190,80,.95)) drop-shadow(0 0 46px rgba(255,140,40,.75))}
+#jakHub .jh-lantern{position:absolute;left:50%;bottom:-78px;width:58px;height:76px;margin-left:-29px;transform-style:preserve-3d;transform-origin:50% -10px;animation:jakLanternSwing 2.8s ease-in-out infinite;pointer-events:none;z-index:6;filter:drop-shadow(0 0 8px rgba(255,190,80,.55)) drop-shadow(0 0 18px rgba(255,140,40,.30))}
 @keyframes jakLanternSwing{0%,100%{transform:translateZ(24px) rotateZ(6deg) rotateX(3deg)}50%{transform:translateZ(24px) rotateZ(-6deg) rotateX(-3deg)}}
 #jakHub .jh-lantern img{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-#jakHub .jh-lantern::after{content:"";position:absolute;left:50%;top:52%;width:190px;height:190px;margin:-95px 0 0 -95px;border-radius:50%;background:radial-gradient(circle,rgba(255,230,160,.95),rgba(255,170,60,.45) 42%,transparent 70%);mix-blend-mode:screen;animation:jakLanternFlicker 2.6s ease-in-out infinite;z-index:-1}
+#jakHub .jh-lantern::after{content:"";position:absolute;left:50%;top:52%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(255,230,160,.45),rgba(255,170,60,.18) 42%,transparent 70%);mix-blend-mode:screen;animation:jakLanternFlicker 2.6s ease-in-out infinite;z-index:-1}
 #jakHub .jh-mchead .jh-hat3d{top:-34px;transform:translateX(-50%) translateZ(30px) rotate(-6deg)}
 #jakHub .jh-mchead .jh-glasses{top:14px;transform:translateX(-50%) translateZ(30px)}
 body.jak-ultra #jakHub .jh-mcglow,body.jak-ultra #jakHub .jh-mcpool{animation:none;opacity:.55}
@@ -4198,6 +4206,168 @@ window.__jakHubTest={open:openHub,close:closeHub,isOpen:function(){return isOpen
    gazeLeave:gazeLeave,
   hasChar:function(){return !!(charEl&&document.body.contains(charEl))}}};
 })();
+</script>
+<script>
+/* Build ar: modern cook — quests, battle pass, level, continue, collections, season, install. Lantern glow dimmed in CSS. */
+(function(){'use strict';
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+var today=dayKey();
+var M=ls('modern',null);
+if(!M||typeof M!=='object')M={};
+M.bonusXp=Number(M.bonusXp)||0;M.claimed=M.claimed||{};M.pass=M.pass||[];M.packs=M.packs||[];
+M.lastPlayed=M.lastPlayed||{};M.season=!!M.season;
+if(!M.daily||M.daily.date!==today)M.daily={date:today,plays:0,discover:0,fav:0,spin:0};
+function persist(){save('modern',M);backup()}
+function backup(){try{save('modern-backup',{ts:Date.now(),recent:ls('recent',[]),favs:ls('favs',[]),discovered:ls('discovered',[]),plays:ls('plays',0),playtime:ls('playtime',0)})}catch(e){}}
+/* stronger auto-save: restore core lists if they were wiped but backup remains */
+(function(){var b=ls('modern-backup',null);if(b&&(!ls('recent',[]).length)&&Array.isArray(b.recent)&&b.recent.length){save('recent',b.recent);if(!ls('favs',[]).length&&Array.isArray(b.favs))save('favs',b.favs)}})();
+function toast(msg){var t=document.getElementById('jakToast');if(!t){t=el('div');t.id='jakToast';document.body.appendChild(t)}t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show')},3800)}
+function awardCoins(n,label){try{if(window.__jakCoinsApi&&window.__jakCoinsApi.award){window.__jakCoinsApi.award(n,label);return}}catch(e){}
+ var C=ls('coins',null);if(!C||typeof C!=='object')C={bal:0,today:0,hist:[]};C.bal=(Number(C.bal)||0)+n;C.today=(Number(C.today)||0)+n;
+ if(!Array.isArray(C.hist))C.hist=[];C.hist.unshift({n:n,label:label,when:Date.now()});C.hist=C.hist.slice(0,30);save('coins',C);toast('🪙 +'+n+' coins — '+label)}
+function derivedXp(){return (Number(ls('plays',0))||0)*10+(ls('discovered',[]).length)*5+Math.floor((Number(ls('playtime',0))||0)/60)*2+(ls('favs',[]).length)*5}
+function totalXp(){return derivedXp()+M.bonusXp}
+function levelOf(xp){return Math.floor(Math.sqrt(xp/100))+1}
+function xpForLevel(l){return (l-1)*(l-1)*100}
+var RANKS=[[1,'Rookie 🌱'],[3,'Explorer 🧭'],[5,'Pro ⭐'],[8,'Champion 🏆'],[12,'Legend 👑'],[18,'Jakobe Mythic 🔥']];
+function rankOf(l){var r=RANKS[0][1];RANKS.forEach(function(x){if(l>=x[0])r=x[1]});return r}
+/* PWA manifest (inline) + install prompt */
+try{var man={name:'Jakobe Games',short_name:'Jakobe',start_url:'.',display:'standalone',background_color:'#071018',theme_color:'#7c3aed',
+ icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#7c3aed"/><text x="50" y="68" font-size="54" text-anchor="middle">🎮</text></svg>'),sizes:'any',type:'image/svg+xml'}]};
+ var ml=el('link');ml.rel='manifest';ml.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));document.head.appendChild(ml);
+ var tc=el('meta');tc.name='theme-color';tc.content='#7c3aed';document.head.appendChild(tc)}catch(e){}
+var deferredInstall=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;render()});
+/* CSS */
+var css=el('style');css.textContent=[
+'#jakModern{margin:22px auto 6px}',
+'.jm-season{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:20px;color:#fff;background:linear-gradient(100deg,#312e81,#7c3aed 45%,#db2777);border:1px solid rgba(255,255,255,.35);box-shadow:0 18px 44px rgba(124,58,237,.35)}',
+'.jm-season b{font-size:20px}.jm-season small{opacity:.9;display:block}',
+'.jm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}',
+'.jm-card{background:rgba(13,10,26,.72);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:16px;color:#eef7f4;backdrop-filter:blur(10px)}',
+'.jm-card h3{margin:0 0 10px;font-size:18px}.jm-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.09)}',
+'.jm-row:first-of-type{border-top:0}.jm-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:8px 0}',
+'.jm-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd166,#ff5da2,#a78bfa);transition:width .6s ease}',
+'.jm-btn{border:0;cursor:pointer;font:900 14px inherit;color:#2a0e1e;background:linear-gradient(100deg,#ffd166,#ff5da2);padding:9px 16px;border-radius:999px;min-height:42px;white-space:nowrap}',
+'.jm-btn[disabled]{opacity:.45;cursor:default;background:rgba(255,255,255,.18);color:#fff}',
+'.jm-cont{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}',
+'.jm-cont button{flex:0 0 210px;text-align:left;border:1px solid rgba(255,255,255,.2);cursor:pointer;color:#fff;border-radius:18px;padding:14px;min-height:104px;background:linear-gradient(140deg,var(--c1,#7c3aed),var(--c2,#db2777))}',
+'.jm-cont b{display:block;font-size:16px;margin-bottom:6px}.jm-cont small{opacity:.92}',
+'.jm-badge{display:inline-block;background:linear-gradient(100deg,#ffd166,#ff5da2);color:#2a0e1e;font-weight:900;border-radius:999px;padding:2px 10px;font-size:12px;margin-left:6px;white-space:nowrap}',
+'.card{position:relative}.card .cover{transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}',
+'.card:hover .cover,.card:focus-visible .cover{transform:scale(1.07) rotate(-1deg);filter:saturate(1.25)}',
+'.card::after{content:attr(data-controls);position:absolute;left:10px;right:64px;top:10px;z-index:6;background:rgba(5,2,16,.82);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}',
+'.card[data-controls]:hover::after,.card[data-controls]:focus-visible::after{opacity:1;transform:none}',
+'@media (prefers-reduced-motion:reduce){.card .cover{transition:none}.card:hover .cover{transform:none}}',
+'body.jak-ultra #jakModern{display:none}'
+].join('\n');document.head.appendChild(css);
+/* DOM */
+var main=document.getElementById('games');if(!main)return;
+var sec=el('section','wrap');sec.id='jakModern';sec.setAttribute('aria-label','Quests, level and continue playing');
+main.parentNode.insertBefore(sec,main);
+var QUESTS=[
+ {id:'play3',icon:'🎮',label:'Play 3 games today',goal:3,get:function(){return M.daily.plays},xp:40,coins:20},
+ {id:'disc2',icon:'🧭',label:'Discover 2 new games',goal:2,get:function(){return M.daily.discover},xp:50,coins:25},
+ {id:'fav1',icon:'❤️',label:'Favorite a game',goal:1,get:function(){return M.daily.fav},xp:25,coins:10},
+ {id:'spin1',icon:'🎡',label:'Spin the Surprise Wheel',goal:1,get:function(){return M.daily.spin},xp:25,coins:15}];
+var PASS=[[100,30,'Tier 1'],[250,60,'Tier 2'],[500,120,'Tier 3'],[900,200,'Tier 4'],[1400,350,'Tier 5 · Legend title']];
+var PACKS=[
+ {id:'kerala',icon:'🌴',label:'Kerala Pack',goal:6,coins:80,re:/kerala|onam|houseboat|malabar|kochi|backwater|monsoon/i},
+ {id:'racing',icon:'🏎️',label:'Racing Pack',goal:10,coins:80,re:/racing|racer|drift|kart|drive|grand prix/i},
+ {id:'space',icon:'🚀',label:'Space Pack',goal:8,coins:80,re:/space|galaxy|planet|asteroid|rocket|orbit/i},
+ {id:'cricket',icon:'🏏',label:'Cricket & Sports Pack',goal:8,coins:80,re:/cricket|football|tennis|golf|boxing|stadium/i},
+ {id:'fantasy',icon:'🐉',label:'Fantasy Pack',goal:8,coins:80,re:/fantasy|dragon|wizard|magic|dungeon|castle/i}];
+function packProgress(p){var disc=ls('discovered',[]);var n=0;try{GAMES.forEach(function(g){if(disc.indexOf(g.title)>=0&&p.re.test(g.title+' '+g.genre))n++})}catch(e){}return n}
+function claimBtn(done,claimed,label,fn){var b=el('button','jm-btn',claimed?'Claimed ✓':(done?label:'Locked'));b.type='button';b.disabled=claimed||!done;b.onclick=fn;return b}
+function fmtTime(sec){sec=Math.floor(sec||0);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?h+'h '+m+'m':m+'m'}
+function render(){
+ sec.innerHTML='';
+ var xp=totalXp(),lvl=levelOf(xp),cur=xpForLevel(lvl),next=xpForLevel(lvl+1);
+ /* season */
+ var season=el('div','jm-season');
+ var left=el('div');left.appendChild(el('b',null,'🎆 New Year Season 2027'));
+ var days=Math.max(0,Math.ceil((new Date(2027,0,1)-new Date())/864e5));
+ left.appendChild(el('small',null,days+' days to 2027 · limited 2027 Lantern Badge'+(M.season?' · claimed ✓':'')));
+ season.appendChild(left);
+ season.appendChild(claimBtn(true,M.season,'Claim badge +50 🪙',function(){M.season=true;M.bonusXp+=60;persist();awardCoins(50,'New Year Season');toast('🏮 2027 Lantern Badge unlocked!');render()}));
+ var install=el('button','jm-btn','📲 Install app');install.type='button';
+ install.onclick=function(){if(deferredInstall){deferredInstall.prompt();deferredInstall=null}else toast('📲 Browser menu ⋮ → “Add to Home screen” — Jakobe opens like an app!')};
+ season.appendChild(install);sec.appendChild(season);
+ /* continue */
+ var recent=ls('recent',[]).filter(function(t){return typeof t==='string'});
+ if(recent.length){var cc=el('div','jm-card');cc.style.marginTop='14px';
+  cc.appendChild(el('h3',null,'↩️ Continue Playing · ⏱️ '+fmtTime(ls('playtime',0))+' played · auto-saved ✓'));
+  var row=el('div','jm-cont');
+  recent.slice(0,8).forEach(function(t){var idx=-1;try{GAMES.forEach(function(g,i){if(g.title===t)idx=i})}catch(e){}
+   if(idx<0)return;var g=GAMES[idx];var b=el('button');b.type='button';
+   b.style.setProperty('--c1',g.c1||'#7c3aed');b.style.setProperty('--c2',g.c2||'#db2777');
+   b.appendChild(el('b',null,'▶ '+t));
+   var plays=(ls('playcounts',{})[t]||0);var when=M.lastPlayed[t]?new Date(M.lastPlayed[t]).toLocaleDateString():'';
+   b.appendChild(el('small',null,g.genre+' · played '+plays+'×'+(when?' · last '+when:'')));
+   b.onclick=function(){if(typeof openGame==='function')openGame(idx)};row.appendChild(b)});
+  cc.appendChild(row);sec.appendChild(cc)}
+ var grid=el('div','jm-grid');
+ /* level + pass */
+ var lv=el('div','jm-card');
+ lv.appendChild(el('h3',null,'⭐ Level '+lvl+' · '+rankOf(lvl)+(M.season?' 🏮':'')));
+ lv.appendChild(el('div',null,xp+' XP · '+(next-xp)+' XP to Level '+(lvl+1)));
+ var bar=el('div','jm-bar');var fill=el('i');fill.style.width=Math.min(100,Math.round((xp-cur)/(next-cur)*100))+'%';bar.appendChild(fill);lv.appendChild(bar);
+ lv.appendChild(el('h3',null,'🎟️ Battle Pass'));
+ PASS.forEach(function(t,i){var r=el('div','jm-row');
+  r.appendChild(el('span',null,t[2]+' · '+t[0]+' XP → '+t[1]+' 🪙'));
+  r.appendChild(claimBtn(xp>=t[0],M.pass.indexOf(i)>=0,'Claim',function(){M.pass.push(i);persist();awardCoins(t[1],'Battle Pass '+t[2]);render()}));
+  lv.appendChild(r)});
+ grid.appendChild(lv);
+ /* quests */
+ var q=el('div','jm-card');q.appendChild(el('h3',null,'📜 Daily Quests'));
+ QUESTS.forEach(function(qu){var prog=Math.min(qu.goal,qu.get());var key=today+':'+qu.id;var r=el('div','jm-row');
+  r.appendChild(el('span',null,qu.icon+' '+qu.label+' · '+prog+'/'+qu.goal+' · +'+qu.xp+' XP +'+qu.coins+' 🪙'));
+  r.appendChild(claimBtn(prog>=qu.goal,!!M.claimed[key],'Claim',function(){M.claimed[key]=1;M.bonusXp+=qu.xp;persist();awardCoins(qu.coins,'Daily Quest');toast('📜 Quest done! +'+qu.xp+' XP');render()}));
+  q.appendChild(r)});
+ q.appendChild(el('small',null,'New quests every day. Progress auto-saves on this device; Smart Sync carries it.'));
+ grid.appendChild(q);
+ /* collections */
+ var pk=el('div','jm-card');pk.appendChild(el('h3',null,'🗂️ Collections'));
+ PACKS.forEach(function(p){var prog=Math.min(p.goal,packProgress(p));var r=el('div','jm-row');
+  r.appendChild(el('span',null,p.icon+' '+p.label+' · '+prog+'/'+p.goal+' discovered → '+p.coins+' 🪙'));
+  r.appendChild(claimBtn(prog>=p.goal,M.packs.indexOf(p.id)>=0,'Claim',function(){M.packs.push(p.id);M.bonusXp+=80;persist();awardCoins(p.coins,p.label+' complete');render()}));
+  pk.appendChild(r)});
+ grid.appendChild(pk);
+ sec.appendChild(grid);
+ badgeHub();
+}
+/* level badge in hub profile (re-added after hub re-renders) */
+function badgeHub(){try{var xp=totalXp(),lvl=levelOf(xp);
+ document.querySelectorAll('#jakHub .jh-profile').forEach(function(p){
+  if(!p.querySelector('.jm-badge'))p.appendChild(el('span','jm-badge','Lv '+lvl+' '+rankOf(lvl)+(M.season?' 🏮':'')))})}catch(e){}}
+try{new MutationObserver(function(){badgeHub()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+/* card controls hint */
+function tagCards(){document.querySelectorAll('#grid .card').forEach(function(c){
+ if(c.dataset.controls)return;var spans=c.querySelectorAll('.tags span');
+ var keys=spans.length>1?spans[1].textContent:'';if(keys)c.dataset.controls='🎮 '+keys+' · tap Play'})}
+try{var gridEl=document.getElementById('grid');
+ if(gridEl)new MutationObserver(function(){tagCards()}).observe(gridEl,{childList:true})}catch(e){}
+tagCards();
+/* events: play / discover / favorite / spin */
+var origOpen=window.openGame;
+if(typeof origOpen==='function'){window.openGame=function(i){try{var g=GAMES[i];
+  if(g){var wasNew=ls('discovered',[]).indexOf(g.title)<0;
+   if(M.daily.date!==today)M.daily={date:today,plays:0,discover:0,fav:0,spin:0};
+   M.daily.plays++;if(wasNew)M.daily.discover++;M.lastPlayed[g.title]=Date.now();persist()}}catch(e){}
+  var r=origOpen(i);setTimeout(render,600);return r}}
+document.addEventListener('click',function(e){try{var t=e.target;
+ if(t.closest&&t.closest('.jak-fav')){M.daily.fav++;persist();setTimeout(render,300)}
+ var btn=t.closest?t.closest('button'):null;
+ if(btn&&/spin/i.test(btn.textContent||'')&&!/claimed|locked/i.test(btn.textContent||'')){
+  var now=Date.now();if(now-(M._spinAt||0)>4000){M._spinAt=now;M.daily.spin++;persist();setTimeout(render,300)}}}catch(err){}},true);
+document.addEventListener('visibilitychange',function(){if(document.hidden)persist()});
+addEventListener('beforeunload',persist);
+window.__jakModern={state:function(){return M},xp:totalXp,level:function(){return levelOf(totalXp())},render:render};
+render();
+})();
+
 </script>
 </body>
 </html>
