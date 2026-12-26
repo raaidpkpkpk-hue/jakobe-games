@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26av</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26aw</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -535,7 +535,7 @@ function coverArt(g,i){
  </svg>`;
 }
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-let shownCount=60,activeGenre='All',searchText='';
+const PAGE_SIZE=30;let shownCount=PAGE_SIZE,activeGenre='All',searchText='';
 const genreSelect=document.getElementById('genreSelect'),searchBox=document.getElementById('gameSearch'),loadMoreBtn=document.getElementById('loadMore'),resultCount=document.getElementById('resultCount');
 [...new Set(GAMES.map(g=>g.genre))].sort().forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;genreSelect.appendChild(o)});
 function filteredGames(){return GAMES.map((g,i)=>({g,i})).filter(({g})=>(activeGenre==='All'||g.genre===activeGenre)&&(!searchText||(g.title+' '+g.genre+' '+g.blurb).toLowerCase().includes(searchText)))}
@@ -551,14 +551,14 @@ function renderCards(){
  loadMoreBtn.style.display=list.length>shownCount?'block':'none';
  loadMoreBtn.textContent='Load more games ⬇️ ('+(list.length-shownCount)+' more)';
 }
-function setGenre(n){activeGenre=n;genreSelect.value=n;shownCount=60;[...chips.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));renderCards()}
+function setGenre(n){activeGenre=n;genreSelect.value=n;shownCount=PAGE_SIZE;[...chips.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));renderCards()}
 ['All',...new Set(GAMES.map(g=>g.genre))].slice(0,18).forEach((n,k)=>{
  const c=document.createElement('button');c.className='chip';c.textContent=n;c.setAttribute('aria-pressed',k==0);
  c.onclick=()=>setGenre(n);chips.appendChild(c);
 });
 genreSelect.onchange=()=>setGenre(genreSelect.value);
-let searchTimer;searchBox.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchText=searchBox.value.trim().toLowerCase();shownCount=60;renderCards()},120)});
-loadMoreBtn.onclick=()=>{shownCount+=60;renderCards()};
+let searchTimer;searchBox.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchText=searchBox.value.trim().toLowerCase();shownCount=PAGE_SIZE;renderCards()},120)});
+loadMoreBtn.onclick=()=>{shownCount+=PAGE_SIZE;renderCards()};
 renderCards();
 const dlg=document.getElementById('dlg'),slot=document.getElementById('slot');
 const mobileBrowser=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -4444,6 +4444,7 @@ render();
 </script>
 
 <!-- Build 2026-12-26av: scroll motion blur -->
+<!-- Build 2026-12-26aw: load 30 games at a time, Load More +30 -->
 <style>
 :root{--jak-mb:0px;--jak-ms:1;--jak-mk:0deg}
 /* per-card (not one giant grid layer): cover art blurs, card stretches via
