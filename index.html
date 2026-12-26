@@ -246,13 +246,9 @@ html.low-power .sites-btn,html.low-power .sites-panel{backdrop-filter:none;-webk
 @media(max-width:520px){.fun-btn{width:100%}}
 .finder{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.finder input,.finder select{flex:1 1 220px;min-height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,30,.55);color:#fff;padding:0 16px;font-size:16px}.loadmore{display:block;margin:26px auto;min-height:56px;padding:0 34px;border:0;border-radius:999px;font-size:17px;font-weight:900;cursor:pointer;background:linear-gradient(90deg,#ffd60a,#ff5e9c,#8338ec);color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35)}.resultcount{opacity:.9;font-weight:700}
 
-html{scroll-behavior:smooth}
+html{scroll-behavior:auto}
 .card{contain:layout paint style}
 .cover svg{transform:translateZ(0)}
-body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{animation-play-state:paused!important;transition:none!important}
-body.is-scrolling .card,body.is-scrolling .chip,body.is-scrolling .sites-btn,body.is-scrolling .services-box,body.is-scrolling .stats-box,body.is-scrolling .fun-box{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
-body.is-scrolling #rain,body.is-scrolling #glass{opacity:.35}
-#rain,#glass{transition:opacity .25s}
 .sound-toggle{position:fixed;right:14px;bottom:14px;z-index:999;min-width:52px;min-height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(10,10,30,.72);color:#fff;font-size:20px;cursor:pointer}
 </style>
 </head>
@@ -335,7 +331,7 @@ body.is-scrolling #rain,body.is-scrolling #glass{opacity:.35}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26f</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26g</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -517,6 +513,29 @@ function whoosh(vel,down){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  src.connect(f);f.connect(g);g.connect(ctx.destination);src.start(t);
 }
+/* custom smooth scroll: lerp/inertia for wheel, native momentum for touch */
+var targetY=window.scrollY,currentY=window.scrollY,animating=false;
+var reduced=false;try{reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+function maxY(){return Math.max(0,document.documentElement.scrollHeight-window.innerHeight)}
+function animateScroll(){
+ var diff=targetY-currentY;
+ if(Math.abs(diff)<.5){currentY=targetY;window.scrollTo(0,currentY);animating=false;return}
+ currentY+=diff*(reduced?.22:.11);
+ window.scrollTo(0,currentY);
+ requestAnimationFrame(animateScroll);
+}
+window.addEventListener('wheel',function(e){
+ if(e.ctrlKey||e.metaKey)return;
+ var t=e.target;if(t&&(t.closest&&t.closest('input,textarea,select,dialog,.dlg,#dlg,iframe')))return;
+ if(document.querySelector('dialog[open]'))return;
+ e.preventDefault();unlock();
+ var d=e.deltaY;if(e.deltaMode===1)d*=33;else if(e.deltaMode===2)d*=window.innerHeight;
+ if(!animating){currentY=window.scrollY;targetY=currentY}
+ targetY=Math.max(0,Math.min(maxY(),targetY+d));
+ if(!animating){animating=true;requestAnimationFrame(animateScroll)}
+},{passive:false});
+['touchstart','keydown'].forEach(function(ev){window.addEventListener(ev,function(){if(!animating){targetY=window.scrollY;currentY=targetY}},{passive:true})});
+document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){targetY=window.scrollY;currentY=targetY},650)})});
 window.addEventListener('scroll',function(){
  if(ticking)return;ticking=true;
  requestAnimationFrame(function(){
