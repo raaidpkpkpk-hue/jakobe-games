@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26r</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26s</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1766,6 +1766,88 @@ if('IntersectionObserver' in window){
 }
 var idle=window.requestIdleCallback||function(f){setTimeout(f,200)};
 idle(function(){document.querySelectorAll('img').forEach(function(im){im.decoding='async';if(!im.loading)im.loading='lazy'})});
+})();
+</script>
+
+<!-- Build s: Ultra Performance mode (plain flat, max speed) -->
+<style id="jakUltraCss">
+#jakFabUltra{background:linear-gradient(120deg,#f59e0b,#ef4444);color:#fff;border:2px solid rgba(255,255,255,.8)}
+#jakFabUltra.on{background:linear-gradient(120deg,#16a34a,#84cc16)}
+/* ULTRA: kill ALL visual styles. Plain flat, fastest. */
+html.jak-ultra{scroll-behavior:auto!important}
+body.jak-ultra{background:#101014!important;color:#e8e8ec!important}
+body.jak-ultra *,body.jak-ultra *::before,body.jak-ultra *::after{
+ animation:none!important;transition:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ box-shadow:none!important;text-shadow:none!important;filter:none!important;
+ will-change:auto!important}
+body.jak-ultra *:not(svg):not(svg *){background-image:none!important}
+body.jak-ultra #rain,body.jak-ultra #glass,body.jak-ultra #flash,
+body.jak-ultra #jakGlow,body.jak-ultra .jak-spark,body.jak-ultra .jak-orb,
+body.jak-ultra #jakConfetti,body.jak-ultra #jakRainConfetti,
+body.jak-ultra .jak-ticker,body.jak-ultra #jakProgress{display:none!important}
+body.jak-ultra header,body.jak-ultra section,body.jak-ultra footer,
+body.jak-ultra .card,body.jak-ultra .jak-panel,body.jak-ultra .jak-one-box,
+body.jak-ultra .jak-shinebanner,body.jak-ultra dialog,body.jak-ultra .dlg{
+ background:#17171d!important;border:1px solid #2c2c34!important;border-radius:8px!important}
+body.jak-ultra .card:hover,body.jak-ultra button:hover,body.jak-ultra a:hover{transform:none!important}
+body.jak-ultra header h1 span{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body.jak-ultra button,body.jak-ultra .jak-btn,body.jak-ultra .jak-dockbtn,
+body.jak-ultra input,body.jak-ultra select,body.jak-ultra .chip,body.jak-ultra .jak-chip{
+ background:#23232b!important;color:#e8e8ec!important;border:1px solid #3a3a44!important;border-radius:8px!important}
+body.jak-ultra #jakFabStack>*{background:#23232b!important;color:#e8e8ec!important;border:1px solid #3a3a44!important}
+body.jak-ultra #jakFabUltra.on{background:#14532d!important;color:#bbf7d0!important}
+body.jak-ultra .jak-reveal{opacity:1!important;transform:none!important}
+body.jak-ultra .cover{box-shadow:none!important}
+body.jak-ultra #jakToast{background:#23232b!important;color:#e8e8ec!important;border:1px solid #3a3a44}
+</style>
+<script>
+(function(){
+'use strict';if(window.__jakUltra)return;window.__jakUltra=1;
+var KEY='jakobe-ultra';
+var on=false;try{on=localStorage.getItem(KEY)==='on'}catch(e){}
+var btn=null;
+function toast(msg){
+ var t=document.getElementById('jakToast');
+ if(!t){t=document.createElement('div');t.id='jakToast';document.body.appendChild(t)}
+ t.textContent=msg;t.classList.add('show');
+ clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show')},2600);
+}
+function paint(){
+ if(btn){btn.textContent='⚡ Ultra Performance: '+(on?'On':'Off');
+  btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on?'true':'false')}
+}
+function apply(announce){
+ document.documentElement.classList.toggle('jak-ultra',on);
+ document.body.classList.toggle('jak-ultra',on);
+ paint();
+ /* nudge rain/glass loops to re-check visibility and pause/resume */
+ try{dispatchEvent(new Event('resize'));dispatchEvent(new Event('scroll'))}catch(e){}
+ if(announce)toast(on?'⚡ Ultra Performance ON — plain & fastest':'✨ Ultra Performance OFF — full beauty back');
+}
+function build(){
+ var stack=document.getElementById('jakFabStack');
+ if(!stack)return false;
+ if(document.getElementById('jakFabUltra'))return true;
+ btn=document.createElement('button');
+ btn.type='button';btn.id='jakFabUltra';
+ btn.title='Plain flat mode: no effects, maximum speed';
+ btn.addEventListener('click',function(e){
+  e.stopPropagation();on=!on;
+  try{localStorage.setItem(KEY,on?'on':'off')}catch(err){}
+  apply(true);
+ });
+ var dots=document.getElementById('jakFabDots');
+ if(dots)stack.insertBefore(btn,dots);else stack.appendChild(btn);
+ paint();return true;
+}
+/* Ultra: native instant scroll (block custom lerp wheel handler) and
+   stop pointermove so tilt/magnetic/glow/orb handlers never run.
+   No preventDefault: native scrolling + clicks keep working. */
+addEventListener('wheel',function(e){if(on)e.stopPropagation()},{capture:true,passive:true});
+addEventListener('pointermove',function(e){if(on)e.stopPropagation()},{capture:true,passive:true});
+apply(false);
+if(!build()){var n=0;var t=setInterval(function(){if(build()||++n>40)clearInterval(t)},250)}
 })();
 </script>
 </body>
