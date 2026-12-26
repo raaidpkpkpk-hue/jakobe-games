@@ -3231,7 +3231,7 @@ html.low-power #jakHub .jh-corner,html.low-power #jakHub .jh-panel{backdrop-filt
 #jakHub .jh-navpill .jh-tab.on::after{display:none}
 #jakHub .jh-tab[data-tab="lobby"]{top:14px;left:50%;transform:translateX(-50%) rotate(-1deg)}
 #jakHub .jh-tab[data-tab="wardrobe"]{top:84px;left:26%;transform:rotate(-3deg)}
-#jakHub .jh-tab[data-tab="market"]{top:84px;right:26%;transform:rotate(3deg)}
+#jakHub .jh-tab[data-tab="market"]{top:84px;right:26%;transform:rotate(3deg);background:linear-gradient(100deg,#7c3aed,#ff5da2);color:#fff;font-size:17px;padding:15px 24px;border-color:transparent;box-shadow:0 18px 42px rgba(255,93,162,.45)}
 #jakHub .jh-tab[data-tab="stats"]{bottom:128px;left:26%;transform:rotate(2deg)}
 #jakHub .jh-tab[data-tab="spin"]{bottom:128px;right:26%;transform:rotate(-2deg)}
 #jakHub .jh-tab[data-tab="settings"]{top:14px;right:238px;transform:rotate(1.5deg)}
@@ -3718,7 +3718,7 @@ var sceneEl=el('div','jh-scene');shell.appendChild(sceneEl);
 var centerEl=el('div','jh-center');sceneEl.appendChild(centerEl);
 var tlBox=el('div','jh-corner jh-tl');sceneEl.appendChild(tlBox);
 var logo=el('div','jh-logo');logo.innerHTML='◆ <b>JAKOBE</b> GAMES';tlBox.appendChild(logo);
-var retBtn=el('button','jh-return','← Return');retBtn.type='button';tlBox.appendChild(retBtn);
+/* Build ag dedupe: exactly ONE Return (big bottom-right), ONE Marketplace (scattered tab) */
 var navPill=el('div','jh-corner jh-navpill');sceneEl.appendChild(navPill);
 var tabsEl=el('nav','jh-tabs');tabsEl.setAttribute('aria-label','Hub sections');navPill.appendChild(tabsEl);
 var profChip=el('div','jh-profile');sceneEl.appendChild(profChip);
@@ -3726,7 +3726,6 @@ var leftStack=el('div','jh-corner jh-leftstack');sceneEl.appendChild(leftStack);
 var rightTog=el('div','jh-corner jh-righttog');sceneEl.appendChild(rightTog);
 var featuredEl=el('div','jh-corner jh-featured');sceneEl.appendChild(featuredEl);
 var brBox=el('div','jh-corner jh-br');sceneEl.appendChild(brBox);
-var marketBtn=el('button','jh-bigbtn','🛒 Marketplace');marketBtn.type='button';brBox.appendChild(marketBtn);
 var playBtn=el('button','jh-bigbtn play','▶ Return to Games');playBtn.type='button';brBox.appendChild(playBtn);
 var panelEl=el('aside','jh-panel');panelEl.setAttribute('aria-label','Hub panel');shell.appendChild(panelEl);
 var panelHead=el('div','jh-panelhead');panelEl.appendChild(panelHead);
@@ -3804,10 +3803,9 @@ function openHub(){
  hub.classList.add('open');hub.setAttribute('aria-hidden','false');
  document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
  curTab='lobby';charLastTouch=Date.now();render();bodyEl.scrollTop=0;startCharLoop();
- try{retBtn.focus()}catch(e){}
+ try{playBtn.focus()}catch(e){}
 }
-retBtn.onclick=closeHub;playBtn.onclick=closeHub;
-marketBtn.onclick=function(){curTab='market';confirmKey=null;render()};
+playBtn.onclick=closeHub;
 panelX.onclick=function(){curTab='lobby';confirmKey=null;render()};
 document.addEventListener('keydown',function(e){
  if(isOpen&&e.key==='Escape'){e.stopPropagation();if(curTab!=='lobby'){curTab='lobby';render()}else closeHub()}
@@ -3996,8 +3994,7 @@ function renderScene(){
  var bal=balance(),r=rankOf(bal),disc=ls('discovered',[]);
  leftStack.innerHTML='';
  leftStack.appendChild(el('h4',null,'Player'));
- leftStack.appendChild(miniBtn('📊 My Stats','🪙 '+bal+' · '+r.cur[1]+' · '+disc.length+'/500 found',function(){curTab='stats';render()}));
- leftStack.appendChild(miniBtn('🎡 Surprise Wheel','Spin for a game + lucky coins',openWheel));
+ leftStack.appendChild(el('div','jh-mini','🪙 '+bal+' coins · '+r.cur[1]+' · '+disc.length+'/500 found'));
  leftStack.appendChild(miniBtn('🎁 Invite Friends','Friend +100 · you +50 each',openInvite));
  rightTog.innerHTML='';
  rightTog.appendChild(el('h4',null,'Quick Settings'));
