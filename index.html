@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26t</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26u</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -2073,6 +2073,131 @@ if(ov&&'MutationObserver' in window){
 var fab=document.getElementById('jakStatsFab');
 if(fab)fab.addEventListener('click',function(){setTimeout(inject,60);setTimeout(inject,300)});
 window.__jakCoinsApi={award:award,get:function(){return C}};
+})();
+</script>
+<script>
+/* Jakobe Loading Screen — beautiful smooth ring on every Play.
+   Preloads the real game in a hidden iframe behind the overlay, holds at
+   95% until it loads, ~2.8s minimum, then fades/scales out into the game.
+   The inner openGame chain (stats/coins/timing) only runs at reveal, so
+   play time and coins start when the game is actually shown. Cancelling
+   before reveal counts no play. Ultra Performance skips it entirely. */
+(function(){
+'use strict';if(window.__jakLoad)return;window.__jakLoad=1;
+var TIPS=['💡 Tip: press R anywhere for a random game','🪙 Tip: play 5 minutes to earn 10 coins in My Stats','⭐ Tip: tap ♡ on a card to save it to favorites','🎡 Tip: spin the Surprise Wheel when you cannot decide','🔥 Tip: come back daily to grow your streak','🎧 Tip: turn on Ambient in the ⋯ menu for rain sounds','🗺️ Tip: discover new games to raise your explored %','🏆 Tip: unlock achievements for +50 coins each'];
+var css='#jakLoadOv{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;margin:0;border:0;padding:20px;width:100%;height:100%;max-width:none;max-height:none;background:radial-gradient(120% 120% at 50% 0%,#2a1450 0%,#160a33 55%,#0b0522 100%);color:#fff;font-family:system-ui,sans-serif;overflow:hidden;opacity:1;transition:opacity .45s ease}'
++'#jakLoadOv::backdrop{background:transparent}'
++'#jakLoadOv .jl-shine{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.14) 50%,transparent 58%);animation:jlShine 2.2s ease-in-out infinite;pointer-events:none}'
++'@keyframes jlShine{0%{transform:translateX(-55%)}100%{transform:translateX(55%)}}'
++'#jakLoadOv .jl-card{position:relative;text-align:center;transform:scale(1);transition:transform .45s ease,opacity .45s ease;max-width:min(92vw,440px)}'
++'#jakLoadOv.jl-out{opacity:0;pointer-events:none}'
++'#jakLoadOv.jl-out .jl-card{transform:scale(1.12);opacity:0}'
++'#jakLoadOv .jl-emoji{font-size:64px;line-height:1;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));animation:jlBob 1.6s ease-in-out infinite}'
++'@keyframes jlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}'
++'#jakLoadOv .jl-title{font-size:clamp(24px,5vw,34px);font-weight:900;margin:14px 0 4px;letter-spacing:.2px;background:linear-gradient(94deg,#ffd166,#ff5d8f,#a06bff);-webkit-background-clip:text;background-clip:text;color:transparent}'
++'#jakLoadOv .jl-sub{opacity:.82;font-size:14px;margin:0 0 20px}'
++'#jakLoadOv .jl-ringwrap{position:relative;width:150px;height:150px;margin:0 auto}'
++'#jakLoadOv .jl-ring{transform:rotate(-90deg)}'
++'#jakLoadOv .jl-pct{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:900}'
++'#jakLoadOv .jl-tip{margin:22px auto 0;min-height:22px;font-size:14.5px;opacity:.9;transition:opacity .3s ease}'
++'#jakLoadOv .jl-x{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-size:20px;cursor:pointer}'
++'html.low-power #jakLoadOv .jl-shine,html.low-power #jakLoadOv .jl-emoji{animation:none}'
++'html.low-power #jakLoadOv .jl-emoji{filter:none}'
++'@media (prefers-reduced-motion:reduce){#jakLoadOv .jl-shine,#jakLoadOv .jl-emoji{animation:none}}';
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+function ultra(){try{return document.body.classList.contains('jak-ultra')||localStorage.getItem('jakobe-ultra')==='on'}catch(e){return false}}
+function low(){return document.documentElement.classList.contains('low-power')}
+var busy=false;
+var prevOpen=window.openGame;
+if(typeof prevOpen!=='function')return;
+function wrapped(i){
+ if(busy)return;
+ var g=(typeof GAMES!=='undefined')?GAMES[i]:null;
+ if(!g||ultra())return prevOpen(i);
+ busy=true;
+ var DUR=low()?2200:2800;
+ var emoji='🎮';
+ try{var ic=(typeof COVER_ICON!=='undefined'&&COVER_ICON[g.title])||null;
+  emoji=ic?ic[0]:((typeof GENRE_ICON!=='undefined'&&GENRE_ICON[g.genre])||'🎮');}catch(e){}
+ var ov=document.createElement('div');ov.id='jakLoadOv';
+ ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Loading '+g.title);
+ var usePop=false;
+ try{if('popover' in ov){ov.setAttribute('popover','manual');usePop=true}}catch(e){}
+ var C=2*Math.PI*54;
+ ov.innerHTML='<div class="jl-shine"></div><button type="button" class="jl-x" aria-label="Cancel loading">✕</button>'
+  +'<div class="jl-card"><div class="jl-emoji"></div><div class="jl-title"></div><p class="jl-sub"></p>'
+  +'<div class="jl-ringwrap"><svg class="jl-ring" width="150" height="150" viewBox="0 0 150 150">'
+  +'<defs><linearGradient id="jlGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset=".55" stop-color="#ff5d8f"/><stop offset="1" stop-color="#a06bff"/></linearGradient></defs>'
+  +'<circle cx="75" cy="75" r="54" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="11"/>'
+  +'<circle class="jl-arc" cx="75" cy="75" r="54" fill="none" stroke="url(#jlGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'"/></svg>'
+  +'<div class="jl-pct">0%</div></div><p class="jl-tip"></p></div>';
+ ov.querySelector('.jl-emoji').textContent=emoji;
+ ov.querySelector('.jl-title').textContent=g.title;
+ ov.querySelector('.jl-sub').textContent=(g.genre||'')+(g.keys?' · '+g.keys:'');
+ document.body.appendChild(ov);
+ if(usePop){try{ov.showPopover()}catch(e){usePop=false}}
+ /* preload the real game behind the overlay */
+ var loaded=false,pre=document.createElement('iframe');
+ pre.setAttribute('aria-hidden','true');pre.tabIndex=-1;
+ pre.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:2147482999';
+ pre.addEventListener('load',function(){loaded=true});
+ try{
+  if(g.url){pre.src=g.url}
+  else{var html=b64(g.html);pre.srcdoc=(typeof mobileBrowser!=='undefined'&&mobileBrowser&&typeof addMobileControls==='function')?addMobileControls(html,g):html}
+  document.body.appendChild(pre);
+ }catch(e){loaded=true}
+ /* a srcdoc/about:blank load can fire before content; also treat slow
+    games honestly: hold at 95% until load, but never trap the player */
+ var hardCap=setTimeout(function(){loaded=true},12000);
+ var arc=ov.querySelector('.jl-arc'),pctEl=ov.querySelector('.jl-pct'),tipEl=ov.querySelector('.jl-tip');
+ var tipIdx=Math.floor(Math.random()*TIPS.length);
+ tipEl.textContent=TIPS[tipIdx];
+ var tipTimer=setInterval(function(){tipEl.style.opacity='0';
+  setTimeout(function(){tipIdx=(tipIdx+1)%TIPS.length;tipEl.textContent=TIPS[tipIdx];tipEl.style.opacity=''},300)},1100);
+ var done=false,start=performance.now(),raf=0,finishFrom=null,finishStart=0;
+ function cleanup(){clearInterval(tipTimer);clearTimeout(hardCap);cancelAnimationFrame(raf);
+  document.removeEventListener('keydown',onKey,true);
+  if(pre.parentNode)pre.parentNode.removeChild(pre)}
+ function closeOv(){cleanup();
+  if(usePop){try{ov.hidePopover()}catch(e){}}
+  if(ov.parentNode)ov.parentNode.removeChild(ov);busy=false}
+ function cancel(){if(done)return;done=true;ov.classList.add('jl-out');setTimeout(closeOv,180)}
+ function onKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}}
+ document.addEventListener('keydown',onKey,true);
+ ov.querySelector('.jl-x').addEventListener('click',cancel);
+ function reveal(){
+  if(done)return;done=true;
+  pctEl.textContent='100%';arc.style.strokeDashoffset='0';
+  setTimeout(function(){
+   cleanup();
+   var r;try{r=prevOpen(i)}catch(e){closeOv();return}
+   /* bring overlay back above the player dialog, then fade into game */
+   if(usePop){try{ov.hidePopover();ov.showPopover()}catch(e){}}
+   requestAnimationFrame(function(){ov.classList.add('jl-out')});
+   setTimeout(closeOv,500);
+   return r;
+  },160);
+ }
+ function frame(now){
+  if(done)return;
+  var el=now-start,raw=Math.min(1,el/DUR);
+  var eased=1-Math.pow(1-raw,3),pct=eased*100;
+  if(!loaded)pct=Math.min(pct,95);
+  if(loaded&&raw>=1){
+   if(finishFrom===null){finishFrom=Math.min(pct,99);finishStart=now}
+   var fp=Math.min(1,(now-finishStart)/240);
+   pct=finishFrom+(100-finishFrom)*(1-Math.pow(1-fp,2));
+   if(fp>=1){pct=100;arc.style.strokeDashoffset='0';pctEl.textContent='100%';reveal();return}
+  }
+  arc.style.strokeDashoffset=String(C*(1-pct/100));
+  pctEl.textContent=Math.floor(pct)+'%';
+  raf=requestAnimationFrame(frame);
+ }
+ raf=requestAnimationFrame(frame);
+}
+wrapped.__jakLoad=true;
+try{openGame=wrapped}catch(e){}
+window.openGame=wrapped;
 })();
 </script>
 </body>
