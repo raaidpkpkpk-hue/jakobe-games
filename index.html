@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26o</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26p</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1652,6 +1652,43 @@ function render(){
 }
 fab.onclick=function(){render();ov.classList.add('on')};
 setInterval(function(){if(ov.classList.contains('on')&&sessionStart)render()},5000);
+})();
+</script>
+
+<!-- Build p: visible labelled FAB stack -->
+<style>
+#jakFabStack{position:fixed;right:12px;bottom:12px;z-index:97;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+#jakFabStack>*{pointer-events:auto;position:static!important;right:auto!important;bottom:auto!important;left:auto!important;margin:0!important;min-height:48px!important;min-width:48px;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;border-radius:999px!important;font:inherit;font-weight:900;font-size:15px;padding:11px 16px!important;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#jakFabStack #jakTop{width:auto!important;height:auto!important;opacity:1!important;pointer-events:auto!important;text-decoration:none;color:#2a0e1e;background:linear-gradient(135deg,#ffd166,#ff5da2);border:2px solid rgba(255,255,255,.75)}
+#jakFabStack .jak-sndfab{color:#fff;border:2px solid rgba(255,255,255,.75)}
+#jakFabAmbient{background:linear-gradient(120deg,#065f46,#0ea5e9)}
+#jakFabUI{background:linear-gradient(120deg,#7c3aed,#ec4899)}
+#jakFabStack .sound-toggle{background:rgba(10,10,30,.88);border:2px solid rgba(255,255,255,.6);color:#fff}
+@media(max-width:560px){#jakFabStack{right:8px;bottom:8px;gap:6px}#jakFabStack>*{font-size:13px;padding:9px 12px!important;min-height:48px!important}}
+</style>
+<script>
+(function(){
+'use strict';
+function findBtn(txt){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){if(bs[i].textContent.indexOf(txt)>=0&&!bs[i].closest('#jakFabStack'))return bs[i]}return null}
+function build(){
+ if(document.getElementById('jakFabStack'))return true;
+ var stats=document.getElementById('jakStatsFab'),spin=document.getElementById('jakWheelFab'),top=document.getElementById('jakTop');
+ var amb=findBtn('Ambient:'),ui=findBtn('UI Sounds:'),scroll=document.querySelector('.sound-toggle');
+ if(!stats||!spin||!top||!amb||!ui)return false;
+ var stack=document.createElement('nav');stack.id='jakFabStack';stack.setAttribute('aria-label','Quick actions');
+ function proxy(id,orig){var b=document.createElement('button');b.type='button';b.id=id;b.className='jak-sndfab';b.textContent=orig.textContent;b.onclick=function(){orig.click();sync()};return b}
+ var bAmb=proxy('jakFabAmbient',amb),bUI=proxy('jakFabUI',ui);
+ top.textContent='⬆ Top';
+ [stats,spin,bAmb,bUI].forEach(function(e){stack.appendChild(e)});
+ if(scroll)stack.appendChild(scroll);
+ stack.appendChild(top);
+ document.body.appendChild(stack);
+ function sync(){bAmb.textContent=amb.textContent;bUI.textContent=ui.textContent;
+  if(scroll){var off=scroll.textContent.indexOf('🔇')>=0;var want=off?'🔇 Scroll: Off':'🔊 Scroll: On';if(scroll.textContent!==want)scroll.textContent=want}}
+ sync();setInterval(sync,600);
+ return true;
+}
+if(!build()){var n=0;var t=setInterval(function(){if(build()||++n>40)clearInterval(t)},250)}
 })();
 </script>
 </body>
