@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ba</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26bb</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -4513,8 +4513,7 @@ window.addEventListener('scroll',function(){
 window.__jakMotionBlur={target:targetBlur,state:function(){return{vel:vel,blur:blur,dir:dir}}};
 })();
 </script>
-<!-- Build 2026-12-26ba: hub Story button -> ENTIRELY separate fullscreen WATCH-ONLY cinematic: JACOB GAMES - THE LAST WAR (10 chapters).
-     Watch-only film: auto-play, pause/next/back/skip/chapters/subtitles. Replace window.JAKOBE_STORY to change script. -->
+<!-- Build 2026-12-26bb: hub Story -> fullscreen WATCH-ONLY film THE LAST WAR. NO buttons (tiny exit X + Esc only): continuous auto timeline, squad sword fighting, characters actually speak via speechSynthesis with cinematic subtitles. -->
 <style id="jak-story-az">
 #jakHub .jh-leftbar .jh-storybtn{position:static!important;transform:none!important;width:100%;min-width:0;min-height:50px;padding:13px 16px;border:0;border-radius:14px;background:linear-gradient(100deg,#7c3aed,#ff5da2);color:#fff;font:900 16px inherit;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(255,93,162,.35);box-sizing:border-box;white-space:nowrap}
 #jakHub .jh-leftbar .jh-storybtn:hover{filter:brightness(1.12)}
@@ -4564,85 +4563,7 @@ body.jak-ultra #jakStory .js-card{background:#1d1d24;backdrop-filter:none;-webki
    rewardCoins, rewardXp, scenes[]. Each scene: who, text, emote
    (wave/jump/spin/dance/bow/heart/laugh/clap/sleepy), pos (-1 left, 0 centre,
    1 right), angle (character turn), glow (0..1 lantern), fast (rain speed). */
-window.JAKOBE_STORY=[
- {id:'ch1',title:'Chapter 1 — Ashes of Dawn',rewardCoins:30,rewardXp:40,scenes:[
-  {who:'Narrator',text:'Rain. Fire. A destroyed city. Helicopters circle burning military vehicles as distant soldiers run through the smoke.',pos:-.7,angle:-18,glow:.35,fast:true,act:'chaos',zoom:1.05},
-  {who:'Ethan Cross',text:'…Where am I? My head… the transport… everyone is gone.',emote:'sleepy',pos:-.7,angle:0,glow:.45,act:'wake'},
-  {who:'Radio — Maya',text:'Cross! Do you copy? Get out of there! They\u2019re coming!',pos:-.7,angle:14,glow:.6,fast:true,act:'explosion'},
-  {who:'Ethan Cross',text:'Maya?! I copy! I\u2019m moving — tell me this city still has a way out!',emote:'jump',pos:-.2,angle:22,glow:.75,fast:true,act:'run'},
-  {who:'Narrator',text:'Ethan Cross ran into the rain — and the Last War began.',pos:0,angle:0,glow:.9,act:'title'}
- ]},
- {id:'ch2',title:'Chapter 2 — The Signal',rewardCoins:35,rewardXp:45,scenes:[
-  {who:'Maya',text:'Ethan, that signal is not ours. Someone is broadcasting from inside the dead zone.',pos:-.6,angle:-12,glow:.55,act:'heli'},
-  {who:'Ethan Cross',text:'The Hollow Accord. The organisation that erased my unit from every record.',pos:-.6,angle:10,glow:.6},
-  {who:'Shadow Soldier',text:'Cross. You were supposed to burn with the transport.',pos:-.7,angle:24,glow:.4,fast:true,enemy:true,act:'enter'},
-  {who:'Ethan Cross',text:'Then come and finish it.',emote:'jump',pos:-.7,angle:28,glow:.8,enemy:true,sword:true,act:'draw'},
-  {who:'Narrator',text:'Steel sang in the rain. Blocky sparks burst like pixels from every clash.',pos:-.7,angle:20,glow:.9,fast:true,enemy:true,sword:true,act:'clash'}
- ]},
- {id:'ch3',title:'Chapter 3 — Ghost Facility',rewardCoins:40,rewardXp:50,scenes:[
-  {who:'Narrator',text:'Beneath the flooded streets: a military facility that officially never existed.',pos:-.5,angle:-16,glow:.5,act:'chaos'},
-  {who:'Maya',text:'These files… secret experiments. Soldiers enhanced, then abandoned. Ethan — your name is here.',pos:-.5,angle:0,glow:.65},
-  {who:'Ethan Cross',text:'They made me forget. Every mission. Every friend I lost.',emote:'bow',pos:-.5,angle:-8,glow:.55},
-  {who:'Shadow Soldier',text:'The experiment walks out, or it does not walk at all.',pos:-.7,angle:24,glow:.45,enemy:true,act:'enter'},
-  {who:'Ethan Cross',text:'I am not your experiment anymore!',pos:-.7,angle:26,glow:.9,fast:true,enemy:true,sword:true,act:'swing'}
- ]},
- {id:'ch4',title:'Chapter 4 — Betrayal',rewardCoins:45,rewardXp:55,scenes:[
-  {who:'Commander Vane',text:'You always were my finest weapon, Ethan. That is why I sold your unit to the Accord.',pos:-.7,angle:18,glow:.4,enemy:true,act:'enter'},
-  {who:'Ethan Cross',text:'You gave the order. You watched them die!',pos:-.7,angle:28,glow:.7,enemy:true,sword:true,act:'draw'},
-  {who:'Commander Vane',text:'Wars are not won by heroes. They are won by men who choose the winning side.',pos:-.7,angle:22,glow:.45,enemy:true,sword:true},
-  {who:'Narrator',text:'Vane\u2019s blade struck first. Ethan barely raised his shield in time.',pos:-.7,angle:16,glow:.8,fast:true,enemy:true,sword:true,act:'block'},
-  {who:'Maya',text:'Ethan, fall back! He wants you angry — don\u2019t give him that!',pos:-.4,angle:-20,glow:.6,enemy:true,sword:true,act:'herohit'}
- ]},
- {id:'ch5',title:'Chapter 5 — The Abandoned City',rewardCoins:50,rewardXp:60,scenes:[
-  {who:'Narrator',text:'In the abandoned city, a medic named Sana kept a lantern burning for anyone still human.',pos:-.5,angle:-14,glow:.85,act:'wake'},
-  {who:'Sana',text:'You\u2019re bleeding, soldier. Sit. Even legends need stitches.',pos:-.5,angle:0,glow:.9,emote:'heart'},
-  {who:'Ethan Cross',text:'Why help me? Everyone I trust gets hurt.',pos:-.5,angle:-10,glow:.8},
-  {who:'Sana',text:'Then we change that. My people know the Accord\u2019s tunnels. Alliance, Ethan?',pos:-.5,angle:8,glow:1,emote:'clap'},
-  {who:'Narrator',text:'For the first time since the transport burned, Ethan was not alone.',pos:0,angle:0,glow:1,emote:'wave'}
- ]},
- {id:'ch6',title:'Chapter 6 — Fire Convoy',rewardCoins:55,rewardXp:65,scenes:[
-  {who:'Narrator',text:'The Accord convoy rolled through fire — armoured vehicles, helicopters, a city holding its breath.',pos:-.7,angle:-18,glow:.5,fast:true,act:'chaos'},
-  {who:'Maya',text:'If that convoy reaches the dam, Sana\u2019s people lose everything. Ethan — now!',pos:-.7,angle:16,glow:.7,act:'heli'},
-  {who:'Ethan Cross',text:'Then we stop it here. Sana, light the lantern. Maya, watch the sky.',pos:-.7,angle:24,glow:.9,sword:true,act:'draw'},
-  {who:'Shadow Soldier',text:'One man against a convoy? You really are broken.',pos:-.7,angle:26,glow:.5,enemy:true,sword:true,act:'enter'},
-  {who:'Narrator',text:'Ethan leapt through rain and fire — one impossible, slow-motion strike.',pos:-.7,angle:30,glow:1,fast:true,enemy:true,sword:true,act:'jumpattack'}
- ]},
- {id:'ch7',title:'Chapter 7 — The Choice',rewardCoins:60,rewardXp:70,scenes:[
-  {who:'Narrator',text:'Two cries reached Ethan at once: civilians trapped below — and Vane escaping above.',pos:-.6,angle:0,glow:.6,fast:true,act:'explosion'},
-  {who:'Sana',text:'Ethan! The bridge is falling! We need you here!',pos:-.6,angle:-16,glow:.75},
-  {who:'Commander Vane',text:'Choose, weapon. Revenge… or them.',pos:-.7,angle:24,glow:.4,enemy:true,act:'enter'},
-  {who:'Ethan Cross',text:'I already chose who I am.',pos:-.6,angle:0,glow:.95,choice:{a:'🛟 Save the civilians',b:'⚔️ Chase Vane',ra:'Ethan turned from revenge and held the falling bridge until every civilian crossed. Sana never forgot it.',rb:'Ethan chased Vane through the smoke and wounded him — but Sana\u2019s voice on the radio went silent, and he carried that silence forever.'}},
-  {who:'Narrator',text:'Some choices do not end a war. They decide who survives it — and who you become.',pos:0,angle:0,glow:.9,emote:'bow'}
- ]},
- {id:'ch8',title:'Chapter 8 — What They Made',rewardCoins:65,rewardXp:75,scenes:[
-  {who:'Maya',text:'The last file, Ethan. The Accord did not just enhance you. They built you to end wars alone.',pos:-.5,angle:-10,glow:.55},
-  {who:'Ethan Cross',text:'And Vane? Was he ever my commander — or just my handler?',pos:-.5,angle:12,glow:.6},
-  {who:'Sana',text:'You are not what they made. You are every choice since. That is yours.',pos:-.5,angle:0,glow:.95,emote:'heart'},
-  {who:'Commander Vane',text:'Touching. Now watch your little family burn.',pos:-.7,angle:24,glow:.4,fast:true,enemy:true,act:'explosion'},
-  {who:'Ethan Cross',text:'No. This ends where it started — with me standing between you and them.',pos:-.7,angle:28,glow:1,enemy:true,sword:true,act:'block'}
- ]},
- {id:'ch9',title:'Chapter 9 — The Last War',rewardCoins:80,rewardXp:90,scenes:[
-  {who:'Narrator',text:'Dawn. Rain. Two swords. An army watching a war decide itself in a single duel.',pos:-.7,angle:20,glow:.65,fast:true,enemy:true,sword:true,act:'clash'},
-  {who:'Commander Vane',text:'You cannot kill the past, Ethan!',pos:-.7,angle:26,glow:.5,enemy:true,sword:true,act:'herohit'},
-  {who:'Ethan Cross',text:'I\u2019m not killing the past. I\u2019m burying it.',pos:-.7,angle:28,glow:.9,enemy:true,sword:true,act:'swing'},
-  {who:'Maya',text:'Ethan — the lantern! Sana\u2019s signal! Everyone is with you!',pos:-.7,angle:-14,glow:1,enemy:true,sword:true,act:'heli'},
-  {who:'Narrator',text:'The lantern flared like a small sun — and the shadow finally broke.',pos:-.7,angle:24,glow:1,fast:true,enemy:true,sword:true,act:'blast'},
-  {who:'Ethan Cross',text:'It\u2019s over. Tell them… it\u2019s finally over.',emote:'dance',pos:0,angle:0,glow:1,act:'victory'}
- ]},
- {id:'ch10',title:'Chapter 10 — Epilogue: Rebuild',rewardCoins:100,rewardXp:120,scenes:[
-  {who:'Narrator',text:'Months later, the rain softened. In the rebuilt city, children planted flowers where vehicles once burned.',pos:-.4,angle:-10,glow:.95,emote:'wave',act:'wake'},
-  {who:'Sana',text:'We build again, Ethan. Slower this time. Kinder.',pos:-.4,angle:0,glow:1,emote:'heart'},
-  {who:'Maya',text:'And this time, nobody gets erased. Every name goes on the wall. Every story gets told.',pos:-.4,angle:10,glow:1,emote:'clap'},
-  {who:'Ethan Cross',text:'Then let\u2019s build a world worth telling stories about.',pos:0,angle:0,glow:1,emote:'bow',act:'victory'},
-  {who:'',text:'Some wars end with victory.',pos:0,angle:0,glow:.25,act:'epilogue'},
-  {who:'',text:'Others end with sacrifice.',pos:0,angle:0,glow:.15,act:'epilogue'},
-  {who:'',text:'But every new beginning starts with a story.',pos:0,angle:0,glow:.35,act:'epilogue'},
-  {who:'',text:'JACOB GAMES FOUNDATION',pos:0,angle:0,glow:.5,act:'credits'},
-  {who:'',text:'WE BUILD WORLDS. WE CREATE STORIES. WE MAKE GAMES.',pos:0,angle:0,glow:.6,act:'credits'},
-  {who:'',text:'A JACOB GAMES ORIGINAL PRODUCTION',pos:0,angle:0,glow:.7,act:'credits'},
-  {who:'Credits',text:'THE LAST WAR · Story & World: Jacob Games · Ethan Cross · Maya · Sana · Commander Vane · Thank you for watching. 🏮',pos:0,angle:0,glow:1,emote:'heart',act:'credits'}
- ]}
-];
+window.JAKOBE_STORY=[{"id": "ch1", "title": "Chapter 1 — Ashes of Dawn", "rewardCoins": 30, "rewardXp": 40, "scenes": [{"who": "Narrator", "text": "Before the fire, Ethan Cross laughed with his squad under a paper lantern. They promised: whoever survived would build a place where children only fought dragons in games.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "heart"}, {"who": "Maya", "text": "Ethan, when this war ends, no more bunkers. I want a bright world. Games, music, stupid jokes — everything they stole from us.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "heli"}, {"who": "Ethan Cross", "text": "Then we build it together, Maya. A thousand worlds if we have to. One for every night they made us afraid.", "pos": -0.45, "angle": 0, "glow": 0.85, "emote": "wave"}, {"who": "Narrator", "text": "Rain. Fire. A destroyed city. Helicopters circled burning military vehicles as distant soldiers ran through smoke.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "chaos", "fast": true}, {"who": "Ethan Cross", "text": "…Where am I? My head… the transport… Maya? Anyone? Everyone is gone.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "sleepy"}, {"who": "Radio — Maya", "text": "Cross! Do you copy? Get out of there! They're coming!", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "explosion", "fast": true}, {"who": "Ethan Cross", "text": "Maya?! I copy! I'm moving — tell me this city still has a way out!", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "run", "emote": "jump"}, {"who": "Maya", "text": "East bridge is burning. West street is full of Accord shadows. Ethan, they knew your transport route. Someone sold you.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Shadow Soldier", "text": "Cross. You were supposed to burn with the transport.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Ethan Cross", "text": "Then your plan failed. And I am done running from ghosts.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "draw", "enemy": true, "sword": true}, {"who": "Narrator", "text": "Swords clashed in the rain. Pixel sparks burst over the flooded street as Ethan fought his way toward Maya's signal.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Ethan Cross", "text": "Maya, keep talking. Your voice is the only road I trust.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "run"}, {"who": "Narrator", "text": "Ethan Cross ran into the rain — and the Last War began.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "title"}]}, {"id": "ch2", "title": "Chapter 2 — The Signal", "rewardCoins": 35, "rewardXp": 45, "scenes": [{"who": "Maya", "text": "That signal is not ours. Someone is broadcasting from inside the dead zone, using your squad's old code.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "The Hollow Accord. The organisation that erased my unit from every record.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "They erased names, photos, families. Like your squad never lived. Ethan… I found your file. Half of it is blacked out.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "Read the part they were afraid to delete.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Project Lantern. Subject Cross. 'Do not let him remember the children.' What children, Ethan?", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "I… I see a school. A lantern festival. I was guarding them. Then fire. Why can't I remember their faces?", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "bow"}, {"who": "Shadow Soldier", "text": "Because remembering makes you dangerous.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Ethan Cross", "text": "Then come and finish it.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "draw", "enemy": true, "sword": true}, {"who": "Narrator", "text": "Maya's squad dropped from the rooftops. Blue blades, green blades, red Accord swords — the street became a storm of sparks.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Maya", "text": "Left side, Ethan! I have your back — like always!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Shadow Soldier", "text": "The Accord will burn every witness. Every child. Every story.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "herohit", "enemy": true, "sword": true}, {"who": "Ethan Cross", "text": "No. Stories are how the dead stay alive. You don't get to erase them.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Narrator", "text": "The shadow fell. In his pocket: a key marked GHOST FACILITY — and a child's drawing of a lantern.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "victory", "emote": "heart"}]}, {"id": "ch3", "title": "Chapter 3 — Ghost Facility", "rewardCoins": 40, "rewardXp": 50, "scenes": [{"who": "Narrator", "text": "Beneath the flooded streets stood a military facility that officially never existed.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "chaos", "fast": true}, {"who": "Maya", "text": "These files… secret experiments. Soldiers enhanced, memories edited, then abandoned. Ethan — your name is on every page.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "They made me forget. Every mission. Every friend I lost.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Listen to this recording. Your own voice, three years ago.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "'If I forget, remind me: we protect children first. We build worlds where they are safe. That was the mission. That was always the mission.'", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "bow"}, {"who": "Sana", "text": "He said that in my clinic too, before they took him. I am Sana. I kept his lantern burning.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "heart"}, {"who": "Ethan Cross", "text": "Sana… your face. I remember your face. You hid the children in the tunnels.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Sana", "text": "And you held the door alone. That is why the Accord fears you. You chose people over orders.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Shadow Soldier", "text": "The experiment walks out, or it does not walk at all.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Ethan Cross", "text": "I am not your experiment anymore!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Narrator", "text": "Sana's people fought beside Maya's squad. Lantern light pushed the shadows back, room by room.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Maya", "text": "Facility core is melting down! Ethan, the files — grab the names of every erased soldier!", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "explosion", "fast": true}, {"who": "Ethan Cross", "text": "Every name comes home with us. Nobody gets erased again.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "run"}, {"who": "Narrator", "text": "They escaped as the Ghost Facility folded into fire — carrying proof, and a promise.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "blast", "enemy": true, "sword": true, "fast": true}]}, {"id": "ch4", "title": "Chapter 4 — Betrayal", "rewardCoins": 45, "rewardXp": 55, "scenes": [{"who": "Commander Vane", "text": "You always were my finest weapon, Ethan. That is why I sold your unit to the Accord.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Ethan Cross", "text": "You gave the order. You watched them die!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "draw", "enemy": true, "sword": true}, {"who": "Commander Vane", "text": "Wars are not won by heroes. They are won by men who choose the winning side.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "You were his commander. He trusted you like a father.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Commander Vane", "text": "Trust is a leash, Maya. I simply held the other end.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "Vane's blade struck first. Ethan barely raised his shield in time.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "block", "enemy": true, "sword": true}, {"who": "Sana", "text": "Ethan, breathe. He wants the weapon. Show him the man.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "You taught me to fight, Vane. You never taught me why. I learned that from them.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Commander Vane", "text": "Sentiment. The flaw we tried to cut out of you.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "herohit", "enemy": true, "sword": true}, {"who": "Maya", "text": "Ethan, fall back! He wants you angry — don't give him that!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Narrator", "text": "The squad dragged Ethan from the duel as Accord helicopters filled the sky.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "heli"}, {"who": "Ethan Cross", "text": "He lives because I let him. Next time, I finish this — my way, not his.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "run"}, {"who": "Sana", "text": "Then we make your way stronger than his war. Together.", "pos": -0.45, "angle": 0, "glow": 0.85}]}, {"id": "ch5", "title": "Chapter 5 — The Abandoned City", "rewardCoins": 50, "rewardXp": 60, "scenes": [{"who": "Narrator", "text": "In the abandoned city, Sana kept a lantern burning for anyone still human.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "heart"}, {"who": "Sana", "text": "You're bleeding, soldier. Sit. Even legends need stitches.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "Why help me? Everyone I trust gets hurt.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Sana", "text": "Then we change that. My people know the Accord's tunnels. Alliance, Ethan?", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Alliance accepted. But first — Ethan, look at the children. They built a whole city from boxes and chalk.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "Children had drawn streets, castles, racing tracks and treasure islands on the shelter walls. A thousand tiny worlds, safe from war.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "wave"}, {"who": "Ethan Cross", "text": "They're not playing to escape. They're building the world they deserve.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Sana", "text": "One day, we give them real worlds to explore. Games where nobody dies. Where courage is fun, not survival.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "A thousand games. A thousand rebuilt worlds. That was our promise under the lantern.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Then that is the mission after the mission. We survive, we build Jakobe — a home for every story.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Shadow Soldier", "text": "Touching. The Accord has found your little shelter.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Narrator", "text": "The squad formed a wall of swords around the children. Not one shadow crossed it.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Sana", "text": "See, Ethan? This is who you are. A shield, not a weapon.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "For the first time since the transport burned, Ethan was not alone.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "victory", "emote": "heart"}]}, {"id": "ch6", "title": "Chapter 6 — Fire Convoy", "rewardCoins": 55, "rewardXp": 65, "scenes": [{"who": "Narrator", "text": "The Accord convoy rolled through fire — armoured vehicles, helicopters, a city holding its breath.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "chaos", "fast": true}, {"who": "Maya", "text": "If that convoy reaches the dam, Sana's people lose everything. Ethan — now!", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "heli"}, {"who": "Ethan Cross", "text": "Then we stop it here. Sana, light the lantern. Maya, watch the sky. Squad — with me!", "pos": -0.65, "angle": 0, "glow": 0.85, "act": "draw", "sword": true}, {"who": "Sana", "text": "Lantern lit. Every tunnel family sees the signal. We fight as one city tonight.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Shadow Soldier", "text": "One squad against a convoy? You really are broken.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true, "sword": true}, {"who": "Ethan Cross", "text": "Broken things still cut. Ask Vane.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Narrator", "text": "Allies leapt from rooftops, enemies poured from vehicles, swords rang like bells over the burning road.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Maya", "text": "Convoy core exposed! Ethan, the jump — do the impossible thing!", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "Ethan leapt through rain and fire — one slow-motion strike that split the convoy's heart.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "jumpattack", "enemy": true, "sword": true, "fast": true}, {"who": "Commander Vane", "text": "Impressive. But every victory teaches me where to strike next.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Ethan Cross", "text": "Then learn this: we protect each other. That is a tactic you will never understand.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "block", "enemy": true, "sword": true}, {"who": "Narrator", "text": "The dam held. The city cheered in the rain. But Vane was already lighting the next fire.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "explosion", "fast": true}]}, {"id": "ch7", "title": "Chapter 7 — The Choice", "rewardCoins": 60, "rewardXp": 70, "scenes": [{"who": "Narrator", "text": "Two cries reached Ethan at once: civilians trapped below — and Vane escaping above.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "explosion", "fast": true}, {"who": "Sana", "text": "Ethan! The bridge is falling! We need you here!", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Commander Vane", "text": "Choose, weapon. Revenge… or them.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Maya", "text": "Ethan, I can chase Vane. You save them. Trust your squad!", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "I already chose who I am.", "pos": -0.45, "angle": 0, "glow": 0.85, "choice": {"a": "Save the civilians", "b": "Chase Vane", "ra": "Ethan turned from revenge and held the falling bridge until every civilian crossed. Sana never forgot it. Maya wounded Vane and came home alive — because Ethan trusted his squad.", "rb": "Ethan chased Vane."}}, {"who": "Narrator", "text": "Steel screamed. Ethan held the bridge with his own body while children crossed under his lantern light.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "block", "enemy": true, "sword": true}, {"who": "Sana", "text": "Last child across! Ethan, let go — we have you!", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Vane is wounded and running. And Ethan… you chose right. You always choose right.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "Revenge can wait. People can't.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "Some choices do not end a war. They decide who survives it — and who you become.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "victory", "emote": "bow"}, {"who": "Sana", "text": "When we build our worlds, that choice goes in every story. Heroes save people first.", "pos": -0.45, "angle": 0, "glow": 0.85}]}, {"id": "ch8", "title": "Chapter 8 — What They Made", "rewardCoins": 65, "rewardXp": 75, "scenes": [{"who": "Maya", "text": "The last file, Ethan. The Accord did not just enhance you. They built you to end wars alone.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "And Vane? Was he ever my commander — or just my handler?", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Handler. Project Lantern was meant to erase a soldier's past and aim him like a missile.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Sana", "text": "You are not what they made. You are every choice since. That is yours.", "pos": -0.45, "angle": 0, "glow": 0.85, "emote": "heart"}, {"who": "Ethan Cross", "text": "Then hear my choice. Tomorrow we light every lantern in the city. Accord shadows cannot hide from a thousand lights.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Squad ready. Tunnels ready. Children safe below. Ethan… if tomorrow goes wrong—", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "Then you build it without me. Jakobe. The worlds. The games. Promise me, both of you.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Sana", "text": "We promise. But you are coming home to build it with us.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Commander Vane", "text": "Touching. Now watch your little family burn.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "explosion", "enemy": true, "fast": true}, {"who": "Ethan Cross", "text": "No. This ends where it started — with me standing between you and them.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "block", "enemy": true, "sword": true}, {"who": "Narrator", "text": "All night, lanterns rose across the ruined city — one light, then ten, then a thousand.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "title"}, {"who": "Maya", "text": "Look at that, Ethan. A thousand worlds, already shining.", "pos": -0.45, "angle": 0, "glow": 0.85}]}, {"id": "ch9", "title": "Chapter 9 — The Last War", "rewardCoins": 80, "rewardXp": 90, "scenes": [{"who": "Narrator", "text": "Dawn. Rain. Two armies. A thousand lanterns. A war deciding itself in a single morning.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "chaos", "enemy": true, "sword": true, "fast": true}, {"who": "Maya", "text": "Squad, hold the bridge! Sana, tunnels clear! Ethan — Vane is yours!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Sana", "text": "For the children! For every erased name!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Commander Vane", "text": "You cannot kill the past, Ethan!", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "herohit", "enemy": true, "sword": true}, {"who": "Ethan Cross", "text": "I'm not killing the past. I'm burying it.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Narrator", "text": "Swords clashed across the plaza. Allies and shadows fell and rose, sparks falling like pixel rain.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "clash", "enemy": true, "sword": true, "fast": true}, {"who": "Commander Vane", "text": "The Accord core will level this city. Your lanterns will be ash.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "explosion", "enemy": true, "fast": true}, {"who": "Maya", "text": "Ethan — the core! If it blows, nobody survives!", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "Then I hold it. Maya, Sana — get everyone behind the lantern line. Now!", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "run"}, {"who": "Sana", "text": "Ethan, no! We build Jakobe together — you promised!", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Ethan Cross", "text": "I promised it would be built. Build worlds where children laugh. Build games where heroes save people. Build a thousand of them — and remember me in every one.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "block", "enemy": true, "sword": true}, {"who": "Narrator", "text": "Ethan drove his sword into the core and held the blast inside a ring of lantern light.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "blast", "enemy": true, "sword": true, "fast": true}, {"who": "Commander Vane", "text": "You… chose them. Again. Impossible weapon…", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "enter", "enemy": true}, {"who": "Ethan Cross", "text": "Not a weapon, Vane. A beginning.", "pos": -0.65, "angle": 24, "glow": 0.85, "act": "swing", "enemy": true, "sword": true}, {"who": "Narrator", "text": "The shadow broke. The rain softened. And Ethan Cross fell beneath a thousand lanterns, smiling.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "victory", "emote": "heart"}, {"who": "Maya", "text": "Ethan? Ethan! Stay with us — please — we still have worlds to build…", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Sana", "text": "He built the first one, Maya. He built us. Now we build the rest.", "pos": -0.45, "angle": 0, "glow": 0.85}]}, {"id": "ch10", "title": "Chapter 10 — Epilogue: Jakobe Is Born", "rewardCoins": 120, "rewardXp": 150, "scenes": [{"who": "Narrator", "text": "Months later, the rain softened. In the rebuilt city, children planted flowers where vehicles once burned.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "wave"}, {"who": "Sana", "text": "We build again, Ethan. Slower this time. Kinder. Your lantern hangs over our door.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "And this time, nobody gets erased. Every name goes on the wall. Every story gets told.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "Maya and Sana turned Ethan's promise into a place children could enter safely — first one game, then ten, then a hundred.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "title"}, {"who": "Sana", "text": "Every game is a rebuilt world. A race instead of a convoy. A rescue instead of a battle. A castle where nobody is afraid.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "A thousand games, Ethan. A thousand worlds. Just like you said under the lantern.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "The lantern became a logo. The hub became a home. Survivors became creators, and children became heroes of stories that ended in laughter.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "victory", "emote": "dance"}, {"who": "Sana", "text": "This is why Jakobe Games exists: so no child has to live the war we lived.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Maya", "text": "Welcome home, player. Ethan held the bridge for you. Now the worlds are yours to explore.", "pos": -0.45, "angle": 0, "glow": 0.85}, {"who": "Narrator", "text": "And somewhere in every game, if you listen closely, a lantern still burns for Ethan Cross.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "wake", "emote": "heart"}, {"who": "", "text": "Some wars end with victory.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "epilogue"}, {"who": "", "text": "Others end with sacrifice.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "epilogue"}, {"who": "", "text": "But every new beginning starts with a story.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "epilogue"}, {"who": "", "text": "JAKOBE GAMES FOUNDATION", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "credits"}, {"who": "", "text": "WE BUILD WORLDS. WE CREATE STORIES. WE MAKE GAMES.", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "credits"}, {"who": "", "text": "A JAKOBE GAMES ORIGINAL PRODUCTION", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "credits"}, {"who": "Credits", "text": "THE LAST WAR · Story & World: Jakobe Games · Ethan Cross · Maya · Sana · Commander Vane · 1000 games. 1000 rebuilt worlds. Thank you for watching. 🏮", "pos": -0.45, "angle": 0, "glow": 0.85, "act": "credits", "emote": "heart"}]}];
 var STORY=window.JAKOBE_STORY;
 function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
@@ -4662,17 +4583,11 @@ chapBox.appendChild(chapTitle);chapBox.appendChild(chapSub);top.appendChild(chap
 var slot=el('div','js-stage-slot');ov.appendChild(slot);
 var bubble=el('div','js-bubble');var bWho=el('small');var bText=el('span');
 bubble.appendChild(bWho);bubble.appendChild(bText);ov.appendChild(bubble);
-var card=el('div','js-card');
-var chapRow=el('div','js-chapters');card.appendChild(chapRow);
-var dots=el('div','js-dots');card.appendChild(dots);
-var controls=el('div','js-controls');
-function mkBtn(label,cls){var b=el('button','js-btn'+(cls?' '+cls:''),label);b.type='button';controls.appendChild(b);return b}
-var backBtn=mkBtn('⬅ Back'),nextBtn=mkBtn('Next ➡','primary'),skipBtn=mkBtn('⏭ Skip'),
-    autoBtn=mkBtn('▶ Auto'),returnBtn=mkBtn('🏠 Return to Hub');
-card.appendChild(controls);
-var rewardEl=el('div','js-reward');card.appendChild(rewardEl);
-ov.appendChild(card);document.body.appendChild(ov);
-var isOpen=false,ch=0,sc=0,auto=false,autoTimer=0,typeTimer=0,movedStage=null,stageHome=null;
+var exitBtn=el('button','js-exit','✕');exitBtn.type='button';
+exitBtn.setAttribute('aria-label','Exit story');ov.appendChild(exitBtn);
+var prog=el('div','js-prog');var progFill=el('i');prog.appendChild(progFill);ov.appendChild(prog);
+document.body.appendChild(ov);
+var isOpen=false,ch=0,sc=0,autoTimer=0,typeTimer=0,movedStage=null,stageHome=null,filmDone=false;
 function scene(){return STORY[ch].scenes[sc]}
 function typeText(text){
  clearInterval(typeTimer);
@@ -4681,37 +4596,51 @@ function typeText(text){
  typeTimer=setInterval(function(){i++;bText.textContent=text.slice(0,i);
   if(i>=text.length)clearInterval(typeTimer)},24);
 }
-function renderChapters(){
- chapRow.innerHTML='';
- STORY.forEach(function(c,i){
-  var done=storyState().done.indexOf(c.id)>=0;
-  var b=el('button','js-chap'+(i===ch?' on':''),(done?'✅ ':'')+'Chapter '+(i+1));
-  b.type='button';b.onclick=function(){ch=i;sc=0;rewardEl.textContent='';show()};
-  chapRow.appendChild(b);
- });
+function voiceFor(who){
+ who=(who||'').toLowerCase();
+ if(who.indexOf('vane')>=0)return{pitch:.5,rate:.86};
+ if(who.indexOf('shadow')>=0)return{pitch:.42,rate:.84};
+ if(who.indexOf('sana')>=0)return{pitch:1.28,rate:.98};
+ if(who.indexOf('maya')>=0||who.indexOf('radio')>=0)return{pitch:1.14,rate:1.06};
+ if(who.indexOf('ethan')>=0)return{pitch:.82,rate:.95};
+ if(who.indexOf('credits')>=0)return{pitch:.9,rate:.9};
+ return{pitch:.95,rate:.92};
+}
+function speak(who,text){
+ try{
+  var u=localStorage.getItem('jakobe-uisound');
+  if(u==='false'||u==='"off"'||u==='off')return;
+  if(!window.speechSynthesis||!text)return;
+  speechSynthesis.cancel();
+  var utter=new SpeechSynthesisUtterance(text);
+  var v=voiceFor(who);utter.pitch=v.pitch;utter.rate=v.rate;utter.volume=.95;utter.lang='en-US';
+  var vs=speechSynthesis.getVoices()||[];
+  var en=vs.filter(function(x){return /^en/i.test(x.lang||'')});
+  if(en.length)utter.voice=en[(who||'').length%en.length];
+  speechSynthesis.speak(utter);
+ }catch(e){}
+}
+function stopSpeak(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+function sceneMs(s){
+ var ms=Math.max(s.act?4300:3400,(s.text||'').length*88+1500);
+ return Math.min(ms,10500);
 }
 function show(){
  var c=STORY[ch],s=scene(),st=storyState();
  st.ch=ch;st.sc=sc;persistStory();
  chapTitle.textContent=c.title;
- chapSub.textContent='Scene '+(sc+1)+' of '+c.scenes.length+(st.done.indexOf(c.id)>=0?' · completed ✅':' · reward 🪙 '+c.rewardCoins+' + '+c.rewardXp+' XP');
- renderChapters();
- dots.innerHTML='';
- c.scenes.forEach(function(_,i){
-  var d=el('button','js-dot'+(i===sc?' on':(i<sc?' done':'')));
-  d.type='button';d.setAttribute('aria-label','Scene '+(i+1));
-  d.onclick=function(){sc=i;show()};dots.appendChild(d);
- });
- backBtn.disabled=(sc===0);
- nextBtn.textContent=(sc===c.scenes.length-1)?'🏁 Finish Chapter':'Next ➡';
+ chapSub.textContent='THE LAST WAR';
+ var total=0,doneScenes=0;
+ STORY.forEach(function(cc,ci){total+=cc.scenes.length;if(ci<ch)doneScenes+=cc.scenes.length});
+ progFill.style.width=((doneScenes+sc)/Math.max(1,total)*100)+'%';
  slot.style.transform='translate(calc(-50% + '+(s.pos||0)*24+'vw),-50%) scale('+(s.zoom||1)+')';
  glow.style.opacity=String(.35+(s.glow==null?.6:s.glow)*.65);
  glow.style.transform='translateX('+((s.pos||0)*24)+'vw) scale('+(0.85+(s.glow||.6)*.35)+')';
  ov.classList.toggle('fast',!!s.fast);
  bubble.classList.remove('show');
  setTimeout(function(){
-  bWho.textContent=s.who||'Jakobe';typeText(s.text||'');
-  bubble.classList.add('show');
+  bWho.textContent=s.who||'';typeText(s.text||'');
+  bubble.classList.add('show');speak(s.who,s.text||'');
  },reduced?30:220);
  try{
   var hub=window.__jakHubTest;
@@ -4720,7 +4649,14 @@ function show(){
  }catch(e){}
  try{if(window.__jakStoryFx)window.__jakStoryFx(s,c)}catch(e){}
  clearTimeout(autoTimer);
- if(auto&&!s.choice)autoTimer=setTimeout(function(){next()},Math.max(s.act?4200:3000,(s.text||'').length*60));
+ if(s.choice){
+  autoTimer=setTimeout(function(){
+   try{localStorage.setItem('jakobe-lastwar-choice','a')}catch(e){}
+   bWho.textContent='Narrator';typeText(s.choice.ra);speak('Narrator',s.choice.ra);
+   try{if(window.__jakStoryFx)window.__jakStoryFx({who:'Narrator',text:s.choice.ra,act:'victory',pos:0,glow:1},c)}catch(e){}
+   autoTimer=setTimeout(function(){next()},sceneMs({text:s.choice.ra,act:'victory'}));
+  },sceneMs(s));
+ }else autoTimer=setTimeout(function(){next()},sceneMs(s));
 }
 function finishChapter(){
  var c=STORY[ch],st=storyState(),first=st.done.indexOf(c.id)<0;
@@ -4729,24 +4665,18 @@ function finishChapter(){
   var m=modern();m.bonusXp=(Number(m.bonusXp)||0)+c.rewardXp;persistStory();
   try{if(window.__jakCoinsApi&&window.__jakCoinsApi.award)
    window.__jakCoinsApi.award(c.rewardCoins,'Story '+c.title)}catch(e){}
-  rewardEl.textContent='🎉 Chapter complete! +🪙 '+c.rewardCoins+' coins · +'+c.rewardXp+' XP';
- }else rewardEl.textContent='✅ Chapter complete! (reward already claimed — replay anytime)';
- if(ch<STORY.length-1){ch++;sc=0;show();
-  if(first)rewardEl.textContent='🎉 Reward claimed! Next chapter unlocked above ⬆';
- }else{show()}
+ }
+ if(ch<STORY.length-1){ch++;sc=0;show()}
+ else{filmDone=true;progFill.style.width='100%';
+  bWho.textContent='';typeText('🎬 The End — tap ✕ to return to the hub');
+  bubble.classList.add('show');stopSpeak()}
 }
 function next(){if(sc<STORY[ch].scenes.length-1){sc++;show()}else finishChapter()}
 function back(){if(sc>0){sc--;show()}}
-nextBtn.onclick=next;backBtn.onclick=back;
-skipBtn.onclick=function(){if(sc<STORY[ch].scenes.length-1){sc=STORY[ch].scenes.length-1;show()}else finishChapter()};
-autoBtn.onclick=function(){auto=!auto;autoBtn.textContent=auto?'⏸ Auto':'▶ Auto';
- if(auto)show();else clearTimeout(autoTimer)};
-returnBtn.onclick=function(){closeStory()};
+exitBtn.onclick=function(){closeStory()};
 document.addEventListener('keydown',function(e){
  if(!isOpen)return;
  if(e.key==='Escape'){e.stopPropagation();closeStory()}
- else if(e.key==='ArrowRight')next();
- else if(e.key==='ArrowLeft')back();
 },true);
 function openStory(){
  var stage=document.querySelector('#jakHub .jh-center .jh-stagewrap');
@@ -4755,13 +4685,15 @@ function openStory(){
  var st=storyState();
  ch=Math.min(Math.max(0,st.ch|0),STORY.length-1);
  sc=Math.min(Math.max(0,st.sc|0),STORY[ch].scenes.length-1);
- rewardEl.textContent='🎬 Watch-only film — ▶/⏸ Auto pauses, Next/Back/Skip anytime';auto=true;autoBtn.textContent='⏸ Auto';isOpen=true;
+ filmDone=false;
+ if(storyState().done.indexOf(STORY[STORY.length-1].id)>=0&&ch===STORY.length-1&&sc>=STORY[ch].scenes.length-1){ch=0;sc=0}
+ isOpen=true;
  ov.classList.add('open');ov.setAttribute('aria-hidden','false');
- show();try{nextBtn.focus()}catch(e){}
+ show();try{exitBtn.focus()}catch(e){}
 }
 function closeStory(){
  try{if(window.__jakStoryFxCleanup)window.__jakStoryFxCleanup()}catch(e){}
- isOpen=false;auto=false;autoBtn.textContent='▶ Auto';
+ isOpen=false;stopSpeak();
  clearTimeout(autoTimer);clearInterval(typeTimer);
  ov.classList.remove('open');ov.setAttribute('aria-hidden','true');
  if(movedStage&&stageHome&&stageHome.parent){
@@ -4925,7 +4857,6 @@ var enemy=el('div','js-enemy');
 enemy.innerHTML='<div class="eleg l"></div><div class="eleg r"></div><div class="earm l"></div><div class="etorso"></div><div class="earm r"></div><div class="ehead"><i class="eye l"></i><i class="eye r"></i><i class="emouth"></i></div>';
 var esword=el('div','js-sword on');esword.innerHTML='<div class="blade"></div><div class="guard"></div><div class="grip"></div>';enemy.appendChild(esword);
 ov.appendChild(enemy);
-var choiceBox=el('div','js-choice');ov.appendChild(choiceBox);
 var timers=[],heroHp=10,enemyHp=10,actx=null;
 function later(fn,ms){timers.push(setTimeout(fn,ms))}
 function clearTimers(){timers.forEach(clearTimeout);timers=[]}
@@ -4973,7 +4904,7 @@ function heroHit(amount){heroHp=Math.max(1,heroHp-amount);hud(true);var st=stage
  if(st){st.classList.remove('js-herohit');void st.offsetWidth;st.classList.add('js-herohit')}
  parts(34,42,['#ef4444','#fde047','#e2e8f0'],24,true);dmg(30,28,'-'+amount+' HP');shake();sound('hit')}
 window.__jakStoryFx=function(s){
- clearTimers();choiceBox.className='js-choice';choiceBox.innerHTML='';
+ clearTimers();stopFight();
  var act=s.act||'',showEnemy=!!s.enemy;
  if(act==='wake'||act==='title'||act==='victory'){heroHp=10;enemyHp=10}
  enemy.className='js-enemy'+(showEnemy?' on':'');
@@ -4983,15 +4914,6 @@ window.__jakStoryFx=function(s){
  ov.classList.toggle('js-bars',act!=='epilogue'&&act!=='credits');
  heroSword(!!s.sword);shield(act==='block');hud(showEnemy);
  var st=stage();if(st)st.classList.remove('js-swing','js-block');
- if(s.choice){var saved=null;try{saved=localStorage.getItem('jakobe-lastwar-choice')}catch(e){}
-  [['a',s.choice.a,s.choice.ra],['b',s.choice.b,s.choice.rb]].forEach(function(c){
-   var b=el('button','',c[1]);b.type='button';b.onclick=function(){
-    try{localStorage.setItem('jakobe-lastwar-choice',c[0])}catch(e){}
-    choiceBox.className='js-choice';
-    var bt=ov.querySelector('.js-bubble span');if(bt)bt.textContent=c[2];
-    parts(50,52,['#ffd166','#ff5da2','#a78bfa'],26,true);sound('draw')};
-   choiceBox.appendChild(b)});
-  choiceBox.className='js-choice on';}
  if(act==='chaos'){later(function(){boom(false)},650);later(function(){parts(18,58,['#f97316','#fde047','#57534e'],24,true)},1300)}
  else if(act==='explosion'){later(function(){boom(true)},500)}
  else if(act==='title'){later(function(){parts(50,40,['#ffd166','#ff5da2','#7dd3fc','#fff'],42,true);sound('blast')},700)}
@@ -5020,9 +4942,161 @@ window.__jakStoryFx=function(s){
    parts(50,38,['#ffd166','#ff5da2','#7dd3fc','#86efac','#fff'],54,true);sound('draw')},600)}
 };
 window.__jakStoryFxCleanup=function(){clearTimers();enemy.className='js-enemy';
- heli.classList.remove('on');black.classList.remove('on');choiceBox.className='js-choice';
+ heli.classList.remove('on');black.classList.remove('on');stopFight();hideSquad();
  heroSword(false);shield(false);hudH.innerHTML='';hudE.innerHTML=''};
 window.__jakStoryFxTest={enemy:function(){return enemy.className},hp:function(){return[heroHp,enemyHp]}};
+})();
+</script>
+<!-- Build 2026-12-26bb: film fix - no buttons, continuous squad fight, real voices -->
+<style id="jak-story-bb">
+#jakStory .js-card,#jakStory .js-choice,#jakStory .js-controls,#jakStory .js-chapters,#jakStory .js-dots{display:none!important}
+#jakStory .js-exit{position:absolute;top:14px;right:16px;z-index:20;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,6,24,.55);color:#fff;font:900 17px inherit;cursor:pointer;opacity:.75}
+#jakStory .js-exit:hover{opacity:1;filter:brightness(1.4)}
+#jakStory .js-prog{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:20;background:rgba(255,255,255,.14)}
+#jakStory .js-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,#ff5da2,#7c3aed);transition:width .8s ease}
+#jakStory .js-bubble{top:auto;bottom:8.5vh;max-width:min(720px,92vw);background:rgba(5,3,14,.78);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 18px;font-size:clamp(15px,2vw,20px);font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#jakStory .js-bubble::after{display:none}
+#jakStory .js-bubble small{color:#ffd166;font-size:11px;margin-bottom:2px}
+#jakStory .js-say{position:absolute;top:17%;z-index:9;transform:translateX(-50%) scale(.9);background:rgba(255,251,240,.96);color:#2a1745;border-radius:16px;padding:7px 13px;font:900 14px inherit;opacity:0;transition:all .35s;pointer-events:none;white-space:nowrap}
+#jakStory .js-say.on{opacity:1;transform:translateX(-50%) scale(1)}
+#jakStory .js-say::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:rgba(255,251,240,.96);border-bottom:0}
+#jakStory .jh-stage.js-speaking .jh-mchead{animation:jsMouthBob .28s ease-in-out infinite}
+@keyframes jsMouthBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.6deg)}}
+#jakStory .jh-stage.js-walking .jh-mcleg.l{animation:jsWalkLeg .42s ease-in-out infinite}
+#jakStory .jh-stage.js-walking .jh-mcleg.r{animation:jsWalkLeg .42s ease-in-out infinite reverse}
+#jakStory .jh-stage.js-walking .jh-mcarm.l{animation:jsWalkLeg .42s ease-in-out infinite reverse}
+@keyframes jsWalkLeg{0%,100%{transform:rotateX(26deg)}50%{transform:rotateX(-26deg)}}
+#jakStory .js-fighter{position:absolute;bottom:17vh;z-index:2;width:92px;height:184px;pointer-events:none;opacity:0;transform:translateY(26px);transition:opacity .7s,transform .9s cubic-bezier(.22,1,.36,1);filter:drop-shadow(0 14px 16px rgba(0,0,0,.6))}
+#jakStory .js-fighter.on{opacity:1;transform:none;animation:jsFighterBob 1.5s ease-in-out infinite}
+#jakStory .js-fighter .fhead{position:absolute;left:22px;top:0;width:48px;height:48px;border:3px solid #000;box-sizing:border-box}
+#jakStory .js-fighter .feye{position:absolute;top:20px;width:8px;height:6px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
+#jakStory .js-fighter .feye.l{left:9px}#jakStory .js-fighter .feye.r{right:9px}
+#jakStory .js-fighter .fmouth{position:absolute;left:17px;bottom:8px;width:14px;height:4px;background:#000}
+#jakStory .js-fighter.speaking .fhead{animation:jsMouthBob .26s ease-in-out infinite}
+#jakStory .js-fighter.speaking .fmouth{animation:jsMouth .26s ease-in-out infinite}
+@keyframes jsMouth{0%,100%{height:3px}50%{height:9px}}
+#jakStory .js-fighter .ftorso{position:absolute;left:22px;top:48px;width:48px;height:66px;border:3px solid #000;box-sizing:border-box}
+#jakStory .js-fighter .farm{position:absolute;top:48px;width:21px;height:66px;border:3px solid #000;box-sizing:border-box;transform-origin:50% 7px;animation:jsFighterArm .62s ease-in-out infinite}
+#jakStory .js-fighter .farm.l{left:0;animation-delay:-.31s}#jakStory .js-fighter .farm.r{right:0}
+#jakStory .js-fighter .fleg{position:absolute;top:114px;width:22px;height:70px;border:3px solid #000;box-sizing:border-box;transform-origin:50% 4px;animation:jsFighterLeg .5s ease-in-out infinite}
+#jakStory .js-fighter .fleg.l{left:22px}#jakStory .js-fighter .fleg.r{left:48px;animation-delay:-.25s}
+#jakStory .js-fighter .fsword{position:absolute;right:-16px;top:78px;width:14px;height:78px;transform-origin:50% 10px;transform:rotate(128deg);filter:drop-shadow(0 0 7px rgba(125,211,252,.8))}
+#jakStory .js-fighter .fsword .blade{position:absolute;left:3px;bottom:20px;width:8px;height:56px;background:linear-gradient(90deg,#e0f2fe,#38bdf8,#f0f9ff);clip-path:polygon(50% 0,100% 14%,100% 100%,0 100%,0 14%)}
+#jakStory .js-fighter .fsword .grip{position:absolute;left:4px;bottom:0;width:6px;height:20px;background:#7c2d12}
+#jakStory .js-fighter.enemy .fsword{right:auto;left:-16px;transform:rotate(-128deg);filter:drop-shadow(0 0 7px rgba(255,45,85,.8))}
+#jakStory .js-fighter.enemy .fsword .blade{background:linear-gradient(90deg,#fecdd3,#e11d48,#fff1f2)}
+#jakStory .js-fighter .fname{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font:900 11px inherit;letter-spacing:.08em;text-shadow:0 2px 8px #000;white-space:nowrap}
+#jakStory .js-fighter.lunge{animation:jsFighterLunge .62s ease-in-out}
+#jakStory .js-fighter.ally.lunge{--lx:5vw}#jakStory .js-fighter.enemy.lunge{--lx:-5vw}
+@keyframes jsFighterLunge{0%,100%{transform:none}42%{transform:translateX(var(--lx,4vw)) translateY(-12px) rotate(3deg)}}
+@keyframes jsFighterBob{0%,100%{margin-bottom:0}50%{margin-bottom:7px}}
+@keyframes jsFighterArm{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-58deg)}}
+@keyframes jsFighterLeg{0%,100%{transform:rotate(13deg)}50%{transform:rotate(-13deg)}}
+@media(max-width:900px){#jakStory .js-fighter{transform:scale(.72);transform-origin:bottom center}#jakStory .js-fighter.on{transform:scale(.72)}#jakStory .js-bubble{bottom:6vh}}
+@media(prefers-reduced-motion:reduce){#jakStory .js-fighter.on{animation-duration:3s}#jakStory .jh-stage.js-speaking .jh-mchead{animation-duration:.6s}}
+</style>
+<script>
+(function(){'use strict';if(window.__jakStoryBb)return;window.__jakStoryBb=true;
+var ov=document.getElementById('jakStory');if(!ov)return;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var low=false;try{low=(navigator.deviceMemory&&navigator.deviceMemory<=2)||innerWidth<760}catch(e){}
+var say=el('div','js-say');ov.appendChild(say);
+function fighter(kind,name,head,torso,left,right,scale,delay){
+ var f=el('div','js-fighter '+kind);
+ f.innerHTML='<div class="fname">'+name+'</div><div class="fleg l"></div><div class="fleg r"></div>'+
+ '<div class="farm l"></div><div class="ftorso"></div><div class="farm r"></div>'+
+ '<div class="fhead"><i class="feye l"></i><i class="feye r"></i><i class="fmouth"></i></div>'+
+ '<div class="fsword"><div class="blade"></div><div class="grip"></div></div>';
+ f.querySelector('.fhead').style.background=head;
+ f.querySelector('.ftorso').style.background=torso;
+ f.querySelectorAll('.farm,.fleg').forEach(function(x){x.style.background=torso});
+ if(left!=null)f.style.left=left;if(right!=null)f.style.right=right;
+ f.style.transform='scale('+scale+')';f.style.transformOrigin='bottom center';
+ f.style.animationDelay=delay+'s';f.dataset.name=name;ov.appendChild(f);return f;
+}
+var allies=[
+ fighter('ally','MAYA','linear-gradient(145deg,#7dd3fc,#1d4ed8)','linear-gradient(180deg,#2563eb,#172554)','4%',null,.78,0),
+ fighter('ally','SANA','linear-gradient(145deg,#fde68a,#b45309)','linear-gradient(180deg,#0d9488,#042f2e)','13%',null,.92,-.5),
+ fighter('ally','SQUAD','linear-gradient(145deg,#bbf7d0,#15803d)','linear-gradient(180deg,#3f4a3a,#151a12)','22%',null,.7,-1)
+];
+var foes=[
+ fighter('enemy','SHADOW','linear-gradient(145deg,#2e1065,#0f0a24)','linear-gradient(180deg,#1e1b3a,#0b0820)',null,'22%',.72,-.3),
+ fighter('enemy','ACCORD','linear-gradient(145deg,#450a0a,#7f1d1d)','linear-gradient(180deg,#3b0764,#12041f)',null,'13%',.9,-.8),
+ fighter('enemy','VANE GUARD','linear-gradient(145deg,#111827,#374151)','linear-gradient(180deg,#111827,#030712)',null,'4%',.78,-1.2)
+];
+var all=allies.concat(foes),fightTimer=0;
+function hideSquad(){all.forEach(function(f){f.classList.remove('on','speaking','lunge')});say.className='js-say'}
+window.hideSquad=hideSquad;
+function stopFight(){if(fightTimer){clearInterval(fightTimer);fightTimer=0}}
+window.stopFight=stopFight;
+function parts(x,y){
+ var colors=['#fde047','#fff','#7dd3fc','#ff5da2','#a78bfa'];
+ var n=low?10:20;
+ for(var i=0;i<n;i++){(function(){var p=el('div','js-part');
+  var sz=5+Math.random()*9;p.style.width=sz+'px';p.style.height=sz+'px';
+  p.style.left=x+'%';p.style.top=y+'%';p.style.background=colors[i%colors.length];
+  ov.appendChild(p);
+  if(p.animate)p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+   {transform:'translate('+((Math.random()-.5)*300)+'px,'+((Math.random()-.72)*260)+'px) rotate('+(Math.random()*540-270)+'deg)',opacity:0}],
+   {duration:600+Math.random()*600,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=function(){p.remove()};
+  else setTimeout(function(){p.remove()},900)})()}
+}
+function clashSound(){try{
+ var u=localStorage.getItem('jakobe-uisound');if(u==='false'||u==='"off"'||u==='off')return;
+ var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ window.__jakStoryActx=window.__jakStoryActx||new C();
+ var ctx=window.__jakStoryActx;if(ctx.state==='suspended')ctx.resume();
+ var t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+ o.type='square';o.frequency.setValueAtTime(1300+Math.random()*700,t);
+ o.frequency.exponentialRampToValueAtTime(500,t+.16);
+ g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+ o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.22)}catch(e){}}
+function startFight(){
+ stopFight();
+ fightTimer=setInterval(function(){
+  if(!ov.classList.contains('open')){stopFight();return}
+  var f=all[Math.floor(Math.random()*all.length)];
+  f.classList.remove('lunge');void f.offsetWidth;f.classList.add('lunge');
+  var x=28+Math.random()*44,y=34+Math.random()*22;
+  parts(x,y);clashSound();
+  var slash=ov.querySelector('.js-slash');
+  if(slash){slash.style.left='calc('+x+'% - 115px)';slash.style.top='calc('+y+'% - 115px)';
+   slash.classList.remove('go');void slash.offsetWidth;slash.classList.add('go')}
+ },low?1250:900);
+}
+var origFx=window.__jakStoryFx;
+window.__jakStoryFx=function(s,c){
+ if(origFx)origFx(s,c);
+ var act=s.act||'',who=(s.who||'').toLowerCase();
+ var fight=!!s.enemy||!!s.sword||['clash','swing','block','herohit','jumpattack','blast','chaos','enter'].indexOf(act)>=0;
+ var calm=act==='epilogue'||act==='credits'||act==='victory';
+ all.forEach(function(f){f.classList.toggle('on',fight&&!calm);f.classList.remove('speaking')});
+ if(fight&&!calm)startFight();else stopFight();
+ var st=ov.querySelector('.jh-stage');
+ if(st){
+  st.classList.toggle('js-speaking',who.indexOf('ethan')>=0);
+  st.classList.toggle('js-walking',['run','chaos','enter','clash','swing','jumpattack'].indexOf(act)>=0);
+ }
+ var speaker=null,x=50;
+ if(who.indexOf('sana')>=0){speaker=allies[1];x=17}
+ else if(who.indexOf('maya')>=0||who.indexOf('radio')>=0){speaker=allies[0];x=8}
+ else if(who.indexOf('vane')>=0||who.indexOf('shadow')>=0){speaker=foes[1];x=82}
+ else if(who.indexOf('ethan')>=0){x=42}
+ if(speaker){speaker.classList.add('on','speaking')}
+ if(s.who&&who.indexOf('narrator')<0&&who.indexOf('credits')<0){
+  say.textContent='💬 '+s.who;say.style.left=x+'%';say.className='js-say on';
+ }else say.className='js-say';
+};
+var origCleanup=window.__jakStoryFxCleanup;
+window.__jakStoryFxCleanup=function(){
+ stopFight();hideSquad();
+ var st=ov.querySelector('.jh-stage');
+ if(st)st.classList.remove('js-speaking','js-walking');
+ if(origCleanup)origCleanup();
+};
+window.__jakStoryBbTest={fighters:function(){return all.length},
+ visible:function(){return all.filter(function(f){return f.classList.contains('on')}).length},
+ fighting:function(){return !!fightTimer}};
 })();
 </script>
 </body>
