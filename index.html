@@ -331,7 +331,7 @@ html{scroll-behavior:auto}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26j</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26k</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -957,6 +957,182 @@ window.addEventListener('scroll',function(){
   lastY=y;lastT=now;
  });
 },{passive:true});
+})();
+</script>
+<!-- Jakobe 5-star upgrade pack: own block, additive only -->
+<style>
+/* animated gradient hero shine */
+header h1 span{background:linear-gradient(100deg,#ffd166,#ff5da2,#a78bfa,#38bdf8,#ffd166);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:jakShine 6s linear infinite}
+@keyframes jakShine{to{background-position:220% 0}}
+.jak-ticker{overflow:hidden;white-space:nowrap;border-block:1px solid rgba(255,209,102,.35);background:linear-gradient(90deg,rgba(255,93,162,.18),rgba(167,139,250,.18),rgba(56,189,248,.18));padding:9px 0;font-weight:800;letter-spacing:.06em;color:#ffe9c4}
+.jak-ticker div{display:inline-block;animation:jakTick 28s linear infinite}
+@keyframes jakTick{to{transform:translateX(-50%)}}
+.jak-panel{margin:22px 0 6px;padding:20px;border-radius:22px;border:1px solid rgba(255,209,102,.35);background:linear-gradient(145deg,rgba(74,34,66,.82),rgba(24,12,44,.9));box-shadow:0 18px 44px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.jak-panel h2{margin:0 0 6px;font-size:clamp(22px,4vw,34px)}
+.jak-greet{color:#ffe9c4;font-weight:700}
+.jak-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.jak-btn{border:0;cursor:pointer;font:inherit;font-weight:900;color:#2a0e1e;background:linear-gradient(100deg,#ffd166,#ff5da2,#a78bfa);padding:13px 18px;border-radius:999px;box-shadow:0 10px 26px rgba(255,93,162,.35);transition:transform .18s,filter .18s;min-height:48px}
+.jak-btn:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.08)}
+.jak-btn.alt{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none}
+.jak-chip{display:inline-flex;gap:6px;align-items:center;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);font-weight:700}
+.jak-mini{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.jak-mini button{cursor:pointer;font:inherit;font-weight:800;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:9px 13px;min-height:42px}
+.jak-mini button:hover{background:rgba(255,209,102,.3)}
+.jak-label{margin-top:16px;font-weight:900;color:#ffd166;letter-spacing:.04em}
+.card{position:relative;transform-style:preserve-3d;will-change:transform}
+.card .jak-shine{position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.28),transparent 45%);opacity:0;transition:opacity .2s;z-index:2}
+.card:hover .jak-shine{opacity:1}
+.jak-fav{position:absolute;top:10px;right:10px;z-index:5;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(20,8,32,.72);border:1px solid rgba(255,255,255,.4);font-size:21px;line-height:1;cursor:pointer;transition:transform .15s}
+.jak-fav:hover{transform:scale(1.15)}
+.jak-fav.on{background:linear-gradient(135deg,#ff5da2,#ffd166)}
+.jak-reveal{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.jak-reveal.jak-in{opacity:1;transform:none}
+#jakGlow{position:fixed;width:340px;height:340px;border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(255,93,162,.20),rgba(167,139,250,.10) 45%,transparent 70%);transform:translate(-50%,-50%);mix-blend-mode:screen}
+.jak-spark{position:fixed;z-index:1;pointer-events:none;color:#ffd166;text-shadow:0 0 12px #ff5da2;animation:jakFloat linear infinite;opacity:.75}
+@keyframes jakFloat{from{transform:translateY(20px) rotate(0)}to{transform:translateY(-110vh) rotate(300deg)}}
+#jakTop{position:fixed;right:16px;bottom:16px;z-index:60;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:24px;font-weight:900;color:#2a0e1e;background:linear-gradient(135deg,#ffd166,#ff5da2);box-shadow:0 12px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#jakTop.show{opacity:1;pointer-events:auto}
+#jakTop:hover{transform:translateY(-3px)}
+#jakToast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);z-index:90;background:linear-gradient(100deg,#ffd166,#ff5da2,#a78bfa);color:#2a0e1e;font-weight:900;padding:13px 20px;border-radius:999px;box-shadow:0 16px 40px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
+#jakToast.show{opacity:1;transform:translate(-50%,0)}
+#jakConfetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+body.low-power #jakGlow,body.low-power .jak-spark{display:none}
+body.low-power .card{will-change:auto}
+@media (prefers-reduced-motion:reduce){.jak-ticker div{animation-duration:60s}.jak-spark{display:none}header h1 span{animation-duration:14s}}
+</style>
+<script>
+(function(){
+'use strict';
+var low=document.body.classList.contains('low-power')||(navigator.deviceMemory&&navigator.deviceMemory<=2);
+var fine=window.matchMedia&&matchMedia('(pointer:fine)').matches;
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+var titleToIdx={};GAMES.forEach(function(g,i){titleToIdx[g.title]=i});
+/* streak */
+var today=new Date();var dayKey=today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate();
+var streak=ls('streak',{n:0,last:''});
+if(streak.last!==dayKey){var y=new Date(today-864e5);var yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();streak.n=(streak.last===yk)?streak.n+1:1;streak.last=dayKey;save('streak',streak)}
+var plays=ls('plays',0),favs=ls('favs',[]),recent=ls('recent',[]);
+/* ticker */
+var header=document.querySelector('header');if(header&&!header.id)header.id='top';
+var tick=el('div','jak-ticker');var tickIn=el('div');
+var genres=[...new Set(GAMES.map(function(g){return g.genre}))];
+var tickText='✨ 500 FREE GAMES ✦ NO DOWNLOAD ✦ NEW DAILY FEATURED GAME ✦ PRESS R FOR RANDOM ✦ '+genres.slice(0,14).join(' ✦ ').toUpperCase()+' ✦ ';
+tickIn.textContent=tickText+tickText;tick.appendChild(tickIn);
+if(header&&header.parentNode)header.parentNode.insertBefore(tick,header.nextSibling);
+/* panel */
+var main=document.getElementById('games');
+var panel=el('section','jak-panel');panel.setAttribute('aria-label','Daily featured and your games');
+var h=today.getHours();var greet=h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
+var seed=(today.getFullYear()*372+(today.getMonth()+1)*31+today.getDate())%GAMES.length;
+var daily=GAMES[seed];
+panel.appendChild(el('div','jak-greet',greet+', player! 👋  ·  '+today.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})+'  ·  🔥 '+streak.n+'-day visit streak'));
+panel.appendChild(el('h2',null,'⭐ Game of the Day: '+daily.title));
+panel.appendChild(el('div',null,daily.blurb+'  ('+daily.genre+')'));
+var row=el('div','jak-row');
+var bDaily=el('button','jak-btn','▶ Play Game of the Day');bDaily.type='button';bDaily.onclick=function(){openGame(seed)};
+var bRand=el('button','jak-btn','🎲 Random Game (R)');bRand.type='button';bRand.onclick=function(){openGame(Math.floor(Math.random()*GAMES.length))};
+var bAmb=el('button','jak-btn alt','🎧 Ambient: Off');bAmb.type='button';
+var bSnd=el('button','jak-btn alt','🔊 UI Sounds: On');bSnd.type='button';
+row.appendChild(bDaily);row.appendChild(bRand);row.appendChild(bAmb);row.appendChild(bSnd);
+row.appendChild(el('span','jak-chip','🎮 Your plays: '+plays));
+row.appendChild(el('span','jak-chip','❤️ Favorites: '+favs.length));
+panel.appendChild(row);
+function miniList(label,titles){
+ if(!titles.length)return;
+ panel.appendChild(el('div','jak-label',label));
+ var wrap=el('div','jak-mini');
+ titles.slice(0,8).forEach(function(t){if(!(t in titleToIdx))return;var b=el('button',null,'▶ '+t);b.type='button';b.onclick=function(){openGame(titleToIdx[t])};wrap.appendChild(b)});
+ panel.appendChild(wrap);
+}
+miniList('↩️ CONTINUE PLAYING',recent);
+miniList('❤️ YOUR FAVORITES (tap ♡ on any card)',favs);
+var badges=[];
+if(plays>=1)badges.push('🏅 First Play');if(plays>=5)badges.push('🏅 Getting Warm ×5');if(plays>=10)badges.push('🏆 Arcade Regular ×10');if(plays>=25)badges.push('👑 Jakobe Legend ×25');
+if(favs.length>=3)badges.push('❤️ Collector');if(streak.n>=3)badges.push('🔥 3-Day Streak');if(streak.n>=7)badges.push('🌟 Week Warrior');
+if(badges.length){panel.appendChild(el('div','jak-label','🏆 YOUR ACHIEVEMENTS'));var bw=el('div','jak-row');badges.forEach(function(b){bw.appendChild(el('span','jak-chip',b))});panel.appendChild(bw)}
+if(main)main.insertBefore(panel,main.children[1]||null);
+/* toast + confetti */
+var toast=el('div');toast.id='jakToast';document.body.appendChild(toast);var toastT;
+function showToast(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){toast.classList.remove('show')},3400)}
+var cv=document.createElement('canvas');cv.id='jakConfetti';document.body.appendChild(cv);var cx=cv.getContext('2d');var parts=[];
+function confetti(n){if(low)n=Math.min(n,24);cv.width=innerWidth;cv.height=innerHeight;var cols=['#ffd166','#ff5da2','#a78bfa','#38bdf8','#4ade80'];
+ for(var i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*260,y:innerHeight*.72,vx:(Math.random()-.5)*11,vy:-(6+Math.random()*8),s:5+Math.random()*7,c:cols[i%cols.length],r:Math.random()*6.28,vr:(Math.random()-.5)*.3});
+ if(parts.length&&!confetti.on){confetti.on=true;requestAnimationFrame(step)}}
+function step(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(function(p){return p.y<cv.height+30});
+ parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.32;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.62);cx.restore()});
+ if(parts.length)requestAnimationFrame(step);else{confetti.on=false;cx.clearRect(0,0,cv.width,cv.height)}}
+/* UI sounds + ambient synth */
+var AC=null,sndOn=ls('uisound',true);bSnd.textContent=sndOn?'🔊 UI Sounds: On':'🔇 UI Sounds: Off';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function blip(f,d,type,g){if(!sndOn)return;var a=ac();if(!a)return;var o=a.createOscillator(),gn=a.createGain();o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(g||.05,a.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,a.currentTime+(d||.12));o.connect(gn);gn.connect(a.destination);o.start();o.stop(a.currentTime+(d||.12))}
+bSnd.onclick=function(){sndOn=!sndOn;save('uisound',sndOn);bSnd.textContent=sndOn?'🔊 UI Sounds: On':'🔇 UI Sounds: Off';if(sndOn)blip(880,.15,'triangle',.06)};
+var amb=null;
+bAmb.onclick=function(){var a=ac();if(!a)return;
+ if(amb){amb.gain.gain.linearRampToValueAtTime(0,a.currentTime+.6);var old=amb;setTimeout(function(){old.nodes.forEach(function(n){try{n.stop()}catch(e){}})},700);amb=null;bAmb.textContent='🎧 Ambient: Off';return}
+ var gain=a.createGain();gain.gain.value=0;gain.gain.linearRampToValueAtTime(.055,a.currentTime+1.2);gain.connect(a.destination);var nodes=[];
+ [261.6,329.6,392,493.9].forEach(function(f,i){var o=a.createOscillator();o.type='sine';o.frequency.value=f;var lfo=a.createOscillator();lfo.frequency.value=.07+i*.03;var lg=a.createGain();lg.gain.value=.012;lfo.connect(lg);lg.connect(gain.gain);o.connect(gain);o.start();lfo.start();nodes.push(o,lfo)});
+ /* soft rain noise */
+ var buf=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=buf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ var src=a.createBufferSource();src.buffer=buf;src.loop=true;var flt=a.createBiquadFilter();flt.type='lowpass';flt.frequency.value=900;var ng=a.createGain();ng.gain.value=.35;src.connect(flt);flt.connect(ng);ng.connect(gain);src.start();nodes.push(src);
+ amb={gain:gain,nodes:nodes};bAmb.textContent='🎧 Ambient: On 🎵';showToast('🎧 Ambient rain + pad on — enjoy!')};
+/* wrap openGame: recent, plays, confetti, milestones */
+var origOpen=openGame;
+openGame=function(i){var g=GAMES[i];plays++;save('plays',plays);
+ recent=[g.title].concat(recent.filter(function(t){return t!==g.title})).slice(0,8);save('recent',recent);
+ blip(660,.1,'triangle',.05);setTimeout(function(){blip(990,.14,'triangle',.05)},70);
+ confetti([1,5,10,25,50,100].indexOf(plays)>=0?130:36);
+ if(plays===1)showToast('🏅 Achievement: First Play!');else if(plays===5)showToast('🏅 Achievement: Getting Warm ×5');else if(plays===10)showToast('🏆 Achievement: Arcade Regular ×10');else if(plays===25)showToast('👑 Achievement: Jakobe Legend ×25');
+ origOpen(i)};
+/* card decorate: fav heart, shine, tilt, reveal */
+var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('jak-in');io.unobserve(e.target)}})},{threshold:.06}):null;
+function decorate(card){
+ if(card.dataset.jak)return;card.dataset.jak='1';
+ var h3=card.querySelector('h3');var title=h3?h3.textContent:'';
+ var shine=el('span','jak-shine');card.appendChild(shine);
+ var fav=el('span','jak-fav'+(favs.indexOf(title)>=0?' on':''),favs.indexOf(title)>=0?'❤️':'♡');
+ fav.setAttribute('role','button');fav.setAttribute('aria-label','Favorite '+title);fav.title='Favorite';
+ fav.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();
+  var k=favs.indexOf(title);
+  if(k>=0){favs.splice(k,1);fav.textContent='♡';fav.classList.remove('on');showToast('Removed from favorites')}
+  else{favs.push(title);fav.textContent='❤️';fav.classList.add('on');blip(1180,.16,'triangle',.06);confetti(26);showToast('❤️ Added to favorites: '+title)}
+  save('favs',favs)});
+ card.appendChild(fav);
+ card.classList.add('jak-reveal');
+ if(io)io.observe(card);else card.classList.add('jak-in');
+ setTimeout(function(){card.classList.add('jak-in')},1600);
+ if(fine&&!low){
+  card.addEventListener('pointermove',function(e){var r=card.getBoundingClientRect();var x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   card.style.setProperty('--mx',(x*100)+'%');card.style.setProperty('--my',(y*100)+'%');
+   card.style.transform='perspective(900px) rotateX('+((.5-y)*7)+'deg) rotateY('+((x-.5)*9)+'deg) translateY(-4px)'});
+  card.addEventListener('pointerleave',function(){card.style.transform=''});
+  card.addEventListener('pointerenter',function(){blip(520+Math.random()*160,.05,'sine',.012)});
+ }
+}
+var grid=document.getElementById('grid');
+function scan(){if(grid)grid.querySelectorAll('.card').forEach(decorate)}
+scan();
+if(grid&&'MutationObserver' in window)new MutationObserver(scan).observe(grid,{childList:true});
+document.querySelectorAll('section,.jak-panel').forEach(function(s){s.classList.add('jak-reveal');if(io)io.observe(s);else s.classList.add('jak-in');setTimeout(function(){s.classList.add('jak-in')},1800)});
+/* cursor glow + sparkles (PC) */
+if(fine&&!low){var glow=el('div');glow.id='jakGlow';document.body.appendChild(glow);
+ addEventListener('pointermove',function(e){glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px'},{passive:true});
+ for(var si=0;si<14;si++){var sp=el('span','jak-spark','✦');sp.style.left=(Math.random()*100)+'vw';sp.style.top=(100+Math.random()*20)+'vh';sp.style.fontSize=(10+Math.random()*14)+'px';sp.style.animationDuration=(9+Math.random()*10)+'s';sp.style.animationDelay=(-Math.random()*12)+'s';document.body.appendChild(sp)}
+ /* magnetic main buttons */
+ document.querySelectorAll('.cta,.services-cta,.jak-btn').forEach(function(b){
+  b.addEventListener('pointermove',function(e){var r=b.getBoundingClientRect();b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.14)+'px,'+((e.clientY-r.top-r.height/2)*.22)+'px)'});
+  b.addEventListener('pointerleave',function(){b.style.transform=''})});
+}
+/* back to top */
+var top=el('a',null,'↑');top.id='jakTop';top.href='#top';top.setAttribute('aria-label','Back to top');document.body.appendChild(top);
+addEventListener('scroll',function(){top.classList.toggle('show',scrollY>700)},{passive:true});
+/* keyboard shortcuts */
+addEventListener('keydown',function(e){var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+ if(document.querySelector('dialog[open]'))return;
+ if(e.key==='/'){e.preventDefault();var s=document.getElementById('gameSearch');if(s){s.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){s.focus()},350)}}
+ else if(e.key==='r'||e.key==='R'){openGame(Math.floor(Math.random()*GAMES.length))}});
+if(streak.n>1)setTimeout(function(){showToast('🔥 '+streak.n+'-day streak! Welcome back, player!')},900);
 })();
 </script>
 </body>
