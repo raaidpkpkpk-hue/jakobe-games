@@ -250,6 +250,42 @@ html{scroll-behavior:auto}
 .card{contain:layout paint style}
 .cover svg{transform:translateZ(0)}
 .sound-toggle{position:fixed;right:14px;bottom:14px;z-index:999;min-width:52px;min-height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(10,10,30,.72);color:#fff;font-size:20px;cursor:pointer}
+/* one-block bottom panel: hire + numbers + funny + share (build n) */
+.jak-one{margin:10px auto 28px}
+.jak-one-box{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.28);border-radius:26px;padding:18px 18px 14px;background:linear-gradient(145deg,rgba(255,176,46,.24),rgba(255,79,163,.22) 52%,rgba(139,92,255,.30));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.low-power .jak-one-box{box-shadow:none}
+.jak-one-box:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa,#22d3ee,#ffd166);background-size:220% 100%;animation:jakShineBar 5s linear infinite}
+@keyframes jakShineBar{to{background-position:220% 0}}
+.jak-one-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.jak-one-title{margin:2px 0 0;font-family:var(--display);font-size:clamp(22px,3.4vw,32px);line-height:1.1;color:#fff}
+.jak-one-title span{background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jak-one-sub{margin:2px 0 0;color:#ffe9f4;opacity:.92;font-size:14px}
+.jak-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.jak-tab{flex:1 1 auto;min-height:50px;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,32,.55);color:#fff;font:800 15px var(--body);cursor:pointer;transition:transform .15s ease,background .2s ease}
+.jak-tab:hover{transform:translateY(-1px)}
+.jak-tab:active{transform:scale(.97)}
+.jak-tab.on{background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);color:#24102e;border-color:transparent;box-shadow:0 8px 22px rgba(255,110,199,.4)}
+.jak-panel{display:none}
+.jak-panel.on{display:block;animation:jakPanelIn .35s ease}
+@keyframes jakPanelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.jak-one .services,.jak-one .stats,.jak-one .fun{margin:0;max-width:none;padding:0}
+.jak-one .services-box,.jak-one .stats-box,.jak-one .fun-box{border:0;border-radius:18px;padding:14px 6px 8px;background:transparent;box-shadow:none}
+.jak-one .services-box h2{font-size:clamp(26px,4vw,38px);margin:10px 0 4px}
+.jak-one .services-sub{margin-bottom:14px}
+.jak-one .service-card{padding:13px 12px;border-radius:15px}
+.jak-one .service-card .svc-ic{font-size:23px}
+.jak-one .services-proof{margin-top:12px}
+.jak-one .services-cta{min-height:54px;margin-top:14px;padding:13px 28px}
+.jak-one .stats-box h2,.jak-one .fun-box h2{font-size:clamp(23px,3.4vw,32px)}
+.jak-one .stats-sub,.jak-one .fun-sub{margin-bottom:12px}
+.jak-one .stat-card{padding:13px 10px;border-radius:16px}
+.jak-one .stat-num{font-size:clamp(30px,5vw,44px)}
+.jak-one .fun-card{padding:17px 14px;border-radius:16px}
+.jak-one .fun-q{font-size:clamp(22px,4vw,34px)}
+.jak-one .fun-btns{margin-top:14px}
+.jak-one .jak-shinebanner{margin:6px 0 4px;padding:18px 14px;border-radius:18px}
+.jak-one .jak-shinebanner h2{margin:0 0 6px}
+@media(max-width:640px){.jak-one-box{padding:14px 12px 10px}.jak-tab{flex:1 1 42%;font-size:14px;padding:10px 8px}.jak-one .services-grid{grid-template-columns:1fr}.jak-one .services-cta{width:100%}}
 </style>
 </head>
 <body>
@@ -285,7 +321,21 @@ html{scroll-behavior:auto}
   <button class="loadmore" id="loadMore" type="button">Load more games ⬇️</button>
 </main>
 
-<section class="wrap services" id="services" aria-label="Website design services">
+<section class="wrap jak-one" id="jakOne" aria-label="Hire, numbers, funny question and share">
+  <div class="jak-one-box">
+    <div class="jak-one-head">
+      <div>
+        <h2 class="jak-one-title">✨ More Jakobe <span>magic</span></h2>
+        <p class="jak-one-sub">Hire me, site numbers, a silly question &amp; sharing — all in one little block. Tap a tab!</p>
+      </div>
+    </div>
+    <div class="jak-tabs" role="tablist" aria-label="Bottom panel tabs">
+      <button class="jak-tab on" type="button" role="tab" aria-selected="true" data-jak-tab="hire">✨ Hire me</button>
+      <button class="jak-tab" type="button" role="tab" aria-selected="false" data-jak-tab="numbers">📊 Numbers</button>
+      <button class="jak-tab" type="button" role="tab" aria-selected="false" data-jak-tab="funny">🤪 Funny Q</button>
+      <button class="jak-tab" type="button" role="tab" aria-selected="false" data-jak-tab="share">🔗 Share</button>
+    </div>
+<section class="wrap services jak-panel on" id="services" data-jak-panel="hire" aria-label="Website design services">
   <div class="services-box">
     <span class="services-badge">✨ Designer for hire</span>
     <h2>I can make you <span>a website!</span></h2>
@@ -302,7 +352,7 @@ html{scroll-behavior:auto}
   </div>
 </section>
 
-<section class="wrap stats" id="stats" aria-label="Site stats">
+<section class="wrap stats jak-panel" id="stats" data-jak-panel="numbers" aria-label="Site stats">
   <div class="stats-box">
     <h2>📊 Jakobe in numbers</h2>
     <p class="stats-sub">See how many players came, how much they played, and the crowd favourite.</p>
@@ -316,7 +366,7 @@ html{scroll-behavior:auto}
   </div>
 </section>
 
-<section class="wrap fun" id="fun" aria-label="Random funny question">
+<section class="wrap fun jak-panel" id="fun" data-jak-panel="funny" aria-label="Random funny question">
   <div class="fun-box">
     <h2>🤪 Random Funny Question</h2>
     <p class="fun-sub">Warning: these questions are 100% silly. No homework allowed. Tap for the answer!</p>
@@ -331,7 +381,10 @@ html{scroll-behavior:auto}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26m</span></div></footer>
+<div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
+  </div>
+</section>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26n</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1464,6 +1517,28 @@ if(footer){var banner=el('section','jak-shinebanner');
  footer.parentNode.insertBefore(banner,footer)}
 })();
 
+</script>
+<script>
+/* one-block bottom panel tabs (build n): hire / numbers / funny / share */
+(function(){
+ var one=document.getElementById('jakOne');if(!one)return;
+ /* pull the footer shine hire/share banner into the Share tab */
+ var sharePanel=document.getElementById('jakSharePanel');
+ var banner=document.querySelector('.jak-shinebanner');
+ if(sharePanel&&banner)sharePanel.appendChild(banner);
+ var tabs=[].slice.call(one.querySelectorAll('[data-jak-tab]'));
+ var panels=[].slice.call(one.querySelectorAll('[data-jak-panel]'));
+ function show(name){
+  tabs.forEach(function(t){var on=t.getAttribute('data-jak-tab')===name;
+   t.classList.toggle('on',on);t.setAttribute('aria-selected',on?'true':'false')});
+  panels.forEach(function(p){p.classList.toggle('on',p.getAttribute('data-jak-panel')===name)});
+ }
+ tabs.forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-jak-tab'))})});
+ /* deep-link: #services / #stats / #fun open the right tab */
+ var map={'#services':'hire','#stats':'numbers','#fun':'funny'};
+ if(map[location.hash])show(map[location.hash]);
+ window.__jakOneShow=show;
+})();
 </script>
 </body>
 </html>
