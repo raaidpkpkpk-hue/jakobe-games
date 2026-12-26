@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Forensic Lab Fingerprint 3D — Jakobe Games</title><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,Arial,sans-serif;color:#fff;touch-action:none}
+#c{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:5}
+.pill{background:rgba(10,14,30,.72);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;backdrop-filter:blur(4px)}
+#prompt{position:fixed;top:52px;left:50%;transform:translateX(-50%);text-align:center;z-index:5;pointer-events:none;width:min(94vw,760px)}
+#prompt b{display:block;font-size:clamp(17px,3.4vw,26px);text-shadow:0 2px 8px #000}
+#prompt span{font-size:14px;opacity:.92;text-shadow:0 1px 5px #000}
+#flash{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);font-size:clamp(20px,5vw,38px);font-weight:900;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .25s;z-index:6;pointer-events:none;text-align:center}
+#meterWrap{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);width:min(70vw,420px);z-index:5;pointer-events:none;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000}
+#meterBar{height:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);border-radius:99px;overflow:hidden;margin-top:3px}
+#meter{height:100%;width:0%;background:linear-gradient(90deg,#9dffd0,#7a5dff);transition:width .12s}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,20,.55);z-index:10;padding:16px}
+.card{max-width:560px;width:100%;background:linear-gradient(160deg,rgba(20,26,52,.96),rgba(10,14,32,.96));border:2px solid #9dffd0;border-radius:22px;padding:26px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.card h1{margin:.1em 0;font-size:clamp(28px,6vw,44px)} .card .icon{font-size:54px} .card p{line-height:1.5;opacity:.94}
+button{cursor:pointer;border:0;border-radius:14px;padding:13px 26px;font-size:18px;font-weight:900;color:#10131f;background:linear-gradient(90deg,#9dffd0,#7a5dff);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+button:active{transform:scale(.96)} .keys{font-size:13px;opacity:.85}
+#touch{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;z-index:7;pointer-events:none}
+#touch button{pointer-events:auto;padding:16px 20px;font-size:15px;border-radius:999px}
+#choices{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);display:none;gap:8px;z-index:7;flex-wrap:wrap;justify-content:center;width:96vw}
+#choices button{padding:11px 14px;font-size:14px}
+.hidden{display:none!important}
+</style></head><body><div id="c"></div>
+<div id="hud"><div class="pill">🧬 Forensic Lab Fingerprint 3D</div><div class="pill">⭐ <span id="score">0</span></div><div class="pill">⏱ <span id="time">75</span>s</div><div class="pill">Round <span id="round">1</span></div><div class="pill" id="qual">ULTRA</div></div>
+<div id="prompt"><b id="p1"></b><span id="p2"></span></div><div id="flash"></div>
+<div id="meterWrap"><span id="meterLabel"></span><div id="meterBar"><div id="meter"></div></div></div>
+<div id="choices"></div>
+<div id="touch"><button id="btnPause">⏸</button><button id="btnAction">⚡ ACTION</button></div>
+<div class="panel" id="menu"><div class="card"><div class="icon">🧬</div><h1>Forensic Lab Fingerprint 3D</h1><p>Memorise the fingerprint ridge pattern, then rebuild it pad by pad. One wrong ridge and the sample is contaminated!</p><p class="keys">🎮 Watch pattern, repeat with keys 1–4<br>Drag / WASD / arrows to move · SPACE or ⚡ = action · 1–4 = choices · Q = quality · P = pause</p><button id="btnStart">▶ Start Shift</button></div></div>
+<div class="panel hidden" id="over"><div class="card"><div class="icon">🏆</div><h1>Shift Complete!</h1><p id="final"></p><button id="btnRestart">↻ Play Again</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const C1=0x9dffd0,C2=0x7a5dff;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x141b36);scene.fog=new THREE.Fog(0x141b36,18,42);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);camera.position.set(0,11.5,13.5);camera.lookAt(0,0,-.5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.getElementById('c').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdfeaff,0x332244,.85));
+const sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(7,14,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;scene.add(sun);
+const glow=new THREE.PointLight(C1,1.1,22);glow.position.set(0,5,3);scene.add(glow);
+function mat(c,r=.55){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.12})}
+const floor=new THREE.Mesh(new THREE.BoxGeometry(19,.5,14),mat(0x27304f,.9));floor.position.y=-.25;floor.receiveShadow=true;scene.add(floor);
+const rug=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,.08,40),mat(C1,.85));rug.position.y=.04;rug.receiveShadow=true;scene.add(rug);
+const wall=new THREE.Mesh(new THREE.BoxGeometry(19,8,.5),mat(0x1d2748,.95));wall.position.set(0,4,-6.8);wall.receiveShadow=true;scene.add(wall);
+let seed=18561;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+for(let i=0;i<26;i++){const h=1+rnd()*3.4;const p=new THREE.Mesh(i%3?new THREE.BoxGeometry(.9,h,.9):new THREE.CylinderGeometry(.45,.55,h,14),mat(i%2?C1:C2,.7));
+p.position.set(-8.6+i*.69,h/2,-6.1+(i%2)*.5);p.castShadow=true;p.receiveShadow=true;scene.add(p);}
+for(let i=0;i<10;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),mat(i%2?C2:0xffffff,.35));s.position.set(-8+i*1.8,6.6+Math.sin(i)*.4,-6.2);s.castShadow=true;scene.add(s);}
+// dust particles
+const DUST=260,dPos=new Float32Array(DUST*3);for(let i=0;i<DUST;i++){dPos[i*3]=(Math.random()-.5)*18;dPos[i*3+1]=Math.random()*7;dPos[i*3+2]=(Math.random()-.5)*12}
+const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3));
+const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:C2,size:.07,transparent:true,opacity:.75}));scene.add(dust);
+// tool / worker avatar
+const tool=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,1.05,18),mat(C1,.4));body.position.y=.75;body.castShadow=true;tool.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,20,16),mat(0xffd9b3,.5));head.position.y=1.62;head.castShadow=true;tool.add(head);
+const cap=new THREE.Mesh(new THREE.CylinderGeometry(.42,.44,.22,18),mat(C2,.4));cap.position.y=1.94;cap.castShadow=true;tool.add(cap);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.06,10,36),new THREE.MeshBasicMaterial({color:C2}));ring.rotation.x=Math.PI/2;ring.position.y=.1;tool.add(ring);
+tool.position.set(0,0,3.6);scene.add(tool);
+// burst particles
+let bursts=[];
+function burst(x,y,z,c,n){n=n||20;if(quality===0)n=Math.ceil(n/3);const g=new THREE.BufferGeometry();const p=new Float32Array(n*3),v=[];
+for(let i=0;i<n;i++){p[i*3]=x;p[i*3+1]=y;p[i*3+2]=z;v.push([(Math.random()-.5)*5,Math.random()*4.5,(Math.random()-.5)*5])}
+g.setAttribute('position',new THREE.BufferAttribute(p,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color:c,size:.16,transparent:true}));
+scene.add(pts);bursts.push({pts,v,life:0});}
+// audio
+let AC=null;function beep(f,d,type,vol){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();
+o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.15));
+o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15));}catch(e){}}
+const sGood=()=>{beep(660,.12);setTimeout(()=>beep(880,.16),90)},sBad=()=>beep(150,.28,'sawtooth',.1),sTick=()=>beep(990,.06,'square',.05);
+// state
+let state='menu',paused=false,score=0,timeLeft=75,round=1,elapsed=0,actionHeld=false,actionEdge=false,choiceEdge=-1;
+let keys={},pointerTarget=null,quality=3,qNames=['LOW','MEDIUM','HIGH','ULTRA'],fpsAcc=0,fpsN=0,fpsT=0,autoQ=true;
+const $=id=>document.getElementById(id);
+function setPrompt(a,b){$('p1').textContent=a||'';$('p2').textContent=b||''}
+function flash(t,c){const f=$('flash');f.textContent=t;f.style.color=c||'#fff';f.style.opacity=1;setTimeout(()=>f.style.opacity=0,850)}
+function setMeter(v,label){$('meter').style.width=Math.max(0,Math.min(1,v))*100+'%';$('meterLabel').textContent=label||''}
+function setChoices(arr){const box=$('choices');box.innerHTML='';if(!arr||!arr.length){box.style.display='none';return}
+box.style.display='flex';arr.forEach((t,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+t;b.onclick=()=>{choiceEdge=i};box.appendChild(b)});}
+function addScore(n){score=Math.max(0,score+n);$('score').textContent=score}
+function penalty(msg){addScore(-30);timeLeft=Math.max(1,timeLeft-3);flash(msg||'Oops! -3s','#ff7b7b');sBad();burst(tool.position.x,1.4,tool.position.z,0xff5555,14)}
+function winRound(pts){addScore(pts||120);timeLeft+=6;flash('✅ Round '+(round)+' done! +6s','#8dff9a');sGood();
+burst(tool.position.x,2,tool.position.z,C2,34);round++;$('round').textContent=round;setChoices(null);setMeter(0,'');M.init();}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function rand(a,b){return a+Math.random()*(b-a)}
+// targets
+let T=[];
+function spawn(shape,x,y,z,c,s,ry){let geo;if(shape==='sphere')geo=new THREE.SphereGeometry(.5,20,16);
+else if(shape==='cyl')geo=new THREE.CylinderGeometry(.42,.42,1,18);else if(shape==='cone')geo=new THREE.ConeGeometry(.55,1.2,18);
+else if(shape==='torus')geo=new THREE.TorusGeometry(.5,.16,12,28);else geo=new THREE.BoxGeometry(1,1,1);
+const m=new THREE.Mesh(geo,mat(c,.45));m.position.set(x,y,z);m.scale.setScalar(s||1);if(ry)m.rotation.y=ry;
+m.castShadow=true;m.receiveShadow=true;m.userData={baseY:y,phase:Math.random()*6.28};scene.add(m);T.push(m);return m}
+function clearT(){T.forEach(m=>{scene.remove(m);m.geometry.dispose()});T=[]}
+function removeT(m){scene.remove(m);T=T.filter(x=>x!==m)}
+function dTool(m){return Math.hypot(tool.position.x-m.position.x,tool.position.z-m.position.z)}
+function dTool3(m){return tool.position.distanceTo(m.position)}
+function nearest(list,maxD){let best=null,bd=1e9;(list||T).forEach(m=>{const d=dTool(m);if(d<bd){bd=d;best=m}});return bd<=(maxD||1.7)?best:null}
+function labelSprite(){return null}
+// quality
+function applyQ(){renderer.setPixelRatio([1,1.25,1.6,Math.min(devicePixelRatio,2)][quality]);
+sun.castShadow=quality>0;sun.shadow.mapSize.set([512,1024,1536,2048][quality],[512,1024,1536,2048][quality]);
+if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}dust.visible=quality>0;$('qual').textContent=qNames[quality]+(autoQ?' AUTO':'');}
+// input
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
+if(k===' '){if(!actionHeld)actionEdge=true;actionHeld=true;e.preventDefault()}
+if(k>='1'&&k<='4')choiceEdge=+k-1;
+if(k==='q'){autoQ=false;quality=(quality+1)%4;applyQ()}
+if(k==='p'&&state==='play')paused=!paused;
+if(k==='enter'&&state!=='play')startGame();});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k===' ')actionHeld=false});
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitP=new THREE.Vector3();
+function pointerMove(e){const x=(e.touches?e.touches[0].clientX:e.clientX)/innerWidth*2-1,y=-((e.touches?e.touches[0].clientY:e.clientY)/innerHeight)*2+1;
+ray.setFromCamera({x,y},camera);if(ray.ray.intersectPlane(plane,hitP))pointerTarget={x:THREE.MathUtils.clamp(hitP.x,-8.4,8.4),z:THREE.MathUtils.clamp(hitP.z,-5.6,5.8)}}
+renderer.domElement.addEventListener('pointerdown',pointerMove);renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons)pointerMove(e)});
+const ba=$('btnAction');ba.addEventListener('pointerdown',e=>{e.preventDefault();if(!actionHeld)actionEdge=true;actionHeld=true});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>ba.addEventListener(ev,()=>actionHeld=false));
+$('btnPause').onclick=()=>{if(state==='play')paused=!paused};
+function startGame(){score=0;timeLeft=75;round=1;elapsed=0;paused=false;state='play';tool.position.set(0,0,3.6);
+$('score').textContent=0;$('round').textContent=1;$('menu').classList.add('hidden');$('over').classList.add('hidden');beep(523,.12);M.init();}
+$('btnStart').onclick=startGame;$('btnRestart').onclick=startGame;
+function gameOver(){state='over';$('final').innerHTML='Final score <b>'+score+'</b> · reached round <b>'+round+'</b><br>Great shift, professional!';$('over').classList.remove('hidden');sGood()}
+// ===== MECHANIC =====
+
+let seq=[],step=0,showing=0,syms=['▲ Ridge','● Loop','■ Whorl','◆ Arch'];
+function newSeq(){seq=[];const n=3+Math.min(4,round);for(let i=0;i<n;i++)seq.push(Math.floor(Math.random()*4));
+step=0;showing=2.6;setChoices(null);setPrompt('🧬 Memorise: '+seq.map(i=>syms[i]).join('  '),'Pattern hides in a moment…');setMeter(0,'Rebuilt 0/'+seq.length)}
+const M={init(){clearT();for(let i=0;i<4;i++){const p=spawn('cyl',-4.5+i*3,.5,-1,[0xff5d7a,0x3ce0e0,0xffd166,0x8dff9a][i],1.5);p.userData.bob=1}
+newSeq()},
+update(dt){if(showing>0){showing-=dt;if(showing<=0){setPrompt('🧬 Rebuild the fingerprint!','Press the pads in order (1–4)');setChoices(syms)}}},
+choice(i){if(showing>0)return;if(i===seq[step]){step++;sTick();burst(-4.5+i*3,1.4,-1,0x9dffd0,12);
+setMeter(step/seq.length,'Rebuilt '+step+'/'+seq.length);
+if(step>=seq.length){addScore(60);winRound(140)}}else{penalty('☣️ Contaminated sample!');newSeq()}}};
+
+// ===== LOOP =====
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;
+if(state==='play'&&!paused){elapsed+=dt;timeLeft-=dt;$('time').textContent=Math.ceil(timeLeft);
+if(timeLeft<=0){timeLeft=0;gameOver()}
+// movement
+let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+let mz=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+if(mx||mz){pointerTarget=null;const l=Math.hypot(mx,mz);tool.position.x+=mx/l*6.2*dt;tool.position.z+=mz/l*6.2*dt;tool.rotation.y=Math.atan2(mx,mz)}
+else if(pointerTarget){const dx=pointerTarget.x-tool.position.x,dz=pointerTarget.z-tool.position.z,d=Math.hypot(dx,dz);
+if(d>.15){tool.position.x+=dx/d*Math.min(d,7*dt);tool.position.z+=dz/d*Math.min(d,7*dt);tool.rotation.y=Math.atan2(dx,dz)}}
+tool.position.x=THREE.MathUtils.clamp(tool.position.x,-8.5,8.5);tool.position.z=THREE.MathUtils.clamp(tool.position.z,-5.8,5.9);
+if(M.update)M.update(dt);
+if(actionEdge&&M.action)M.action();
+if(choiceEdge>=0&&M.choice)M.choice(choiceEdge);
+actionEdge=false;choiceEdge=-1;
+ring.rotation.z+=dt*2;ring.scale.setScalar(actionHeld?1.25:1);
+T.forEach(m=>{if(m.userData.bob)m.position.y=m.userData.baseY+Math.sin(elapsed*3+m.userData.phase)*.12;
+if(m.userData.spin)m.rotation.y+=dt*2;});
+}
+bursts=bursts.filter(b=>{b.life+=dt;const p=b.pts.geometry.attributes.position;
+for(let i=0;i<b.v.length;i++){p.array[i*3]+=b.v[i][0]*dt;p.array[i*3+1]+=b.v[i][1]*dt;p.array[i*3+2]+=b.v[i][2]*dt;b.v[i][1]-=7*dt}
+p.needsUpdate=true;b.pts.material.opacity=1-b.life/.8;if(b.life>.8){scene.remove(b.pts);return false}return true});
+dust.rotation.y+=dt*.02;glow.intensity=1+Math.sin(now*.002)*.25;
+// auto quality
+fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT>2.5&&autoQ){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;fpsT=0;
+if(fps<38&&quality>0){quality--;applyQ()}else if(fps>57&&quality<3){quality++;applyQ()}}
+renderer.render(scene,camera);}
+applyQ();setPrompt('Forensic Lab Fingerprint 3D','Press Start Shift');requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
