@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ax</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ay</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1079,7 +1079,7 @@ function animateScroll(now){
  var dt=lastFrameT?Math.min(50,Math.max(4,now-lastFrameT)):16.7;lastFrameT=now;
  /* Build av: frame-rate independent exponential glide (same feel at 60/120Hz),
     a touch longer inertia tail than the old fixed .11 lerp = smoother */
- var tau=reduced?15:8.2;
+ var tau=reduced?22:11; /* ay: Lenis-style snappy lerp ~0.18 (tau=lerp*60), responsive not floaty; touch stays native, wheelMultiplier 1 */
  currentY+=diff*(1-Math.exp(-dt/1000*tau));
  window.scrollTo(0,currentY);
  requestAnimationFrame(animateScroll);
@@ -1091,7 +1091,7 @@ window.addEventListener('wheel',function(e){
  e.preventDefault();unlock();
  var d=e.deltaY;if(e.deltaMode===1)d*=33;else if(e.deltaMode===2)d*=window.innerHeight;
  if(!animating){currentY=window.scrollY;targetY=currentY}
- d=Math.max(-340,Math.min(340,d));
+ d=Math.max(-320,Math.min(320,d));
  targetY=Math.max(0,Math.min(maxY(),targetY+d));
  if(!animating){animating=true;requestAnimationFrame(animateScroll)}
 },{passive:false});
@@ -4445,15 +4445,26 @@ render();
 
 <!-- Build 2026-12-26av: scroll motion blur -->
 <!-- Build 2026-12-26ax: load 32 games at a time so rows complete, Load More +32 -->
-<style>
+<!-- Build 2026-12-26ay: Lenis-style snappy glide, gated quantized motion blur, gradient scrollbar -->
+<style id="jak-scroll-ay">
+/* Build 2026-12-26ay: scrolling fix. av blur was always-on filter on every
+   cover+panel (repaint storm) + permanent will-change on all cards.
+   Now blur/stretch exist ONLY while fast-scrolling (.jak-mb-on), quantized
+   steps, no panel blur, no saturate. Attractive gradient scrollbar. */
 :root{--jak-mb:0px;--jak-ms:1;--jak-mk:0deg}
-/* per-card (not one giant grid layer): cover art blurs, card stretches via
-   the independent scale property so hover/reveal transforms still compose */
-body:not(.jak-ultra) .card{scale:1 var(--jak-ms);rotate:var(--jak-mk)}
-body:not(.jak-ultra) .card .cover{filter:blur(var(--jak-mb)) saturate(1.06)}
-body:not(.jak-ultra) .jak-panel{filter:blur(calc(var(--jak-mb)*.5))}
+.card{will-change:auto}
+.card:hover{will-change:transform}
+body:not(.jak-ultra).jak-mb-on .card{scale:1 var(--jak-ms);rotate:var(--jak-mk)}
+body:not(.jak-ultra).jak-mb-on .card .cover{filter:blur(var(--jak-mb))}
 body.jak-ultra .card{scale:none!important;rotate:none!important}
-body.jak-ultra .card .cover,body.jak-ultra .jak-panel{filter:none!important}
+body.jak-ultra .card .cover{filter:none!important}
+html{scrollbar-width:thin;scrollbar-color:#c084fc rgba(16,10,32,.65)}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:linear-gradient(180deg,rgba(36,16,51,.85),rgba(13,10,26,.9));border-radius:99px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffd166,#ff5da2 48%,#8b5cff);border-radius:99px;border:2px solid rgba(22,11,42,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ffe29a,#ff8fc0 48%,#a78bfa)}
+::-webkit-scrollbar-thumb:active{background:linear-gradient(180deg,#ff5da2,#8b5cff,#22d3ee)}
+::-webkit-scrollbar-corner{background:rgba(16,10,32,.9)}
 </style>
 <script>
 (function(){
@@ -4467,22 +4478,27 @@ var vel=0,blur=0,dir=1,raf=0,lastSet=-1,stopTimer=0;
 var reduced=false;try{reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
 function caps(){
  if(document.body&&document.body.classList.contains('jak-ultra'))return{blur:0,stretch:0,skew:0};
- if(root.classList.contains('low-power'))return{blur:.8,stretch:.005,skew:.14};
- if(reduced)return{blur:.6,stretch:.004,skew:.1};
- return{blur:2.3,stretch:.013,skew:.38};
+ if(root.classList.contains('low-power'))return{blur:.35,stretch:.002,skew:.06};
+ if(reduced)return{blur:.3,stretch:.002,skew:.05};
+ return{blur:1.1,stretch:.006,skew:.16};
 }
-function targetBlur(v){var c=caps();if(!c.blur)return 0;var t=Math.min(1,Math.max(0,(v-650)/3400));return c.blur*(t*t*(3-2*t))}
+function targetBlur(v){var c=caps();if(!c.blur)return 0;var t=Math.min(1,Math.max(0,(v-900)/2600));return c.blur*(t*t*(3-2*t))}
 function paint(){
- var c=caps(),b=Math.min(blur,c.blur),r=c.blur?b/c.blur:0;
- if(Math.abs(b-lastSet)<.03&&b>0)return;lastSet=b;
- root.style.setProperty('--jak-mb',b.toFixed(2)+'px');
+ var c=caps(),b=Math.min(blur,c.blur);
+ /* quantize to .12px steps: far fewer style writes / cover repaints */
+ var q=b<.12?0:Math.round(b/.12)*.12;
+ if(q===lastSet)return;lastSet=q;
+ if(!q){document.body.classList.remove('jak-mb-on');return}
+ var r=c.blur?q/c.blur:0;
+ root.style.setProperty('--jak-mb',q.toFixed(2)+'px');
  root.style.setProperty('--jak-ms',(1+c.stretch*r).toFixed(4));
  root.style.setProperty('--jak-mk',(dir*c.skew*r).toFixed(3)+'deg');
+ document.body.classList.add('jak-mb-on');
 }
 function loop(){
  raf=0;var tb=targetBlur(vel);
- blur+=(tb-blur)*(tb>blur?.45:.16); /* attack fast, release smooth */
- vel*=.82;
+ blur+=(tb-blur)*(tb>blur?.35:.22); /* attack fast, release quicker to sharp */
+ vel*=.78;
  if(blur<.02&&tb<.02){blur=0;vel=0;paint();return}
  paint();raf=requestAnimationFrame(loop);
 }
@@ -4491,7 +4507,7 @@ window.addEventListener('scroll',function(){
  var now=performance.now(),y=window.scrollY,dt=Math.max(8,now-lastT),dy=y-lastY;
  if(dy){dir=dy>0?1:-1;var v=Math.abs(dy)/dt*1000;vel=Math.max(vel*.55,v)}
  lastY=y;lastT=now;kick();
- clearTimeout(stopTimer);stopTimer=setTimeout(function(){vel=0;kick()},110);
+ clearTimeout(stopTimer);stopTimer=setTimeout(function(){vel=0;kick()},90);
 },{passive:true});
 window.__jakMotionBlur={target:targetBlur,state:function(){return{vel:vel,blur:blur,dir:dir}}};
 })();
