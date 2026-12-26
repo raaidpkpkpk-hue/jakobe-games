@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26s</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26t</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1635,7 +1635,7 @@ function render(){
  var ta=el('textarea');ta.rows=3;ta.placeholder='Your sync code appears here / paste a code here';box.appendChild(ta);
  var exp=el('button',null,'📋 Copy my sync code');exp.type='button';
  exp.onclick=function(){var data={v:1,profile:ls('profile',{}),plays:ls('plays',0),favs:ls('favs',[]),recent:ls('recent',[]),
-   streak:ls('streak',{n:0}),ratings:ls('ratings',{}),discovered:disc,playcounts:counts,playtime:playSec};
+   streak:ls('streak',{n:0}),ratings:ls('ratings',{}),discovered:disc,playcounts:counts,playtime:playSec,coins:ls('coins',null)};
   ta.value='JAKOBE1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}
   exp.textContent='✅ Copied! Keep it safe'};
@@ -1649,6 +1649,13 @@ function render(){
    var r=ls('ratings',{});Object.keys(d.ratings||{}).forEach(function(k){r[k]=d.ratings[k]});save('ratings',r);
    Object.keys(d.playcounts||{}).forEach(function(k){counts[k]=Math.max(counts[k]||0,d.playcounts[k])});save('playcounts',counts);
    playSec=Math.max(playSec,d.playtime||0);save('playtime',playSec);
+   if(d.coins){var cc=ls('coins',null);
+    if(!cc||(d.coins.bal||0)>(cc.bal||0)){var keep=cc||{};cc=d.coins;
+     cc.favClaimed=[].concat(cc.favClaimed||[],keep.favClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});
+     cc.achClaimed=[].concat(cc.achClaimed||[],keep.achClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});
+     cc.pendingRain=Math.max(cc.pendingRain||0,keep.pendingRain||0);save('coins',cc)}
+    else if(cc){cc.favClaimed=[].concat(cc.favClaimed||[],d.coins.favClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});
+     cc.achClaimed=[].concat(cc.achClaimed||[],d.coins.achClaimed||[]).filter(function(v,i,a){return a.indexOf(v)===i});save('coins',cc)}}
    if((d.streak||{}).n>(ls('streak',{n:0}).n))save('streak',d.streak);
    imp.textContent='✅ Restored!';render();
   }catch(e){imp.textContent='⚠️ Invalid code'}};
@@ -1848,6 +1855,224 @@ addEventListener('wheel',function(e){if(on)e.stopPropagation()},{capture:true,pa
 addEventListener('pointermove',function(e){if(on)e.stopPropagation()},{capture:true,passive:true});
 apply(false);
 if(!build()){var n=0;var t=setInterval(function(){if(build()||++n>40)clearInterval(t)},250)}
+})();
+</script>
+<!-- Build t: Jakobe Coins, only inside My Stats -->
+<style>
+.jak-coins{margin:14px 0;padding:16px;border-radius:20px;background:linear-gradient(150deg,rgba(255,209,102,.22),rgba(255,93,162,.16));border:2px solid rgba(255,209,102,.65)}
+.jak-coins h3{margin:0 0 6px;font-size:22px}
+.jak-coin-bal{font-size:38px;font-weight:900;line-height:1.1}
+.jak-coin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.jak-coin-hist{line-height:1.9;font-size:14px;opacity:.95}
+.jak-coin-ways{line-height:1.85;font-size:14px}
+body.jak-ultra .jak-coins{background:#17171d!important;border:1px solid #2c2c34!important}
+</style>
+<script>
+(function(){'use strict';if(window.__jakCoins)return;window.__jakCoins=1;
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+var today=dayKey();
+function fresh(){return{bal:0,today:0,date:today,hist:[],progress:ls('playtime',0)%300,
+ claimed:{},favClaimed:ls('favs',[]).slice(),achClaimed:null,pendingRain:0,
+ caps:{date:today,discover:0,fav:0,spin:0,rain:0,time:0}}}
+var C=ls('coins',null);
+if(!C||typeof C!=='object'){C=fresh()}
+if(C.date!==today){C.date=today;C.today=0}
+if(!C.caps||C.caps.date!==today)C.caps={date:today,discover:0,fav:0,spin:0,rain:0,time:0};
+if(!Array.isArray(C.hist))C.hist=[];
+if(!C.claimed)C.claimed={};
+if(!Array.isArray(C.favClaimed))C.favClaimed=[];
+if(!Array.isArray(C.seenGames))C.seenGames=ls('discovered',[]).slice();
+function persist(){save('coins',C)}
+function toast(msg){var t=document.getElementById('jakToast');
+ if(!t){t=document.createElement('div');t.id='jakToast';document.body.appendChild(t)}
+ t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);
+ toast._t=setTimeout(function(){t.classList.remove('show')},3600)}
+function award(n,label,quiet){
+ if(n<=0)return 0;
+ if(C.date!==today){C.date=today;C.today=0;C.caps={date:today,discover:0,fav:0,spin:0,rain:0,time:0}}
+ C.bal+=n;C.today+=n;
+ C.hist.unshift({n:n,label:label,when:Date.now()});C.hist=C.hist.slice(0,30);
+ persist();paint();
+ if(!quiet)toast('🪙 +'+n+' coins — '+label+'! Balance: '+C.bal);
+ return n;
+}
+/* achievements: baseline existing ones silently, pay +50 for new unlocks */
+function achSet(){
+ var plays=ls('plays',0),disc=ls('discovered',[]),favs=ls('favs',[]),
+     streak=ls('streak',{n:0}),live=ls('playtime',0),a=[];
+ if(plays>=1)a.push('First Play');if(plays>=10)a.push('Arcade Regular');
+ if(plays>=25)a.push('Jakobe Legend');if(disc.length>=25)a.push('Explorer x25');
+ if(disc.length>=100)a.push('World Tour x100');if(favs.length>=3)a.push('Collector');
+ if(streak.n>=3)a.push('3-Day Streak');if(live>=3600)a.push('1 Hour Club');
+ return a;
+}
+function checkAch(){
+ var now=achSet();
+ if(C.achClaimed===null||C.achClaimed===undefined){C.achClaimed=now.slice();persist();return}
+ now.forEach(function(a){if(C.achClaimed.indexOf(a)<0){C.achClaimed.push(a);award(50,'Achievement: '+a)}});
+ persist();
+}
+checkAch();
+/* streak day bonus, once per day */
+(function(){var streak=ls('streak',{n:0,last:''});
+ if(streak.last===today&&C.claimed.streak!==today&&streak.n>=1){
+  C.claimed.streak=today;persist();
+  award(5*Math.min(streak.n,7),'Day '+streak.n+' streak bonus',true);
+ }})();
+/* play tracking: time coins, first play, daily game, discovery */
+var playing=false,lastTick=0;
+var origOpen=window.openGame;
+if(typeof origOpen==='function'){
+ window.openGame=function(i){
+  var g=(typeof GAMES!=='undefined')?GAMES[i]:null;
+  if(g){
+   if(C.seenGames.indexOf(g.title)<0){C.seenGames.push(g.title);persist();
+    if(C.caps.discover<10){C.caps.discover++;award(5,'New game discovered: '+g.title,true)}}
+   if(C.claimed.firstPlay!==today){C.claimed.firstPlay=today;persist();award(20,'First play today',true)}
+   var d=new Date();
+   var seed=(d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate())%GAMES.length;
+   if(i===seed&&C.claimed.daily!==today){C.claimed.daily=today;persist();award(10,'Game of the Day: '+g.title)}
+  }
+  playing=true;lastTick=Date.now();
+  var r=origOpen(i);
+  setTimeout(checkAch,600);
+  return r;
+ };
+}
+var origClose=window.closeGame;
+if(typeof origClose==='function'){
+ window.closeGame=function(){playing=false;checkAch();return origClose()};
+}
+setInterval(function(){
+ if(!playing||document.hidden){lastTick=Date.now();return}
+ var now=Date.now(),dt=Math.min(10,(now-lastTick)/1000);lastTick=now;
+ if(dt<=0)return;
+ C.progress+=dt;
+ while(C.progress>=300){
+  C.progress-=300;
+  if(C.caps.time<200){C.caps.time+=10;award(10,'Played 5 minutes')}
+ }
+ persist();paint();
+},1000);
+/* favorite +2, once per game ever, cap 10/day */
+document.addEventListener('click',function(e){
+ var f=e.target&&e.target.closest?e.target.closest('.jak-fav'):null;
+ if(!f)return;
+ var before=ls('favs',[]).slice();
+ setTimeout(function(){
+  var after=ls('favs',[]);
+  after.forEach(function(t){
+   if(before.indexOf(t)<0&&C.favClaimed.indexOf(t)<0){
+    C.favClaimed.push(t);persist();
+    if(C.caps.fav<10){C.caps.fav++;award(2,'Favorited: '+t,true)}
+   }
+  });
+  checkAch();
+ },80);
+},true);
+/* lucky spin bonus, cap 3/day */
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('#jakWheelWrap button'):null;
+ if(!b||!/SPIN/.test(b.textContent))return;
+ if(C.caps.spin>=3)return;
+ C.caps.spin++;persist();
+ setTimeout(function(){
+  var bonus=5+Math.floor(Math.random()*21); /* 5-25 */
+  award(bonus,'Lucky spin bonus 🎡');
+ },5000);
+},true);
+/* random coin rain while browsing: toast, claim inside My Stats. Cap 2/day */
+function scheduleRain(){
+ var wait=180000+Math.random()*300000; /* 3-8 min */
+ setTimeout(function(){
+  if(!document.hidden&&C.caps.rain<2&&!C.pendingRain&&Math.random()<0.75){
+   C.caps.rain++;C.pendingRain=15+Math.floor(Math.random()*26); /* 15-40 */
+   persist();paint();
+   toast('🌧️🪙 Coin rain! '+C.pendingRain+' coins waiting — claim them in 📊 My Stats');
+  }
+  scheduleRain();
+ },wait);
+}
+scheduleRain();
+/* ---- panel UI: injected only inside My Stats box ---- */
+var RANKS=[[0,'🥉 Bronze'],[100,'🥈 Silver'],[300,'🥇 Gold'],[700,'💠 Platinum'],[1500,'💎 Diamond'],[3000,'👑 Jakobe Legend']];
+function rank(){
+ var cur=RANKS[0],next=null;
+ for(var i=0;i<RANKS.length;i++){if(C.bal>=RANKS[i][0])cur=RANKS[i];else{next=RANKS[i];break}}
+ return{cur:cur,next:next};
+}
+function fmtLeft(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%60;
+ return m?m+'m '+s+'s':s+'s'}
+function buildSection(){
+ var sec=el('div','jak-coins');sec.id='jakCoinsSec';
+ var r=rank();
+ sec.appendChild(el('h3',null,'🪙 Jakobe Coins'));
+ sec.appendChild(el('div','jak-coin-bal','🪙 '+C.bal));
+ sec.appendChild(el('div',null,r.cur[1]+' rank'+(r.next?' · '+(r.next[0]-C.bal)+' coins to '+r.next[1]:' · top rank! 👑')));
+ if(r.next){
+  var rb=el('div','jak-bar');var rf=el('i');
+  rf.style.width=Math.min(100,Math.round(C.bal/r.next[0]*100))+'%';rb.appendChild(rf);sec.appendChild(rb);
+ }
+ var grid=el('div','jak-coin-grid');
+ [['🪙 Earned today','+'+C.today],
+  ['⏳ Next +10 in',fmtLeft(300-C.progress)+' of play']
+ ].forEach(function(x){var c=el('div','jak-stat');c.appendChild(el('b',null,String(x[1])));
+  c.appendChild(el('span',null,x[0]));grid.appendChild(c)});
+ sec.appendChild(grid);
+ var pb=el('div','jak-bar');var pf=el('i');
+ pf.style.width=Math.min(100,Math.round(C.progress/300*100))+'%';pb.appendChild(pf);sec.appendChild(pb);
+ sec.appendChild(el('div',null,'▶️ Play 5 minutes = +10 coins · progress '+Math.floor(C.progress/60)+'m '+Math.floor(C.progress%60)+'s / 5m'));
+ if(C.pendingRain>0){
+  var claim=el('button',null,'🌧️ Claim coin rain: +'+C.pendingRain+' 🪙');claim.type='button';
+  claim.onclick=function(){var n=C.pendingRain;C.pendingRain=0;persist();award(n,'Coin rain claimed 🌧️')};
+  sec.appendChild(claim);
+ }
+ sec.appendChild(el('h3',null,'🎯 Ways to earn'));
+ sec.appendChild(el('div','jak-coin-ways',
+  '⏱️ Play 5 min → +10 · ⭐ Game of the Day → +10 · 🌅 First play today → +20 · '+
+  '🗺️ Discover a new game → +5 · ❤️ Favorite a game → +2 · 🔥 Streak day → up to +35 · '+
+  '🎡 Lucky spin → +5–25 · 🏆 Achievement → +50 · 🌧️ Coin rain → claim here!'));
+ sec.appendChild(el('h3',null,'🧾 Recent coins'));
+ var hist=el('div','jak-coin-hist');
+ if(!C.hist.length)hist.textContent='No coins yet — play a game and watch them roll in! 🎮';
+ C.hist.slice(0,8).forEach(function(h){
+  hist.appendChild(el('div',null,'🪙 +'+h.n+' · '+h.label));
+ });
+ sec.appendChild(hist);
+ return sec;
+}
+function paint(){
+ var ovEl=document.getElementById('jakStatsOv');
+ if(!ovEl||!ovEl.classList.contains('on'))return;
+ var box=document.querySelector('#jakStatsOv .jak-stats-box');
+ if(!box)return;
+ var old=document.getElementById('jakCoinsSec');
+ if(!old||!box.contains(old))return; /* only refresh when panel already rendered */
+ var freshSec=buildSection();
+ old.parentNode.replaceChild(freshSec,old);
+}
+function inject(){
+ var box=document.querySelector('#jakStatsOv .jak-stats-box');
+ if(!box||!box.children.length)return;
+ if(document.getElementById('jakCoinsSec'))return;
+ var sec=buildSection();
+ /* put coins right after the explored bar block: before achievements list if found, else after grid */
+ var anchor=null;
+ var lists=box.querySelectorAll('.jak-list');
+ if(lists.length)anchor=lists[0];
+ if(anchor)box.insertBefore(sec,anchor);else box.appendChild(sec);
+}
+var ov=document.getElementById('jakStatsOv');
+if(ov&&'MutationObserver' in window){
+ var mo=new MutationObserver(function(){inject()});
+ mo.observe(ov,{childList:true,subtree:true});
+}
+var fab=document.getElementById('jakStatsFab');
+if(fab)fab.addEventListener('click',function(){setTimeout(inject,60);setTimeout(inject,300)});
+window.__jakCoinsApi={award:award,get:function(){return C}};
 })();
 </script>
 </body>
