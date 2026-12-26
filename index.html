@@ -331,7 +331,7 @@ html{scroll-behavior:auto}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26l</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26m</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1182,7 +1182,16 @@ var css=document.createElement('style');css.textContent=[
 '#jakWheelWrap{position:fixed;inset:0;z-index:150;display:none;place-items:center;background:rgba(10,4,24,.72);backdrop-filter:blur(6px)}',
 '#jakWheelWrap.show{display:grid}',
 '.jak-wheelbox{background:linear-gradient(155deg,#341040,#170a30);border:1px solid rgba(255,209,102,.55);border-radius:26px;padding:24px;text-align:center;color:#fff;max-width:min(92vw,420px);box-shadow:0 30px 80px rgba(0,0,0,.6)}',
-'#jakWheel{width:230px;height:230px;margin:8px auto;border-radius:50%;border:8px solid rgba(255,255,255,.85);background:conic-gradient(#ffd166 0 45deg,#ff5da2 45deg 90deg,#a78bfa 90deg 135deg,#22d3ee 135deg 180deg,#34d399 180deg 225deg,#fb7185 225deg 270deg,#facc15 270deg 315deg,#818cf8 315deg 360deg);display:grid;place-items:center;font-size:52px;transition:transform 3.2s cubic-bezier(.12,.8,.08,1);box-shadow:0 0 44px rgba(255,93,162,.55)}',
+'#jakWheelFab{position:fixed;right:14px;bottom:82px;z-index:96;border:2px solid rgba(255,255,255,.75);cursor:pointer;font:inherit;font-weight:900;font-size:17px;color:#2a0e1e;background:linear-gradient(120deg,#ffd166,#ff5da2,#a78bfa);padding:13px 18px;border-radius:999px;min-height:54px;box-shadow:0 14px 34px rgba(255,93,162,.55);animation:jakFabPulse 2.2s ease-in-out infinite}',
+'@keyframes jakFabPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07) rotate(-2deg)}}',
+'#jakWheelFab:hover{transform:scale(1.1) rotate(2deg)}',
+'.jak-wheelstage{position:relative;width:min(78vw,300px);height:min(78vw,300px);margin:16px auto 6px}',
+'#jakWheelPointer{position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:5;font-size:34px;line-height:1;color:#ffd166;text-shadow:0 3px 8px rgba(0,0,0,.6);transition:transform .07s;transform-origin:50% 20%}',
+'#jakWheelPointer.tick{transform:translateX(-50%) rotate(-24deg)}',
+'#jakWheel{position:absolute;inset:0;border-radius:50%;border:9px solid rgba(255,255,255,.9);background:conic-gradient(from -22.5deg,#ffd166 0 45deg,#ff5da2 45deg 90deg,#a78bfa 90deg 135deg,#22d3ee 135deg 180deg,#34d399 180deg 225deg,#fb7185 225deg 270deg,#facc15 270deg 315deg,#818cf8 315deg 360deg);transition:none;will-change:transform;box-shadow:0 0 48px rgba(255,93,162,.6),inset 0 0 0 4px rgba(42,14,30,.25)}',
+'.jak-seglabel{position:absolute;left:50%;top:50%;width:92px;margin-left:-46px;margin-top:-11px;text-align:center;font-size:11.5px;font-weight:900;line-height:1.15;color:#2a0e1e;text-shadow:0 1px 0 rgba(255,255,255,.55);pointer-events:none}',
+'.jak-wheelhub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:radial-gradient(circle at 35% 30%,#fff,#ffd166 55%,#ff5da2);border:4px solid rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(0,0,0,.45);pointer-events:none}',
+'@media (max-width:560px){#jakWheelFab{right:12px;bottom:80px;padding:12px 15px;font-size:16px}.jak-seglabel{font-size:10.5px;width:80px;margin-left:-40px}}',
 '.jak-shinebanner{position:relative;overflow:hidden;margin:26px 0;padding:26px;border-radius:24px;text-align:center;color:#fff;background:linear-gradient(110deg,#7c2d5e,#3b1470 55%,#0e3a5c);border:1px solid rgba(255,209,102,.5)}',
 '.jak-shinebanner:after{content:"";position:absolute;top:0;bottom:0;width:34%;left:-40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);animation:jakShine 3.6s ease-in-out infinite}',
 '@keyframes jakShine{to{left:115%}}',
@@ -1239,7 +1248,7 @@ addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e
 installBtn.onclick=function(){if(deferred){deferred.prompt();deferred=null}
  else showTip('📲 To install: open browser menu ⋮ → “Add to Home screen”. Jakobe then opens like an app!',6500)};
 row2.appendChild(installBtn);
-var wheelBtn=el('button','jak-dockbtn','🎡 Surprise wheel');wheelBtn.type='button';row2.appendChild(wheelBtn);
+/* Surprise Wheel lives in its own floating corner button now (Build m) */
 var dockToggle=el('button','jak-dockbtn','✨ Themes & more');dockToggle.type='button';
 dockToggle.onclick=function(){dock.classList.toggle('open');dockToggle.textContent=dock.classList.contains('open')?'✖ Close':'✨ Themes & more'};
 dock.appendChild(row1);dock.appendChild(row2);dock.appendChild(dockToggle);document.body.appendChild(dock);
@@ -1339,29 +1348,77 @@ if(main&&grid&&typeof GAMES!=='undefined'){
    if(t){viewed=[t].concat(viewed.filter(function(x){return x!==t})).slice(0,12);save('viewed',viewed);renderRecent();
     setTimeout(function(){showTip('🎮 Playing '+t+' — Esc closes · ⛶ fullscreen inside · ★ rate it on its card!',5200)},700)}}catch(e){}
    return prevOpen(i)}}
- /* surprise wheel */
+ /* surprise wheel — floating corner button, real rAF spin, ticking sound */
  var wheelWrap=el('div');wheelWrap.id='jakWheelWrap';
  var box=el('div','jak-wheelbox');box.appendChild(el('h2',null,'🎡 Surprise Wheel'));
  box.appendChild(el('p',null,'Spin it — fate picks your next game!'));
- var wheel=el('div',null,'🎮');wheel.id='jakWheel';box.appendChild(wheel);
- var wheelResult=el('p',null,'Ready?');wheelResult.style.fontWeight='900';wheelResult.style.minHeight='24px';box.appendChild(wheelResult);
+ var stage=el('div','jak-wheelstage');
+ var pointer=el('div',null,'▼');pointer.id='jakWheelPointer';stage.appendChild(pointer);
+ var wheel=el('div');wheel.id='jakWheel';stage.appendChild(wheel);
+ var hub=el('div','jak-wheelhub','🎮');stage.appendChild(hub);
+ box.appendChild(stage);
+ var wheelResult=el('p',null,'Ready? Hit SPIN!');wheelResult.style.fontWeight='900';wheelResult.style.minHeight='24px';box.appendChild(wheelResult);
  var spinGo=el('button','jak-dockbtn on','🎡 SPIN!');spinGo.type='button';
  var playPick=el('button','jak-dockbtn','▶ Play it');playPick.type='button';playPick.style.display='none';
  var closeWheel=el('button','jak-dockbtn','✖ Close');closeWheel.type='button';
  var btnRow=el('div');btnRow.style.display='flex';btnRow.style.gap='8px';btnRow.style.justifyContent='center';btnRow.style.flexWrap='wrap';
  btnRow.appendChild(spinGo);btnRow.appendChild(playPick);btnRow.appendChild(closeWheel);box.appendChild(btnRow);
  wheelWrap.appendChild(box);document.body.appendChild(wheelWrap);
- var picked=-1,deg=0,spinning=false;
- function openWheel(){wheelWrap.classList.add('show')}
- spinBtn.onclick=openWheel;wheelBtn.onclick=openWheel;
- closeWheel.onclick=function(){wheelWrap.classList.remove('show')};
- wheelWrap.addEventListener('click',function(e){if(e.target===wheelWrap)wheelWrap.classList.remove('show')});
+ /* floating corner button — bottom-right, above sound + back-to-top */
+ var wheelFab=el('button',null,'🎡 Spin!');wheelFab.id='jakWheelFab';wheelFab.type='button';
+ wheelFab.setAttribute('aria-label','Open the Surprise Wheel');document.body.appendChild(wheelFab);
+ var SEG=8,segGames=[],picked=-1,deg=0,spinning=false;
+ function shortTitle(t){return t.length>17?t.slice(0,16)+'…':t}
+ function shuffleSegments(){var pool=GAMES.map(function(g,i){return i});segGames=[];
+  for(var k=0;k<SEG;k++)segGames.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  wheel.innerHTML='';
+  segGames.forEach(function(gi,k){var lab=el('span','jak-seglabel',shortTitle(GAMES[gi].title));
+   lab.style.transform='rotate('+(k*45)+'deg) translateY(calc(min(78vw,300px) * -0.36))';
+   wheel.appendChild(lab)})}
+ shuffleSegments();
+ /* pointer is at the top; segment k centre sits at k*45deg clockwise from top,
+    so the wheel must stop with rotation mod 360 = (360 - k*45) mod 360 */
+ function targetFor(k,current){var want=((360-k*45)%360+360)%360;
+  var delta=((want-current)%360+360)%360;return current+360*5+delta}
+ window.__jakWheelTest={targetFor:targetFor};
+ /* spinning sound: ticks that slow with the wheel + win chime */
+ var wAC=null;
+ function soundAllowed(){try{return ls('uisound',true)!==false&&localStorage.getItem('jk-scroll-sound')!=='off'}catch(e){return true}}
+ function wAudio(){if(!soundAllowed())return null;
+  if(!wAC){try{wAC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}
+  if(wAC.state==='suspended')wAC.resume();return wAC}
+ function tickSound(){var a=wAudio();if(!a)return;var t=a.currentTime;
+  var o=a.createOscillator(),g=a.createGain();o.type='square';
+  o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(850,t+.035);
+  g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+.045);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.05)}
+ function winChime(){var a=wAudio();if(!a)return;[659,880,1175,1568].forEach(function(f,i){
+  var t=a.currentTime+i*.11,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.34)})}
+ function openWheel(){if(!spinning)shuffleSegments();wheelWrap.classList.add('show')}
+ wheelFab.onclick=openWheel;spinBtn.onclick=openWheel;
+ closeWheel.onclick=function(){if(!spinning)wheelWrap.classList.remove('show')};
+ wheelWrap.addEventListener('click',function(e){if(e.target===wheelWrap&&!spinning)wheelWrap.classList.remove('show')});
  spinGo.onclick=function(){if(spinning)return;spinning=true;playPick.style.display='none';
-  picked=Math.floor(Math.random()*GAMES.length);deg+=1440+Math.floor(Math.random()*360);
-  wheel.style.transform='rotate('+deg+'deg)';wheelResult.textContent='Spinning… 🌀';
-  setTimeout(function(){spinning=false;wheelResult.textContent='🎉 Fate chose: '+GAMES[picked].title+' ('+GAMES[picked].genre+')';
-   playPick.style.display='';confettiRain(low?26:70)},3250)};
- playPick.onclick=function(){if(picked>=0){wheelWrap.classList.remove('show');openGame(picked)}};
+  spinGo.disabled=true;spinGo.textContent='🌀 Spinning…';wheelResult.textContent='Spinning… good luck! 🍀';
+  wAudio(); /* unlock audio inside the tap */
+  var winSeg=Math.floor(Math.random()*SEG);picked=segGames[winSeg];
+  var from=deg,to=targetFor(winSeg,from),dur=4800,t0=performance.now(),lastTick=Math.floor(from/45);
+  function frame(now){var t=Math.min(1,(now-t0)/dur);
+   var ease=1-Math.pow(1-t,4); /* smooth ease-out, long gentle landing */
+   deg=from+(to-from)*ease;
+   wheel.style.transform='rotate('+deg+'deg)';
+   var segNow=Math.floor(deg/45);
+   if(segNow!==lastTick){lastTick=segNow;tickSound();
+    pointer.classList.add('tick');setTimeout(function(){pointer.classList.remove('tick')},70)}
+   if(t<1){requestAnimationFrame(frame)}
+   else{deg=to;wheel.style.transform='rotate('+deg+'deg)';spinning=false;
+    spinGo.disabled=false;spinGo.textContent='🎡 SPIN AGAIN!';
+    wheelResult.textContent='🎉 Fate chose: '+GAMES[picked].title+' ('+GAMES[picked].genre+')';
+    playPick.style.display='';winChime();confettiRain(low?26:80)}}
+  requestAnimationFrame(frame)};
+ playPick.onclick=function(){if(picked>=0&&!spinning){wheelWrap.classList.remove('show');openGame(picked)}};
 }
 /* confetti rain (easter egg + wheel) */
 function confettiRain(n){var cv=el('canvas');cv.id='jakRainConfetti';document.body.appendChild(cv);
@@ -1382,7 +1439,7 @@ addEventListener('keydown',function(e){var t=e.target;if(t&&(t.tagName==='INPUT'
   if(typed==='jakobe'){typed='';confettiRain(low?40:120);showTip('✨ JAKOBE! Secret confetti rain unlocked 🎉',6000)}}});
 /* honest tips popups (no fake users) */
 var tips=['💡 Tip: press / to jump to search, R for a random game!',
-'🎡 Tip: the Surprise Wheel in ✨ Themes & more picks a game for you.',
+'🎡 Tip: tap the 🎡 Spin! button in the corner — the Surprise Wheel picks a game for you.',
 '🎨 Tip: try the Sunset, Neon, Midnight and Aurora themes — your pick is saved.',
 '★ Tip: rate games with the stars on their cards, then sort by “My top rated”.',
 '❤️ Tip: tap the heart on a card to keep it in Favorites.',
