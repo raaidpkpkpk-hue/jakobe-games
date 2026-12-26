@@ -11,7 +11,7 @@
 (function(){try{var n=navigator,c=n.connection||{},m=n.deviceMemory||0,k=n.hardwareConcurrency||0,coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 if(c.saveData||(m&&m<=2)||(coarse&&k&&k<=2)||/2g/.test(c.effectiveType||''))document.documentElement.className='low-power';
 else if((m&&m<=4)||(coarse&&k&&k<=4))document.documentElement.className='med-power'}catch(e){}})();</script>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://abacus.jasoncameron.dev"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#071018;--bg2:#0d1d2b;--ink:#eef7f4;--mute:#9db4bd;--line:#23404f;--amber:#ffb02e;--coral:#ff6a55;--pink:#ff4fa3;--violet:#8b5cff;--cyan:#22d3ee;--mint:#2ee6a8;
 --display:'Bricolage Grotesque','Arial Black',system-ui,sans-serif;--body:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -26,9 +26,9 @@ radial-gradient(1100px 700px at 14% 78%,rgba(139,92,255,.34),rgba(100,60,220,.15
 radial-gradient(760px 520px at 92% 96%,rgba(255,176,46,.16),transparent 66%),
 linear-gradient(158deg,rgba(255,176,46,.20) 0%,rgba(255,106,85,.16) 30%,rgba(255,79,163,.20) 55%,rgba(139,92,255,.26) 100%),
 linear-gradient(180deg,#241033 0%,#2a1238 34%,#1d0f30 68%,#160b2a 100%);
-background-size:150% 150%,150% 150%,150% 150%,150% 150%,180% 180%,100% 100%;background-position:2% 2%,93% 34%,18% 74%,86% 96%,19% 15%,0 0;background-attachment:fixed;
-animation:blendDrift 30s ease-in-out infinite alternate}
-@keyframes blendDrift{from{background-position:0% 0%,100% 18%,0% 82%,100% 100%,0% 0%,0 0}to{background-position:14% 10%,86% 30%,12% 68%,88% 88%,38% 30%,0 0}}
+background-size:150% 150%,150% 150%,150% 150%,150% 150%,180% 180%,100% 100%;background-position:2% 2%,93% 34%,18% 74%,86% 96%,19% 15%,0 0}
+body::before{content:"";position:fixed;inset:-4%;z-index:-1;pointer-events:none;background:inherit;background-size:150% 150%,150% 150%,150% 150%,150% 150%,180% 180%,100% 100%;background-position:2% 2%,93% 34%,18% 74%,86% 96%,19% 15%,0 0;animation:blendDrift 30s ease-in-out infinite alternate;will-change:transform}
+@keyframes blendDrift{from{transform:translate3d(-1.4%,-1%,0) scale(1.03)}to{transform:translate3d(1.4%,1%,0) scale(1.03)}}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26q</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26r</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -572,8 +572,8 @@ document.getElementById('fs').onclick=()=>{const f=slot.firstChild;try{(f.reques
    splash crowns, puddle ripples, wet reflections, glass droplets, distant lightning.
    Adaptive quality: starts from device hints (low/med-power class from <head>), then
    measures frame rate and steps down/up so low-end devices stay smooth. */
-(function(){const c=document.getElementById('rain');const x=c.getContext('2d');
- const gc=document.getElementById('glass');const gx=gc.getContext('2d');
+(function(){const c=document.getElementById('rain');const x=c.getContext('2d',{desynchronized:true});
+ const gc=document.getElementById('glass');const gx=gc.getContext('2d',{desynchronized:true});
  const flash=document.getElementById('flash');
  const root=document.documentElement;
  const motionQuery=matchMedia('(prefers-reduced-motion:reduce)');
@@ -1109,7 +1109,7 @@ if(main)main.insertBefore(panel,main.children[1]||null);
 /* toast + confetti */
 var toast=el('div');toast.id='jakToast';document.body.appendChild(toast);var toastT;
 function showToast(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){toast.classList.remove('show')},3400)}
-var cv=document.createElement('canvas');cv.id='jakConfetti';document.body.appendChild(cv);var cx=cv.getContext('2d');var parts=[];
+var cv=document.createElement('canvas');cv.id='jakConfetti';document.body.appendChild(cv);var cx=cv.getContext('2d',{desynchronized:true});var parts=[];
 function confetti(n){if(low)n=Math.min(n,24);cv.width=innerWidth;cv.height=innerHeight;var cols=['#ffd166','#ff5da2','#a78bfa','#38bdf8','#4ade80'];
  for(var i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*260,y:innerHeight*.72,vx:(Math.random()-.5)*11,vy:-(6+Math.random()*8),s:5+Math.random()*7,c:cols[i%cols.length],r:Math.random()*6.28,vr:(Math.random()-.5)*.3});
  if(parts.length&&!confetti.on){confetti.on=true;requestAnimationFrame(step)}}
@@ -1156,30 +1156,33 @@ function decorate(card){
  if(io)io.observe(card);else card.classList.add('jak-in');
  setTimeout(function(){card.classList.add('jak-in')},1600);
  if(fine&&!low){
-  card.addEventListener('pointermove',function(e){var r=card.getBoundingClientRect();var x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  var rect=null,rafT=0,lastE=null;
+  card.addEventListener('pointermove',function(e){lastE=e;if(rafT)return;rafT=requestAnimationFrame(function(){rafT=0;if(!rect)rect=card.getBoundingClientRect();var r=rect;var x=(lastE.clientX-r.left)/r.width,y=(lastE.clientY-r.top)/r.height;
    card.style.setProperty('--mx',(x*100)+'%');card.style.setProperty('--my',(y*100)+'%');
-   card.style.transform='perspective(900px) rotateX('+((.5-y)*7)+'deg) rotateY('+((x-.5)*9)+'deg) translateY(-4px)'});
-  card.addEventListener('pointerleave',function(){card.style.transform=''});
-  card.addEventListener('pointerenter',function(){blip(520+Math.random()*160,.05,'sine',.012)});
+   card.style.transform='perspective(900px) rotateX('+((.5-y)*7)+'deg) rotateY('+((x-.5)*9)+'deg) translateY(-4px)'})});
+  card.addEventListener('pointerleave',function(){card.style.transform='';rect=null;card.style.willChange='auto'});
+  card.addEventListener('pointerenter',function(){rect=card.getBoundingClientRect();card.style.willChange='transform';blip(520+Math.random()*160,.05,'sine',.012)});
  }
 }
 var grid=document.getElementById('grid');
-function scan(){if(grid)grid.querySelectorAll('.card').forEach(decorate)}
+function scan(){if(grid)grid.querySelectorAll('.card:not([data-jak])').forEach(decorate)}
 scan();
 if(grid&&'MutationObserver' in window)new MutationObserver(scan).observe(grid,{childList:true});
 document.querySelectorAll('section,.jak-panel').forEach(function(s){s.classList.add('jak-reveal');if(io)io.observe(s);else s.classList.add('jak-in');setTimeout(function(){s.classList.add('jak-in')},1800)});
 /* cursor glow + sparkles (PC) */
 if(fine&&!low){var glow=el('div');glow.id='jakGlow';document.body.appendChild(glow);
- addEventListener('pointermove',function(e){glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px'},{passive:true});
+ var gx2=0,gy2=0,gRaf=0;addEventListener('pointermove',function(e){gx2=e.clientX;gy2=e.clientY;if(gRaf)return;gRaf=requestAnimationFrame(function(){gRaf=0;glow.style.transform='translate3d('+gx2+'px,'+gy2+'px,0) translate(-50%,-50%)'})},{passive:true});
  for(var si=0;si<14;si++){var sp=el('span','jak-spark','✦');sp.style.left=(Math.random()*100)+'vw';sp.style.top=(100+Math.random()*20)+'vh';sp.style.fontSize=(10+Math.random()*14)+'px';sp.style.animationDuration=(9+Math.random()*10)+'s';sp.style.animationDelay=(-Math.random()*12)+'s';document.body.appendChild(sp)}
  /* magnetic main buttons */
  document.querySelectorAll('.cta,.services-cta,.jak-btn').forEach(function(b){
-  b.addEventListener('pointermove',function(e){var r=b.getBoundingClientRect();b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.14)+'px,'+((e.clientY-r.top-r.height/2)*.22)+'px)'});
-  b.addEventListener('pointerleave',function(){b.style.transform=''})});
+  var br=null,bRaf=0,bE=null;
+  b.addEventListener('pointerenter',function(){br=b.getBoundingClientRect();b.style.willChange='transform'});
+  b.addEventListener('pointermove',function(e){bE=e;if(bRaf)return;bRaf=requestAnimationFrame(function(){bRaf=0;if(!br)br=b.getBoundingClientRect();var r=br;b.style.transform='translate('+((bE.clientX-r.left-r.width/2)*.14)+'px,'+((bE.clientY-r.top-r.height/2)*.22)+'px)'})});
+  b.addEventListener('pointerleave',function(){b.style.transform='';br=null;b.style.willChange='auto'})});
 }
 /* back to top */
 var top=el('a',null,'↑');top.id='jakTop';top.href='#top';top.setAttribute('aria-label','Back to top');document.body.appendChild(top);
-addEventListener('scroll',function(){top.classList.toggle('show',scrollY>700)},{passive:true});
+var topRaf=0;addEventListener('scroll',function(){if(topRaf)return;topRaf=requestAnimationFrame(function(){topRaf=0;top.classList.toggle('show',scrollY>700)})},{passive:true});
 /* keyboard shortcuts */
 addEventListener('keydown',function(e){var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
  if(document.querySelector('dialog[open]'))return;
@@ -1260,7 +1263,7 @@ var tip=el('div','jak-tip');document.body.appendChild(tip);var tipT;
 function showTip(msg,ms){tip.textContent=msg;tip.classList.add('show');clearTimeout(tipT);tipT=setTimeout(function(){tip.classList.remove('show')},ms||4200)}
 /* scroll progress */
 var prog=el('div');prog.id='jakProgress';document.body.appendChild(prog);
-addEventListener('scroll',function(){var h=document.documentElement;var max=h.scrollHeight-innerHeight;prog.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'},{passive:true});
+var progRaf=0;addEventListener('scroll',function(){if(progRaf)return;progRaf=requestAnimationFrame(function(){progRaf=0;var h=document.documentElement;var max=h.scrollHeight-innerHeight;prog.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'})},{passive:true});
 /* splash (once per session, skippable) */
 try{
  if(!sessionStorage.getItem('jakobe-splash')){
@@ -1314,8 +1317,11 @@ if(hero&&fine&&!low){
  for(var oi=0;oi<5;oi++){var o=el('div','jak-orb');var sz=90+oi*46;o.style.width=sz+'px';o.style.height=sz+'px';
   o.style.background='radial-gradient(circle at 35% 35%,rgba(255,255,255,.75),'+orbCols[oi]+' 55%,transparent 72%)';
   o.style.left=(6+oi*20)+'%';o.style.top=(8+(oi%3)*26)+'%';o.dataset.depth=String(8+oi*7);hero.appendChild(o);orbs.push(o)}
- hero.addEventListener('pointermove',function(e){var r=hero.getBoundingClientRect();var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-  orbs.forEach(function(o){var d=+o.dataset.depth;o.style.transform='translate('+(x*d*2)+'px,'+(y*d*2)+'px)'})},{passive:true});
+ var heroRect=null,orbRaf=0,orbE=null;
+ hero.addEventListener('pointerenter',function(){heroRect=hero.getBoundingClientRect();orbs.forEach(function(o){o.style.willChange='transform'})});
+ hero.addEventListener('pointerleave',function(){heroRect=null;orbs.forEach(function(o){o.style.willChange='auto'})});
+ hero.addEventListener('pointermove',function(e){orbE=e;if(orbRaf)return;orbRaf=requestAnimationFrame(function(){orbRaf=0;if(!heroRect)heroRect=hero.getBoundingClientRect();var r=heroRect;var x=(orbE.clientX-r.left)/r.width-.5,y=(orbE.clientY-r.top)/r.height-.5;
+  orbs.forEach(function(o){var d=+o.dataset.depth;o.style.transform='translate3d('+(x*d*2)+'px,'+(y*d*2)+'px,0)'})})},{passive:true});
 }
 /* trending / top picks + recently viewed */
 var main=document.getElementById('games'),grid=document.getElementById('grid');
@@ -1731,6 +1737,35 @@ function build(){
  return true;
 }
 if(!build()){var n=0;var t=setInterval(function(){if(build()||++n>40)clearInterval(t)},250)}
+})();
+</script>
+<style id="jakOpt">/* invisible GPU optimizations, Build r: same look, cheaper paint */
+.card{contain:layout style;isolation:isolate}
+section,.jak-panel{contain:layout style}
+#jakOne,footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
+#jakGlow{left:0;top:0;will-change:transform}
+.jak-orb{will-change:auto}
+.hero.jak-hero-live::before{will-change:transform,opacity}
+body.jak-hidden *,body.jak-hidden *::before,body.jak-hidden *::after{animation-play-state:paused!important}
+.jak-offscreen,.jak-offscreen *{animation-play-state:paused!important}
+#jakFabDots{position:relative;animation:none!important;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#jakFabDots::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 0 rgba(236,72,153,.55);animation:jakDotsRing 2.2s ease-in-out infinite;will-change:transform,opacity}
+#jakFabStack.open #jakFabDots::after{animation:none;opacity:0}
+@keyframes jakDotsRing{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.22);opacity:0}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}#jakFabDots::after{animation:none}}
+</style>
+<script>/* pause invisible animation work only: hidden tab + offscreen ticker/banners; resume identical */
+(function(){'use strict';if(window.__jakOpt)return;window.__jakOpt=1;
+function vis(){document.body.classList.toggle('jak-hidden',document.hidden)}
+document.addEventListener('visibilitychange',vis);vis();
+if('IntersectionObserver' in window){
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('jak-offscreen',!e.isIntersecting)})},{rootMargin:'80px'});
+ document.querySelectorAll('.jak-ticker,.jak-shinebanner').forEach(function(el){io.observe(el)});
+ var hero=document.querySelector('.hero');
+ if(hero)new IntersectionObserver(function(es){es.forEach(function(e){hero.classList.toggle('jak-hero-live',e.isIntersecting)})}).observe(hero);
+}
+var idle=window.requestIdleCallback||function(f){setTimeout(f,200)};
+idle(function(){document.querySelectorAll('img').forEach(function(im){im.decoding='async';if(!im.loading)im.loading='lazy'})});
 })();
 </script>
 </body>
