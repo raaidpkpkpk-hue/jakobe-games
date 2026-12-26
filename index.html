@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26aw</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ax</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -535,7 +535,7 @@ function coverArt(g,i){
  </svg>`;
 }
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-const PAGE_SIZE=30;let shownCount=PAGE_SIZE,activeGenre='All',searchText='';
+const PAGE_SIZE=32;let shownCount=PAGE_SIZE,activeGenre='All',searchText='';
 const genreSelect=document.getElementById('genreSelect'),searchBox=document.getElementById('gameSearch'),loadMoreBtn=document.getElementById('loadMore'),resultCount=document.getElementById('resultCount');
 [...new Set(GAMES.map(g=>g.genre))].sort().forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;genreSelect.appendChild(o)});
 function filteredGames(){return GAMES.map((g,i)=>({g,i})).filter(({g})=>(activeGenre==='All'||g.genre===activeGenre)&&(!searchText||(g.title+' '+g.genre+' '+g.blurb).toLowerCase().includes(searchText)))}
@@ -4444,7 +4444,7 @@ render();
 </script>
 
 <!-- Build 2026-12-26av: scroll motion blur -->
-<!-- Build 2026-12-26aw: load 30 games at a time, Load More +30 -->
+<!-- Build 2026-12-26ax: load 32 games at a time so rows complete, Load More +32 -->
 <style>
 :root{--jak-mb:0px;--jak-ms:1;--jak-mk:0deg}
 /* per-card (not one giant grid layer): cover art blurs, card stretches via
