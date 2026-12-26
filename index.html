@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26u</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26v</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1161,7 +1161,7 @@ function decorate(card){
    card.style.setProperty('--mx',(x*100)+'%');card.style.setProperty('--my',(y*100)+'%');
    card.style.transform='perspective(900px) rotateX('+((.5-y)*7)+'deg) rotateY('+((x-.5)*9)+'deg) translateY(-4px)'})});
   card.addEventListener('pointerleave',function(){card.style.transform='';rect=null;card.style.willChange='auto'});
-  card.addEventListener('pointerenter',function(){rect=card.getBoundingClientRect();card.style.willChange='transform';blip(520+Math.random()*160,.05,'sine',.012)});
+  card.addEventListener('pointerenter',function(){rect=card.getBoundingClientRect();card.style.willChange='transform';/* card hover sound: build v */});
  }
 }
 var grid=document.getElementById('grid');
@@ -2198,6 +2198,349 @@ function wrapped(i){
 wrapped.__jakLoad=true;
 try{openGame=wrapped}catch(e){}
 window.openGame=wrapped;
+})();
+</script>
+
+<style id="jakVStyle">
+/* ===== Build 2026-12-26v: modern cursor + animation polish ===== */
+:root{--jak-spring:cubic-bezier(.22,1.36,.36,1);--jak-spring-soft:cubic-bezier(.2,.9,.25,1.12);--jak-ease:cubic-bezier(.22,.61,.21,1)}
+/* hero reveal (once, transform/opacity only, backwards fill so magnetic hover still works) */
+@keyframes jakHeroIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+.hero .wrap>*{animation:jakHeroIn .75s var(--jak-spring-soft) backwards}
+.hero .wrap>*:nth-child(2){animation-delay:.08s}
+.hero .wrap>*:nth-child(3){animation-delay:.16s}
+.hero .wrap>*:nth-child(4){animation-delay:.24s}
+/* springier reveals + panels + toast */
+.jak-reveal{transition:opacity .65s var(--jak-ease),transform .75s var(--jak-spring-soft)}
+@keyframes jakPanelSpring{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.jak-panel.on{animation:jakPanelSpring .45s var(--jak-spring-soft)}
+#jakToast{transform:translate(-50%,18px) scale(.92);transition:opacity .3s var(--jak-ease),transform .45s var(--jak-spring)}
+#jakToast.show{transform:translate(-50%,0) scale(1)}
+/* card entrance: opacity-only stagger, never fights tilt/hover transforms */
+@keyframes jakCardIn{from{opacity:0}to{opacity:1}}
+.grid .card.jak-in{animation:jakCardIn .5s var(--jak-ease) backwards}
+.grid .card.jak-in:nth-child(2){animation-delay:.04s}.grid .card.jak-in:nth-child(3){animation-delay:.08s}
+.grid .card.jak-in:nth-child(4){animation-delay:.12s}.grid .card.jak-in:nth-child(5){animation-delay:.16s}
+.grid .card.jak-in:nth-child(6){animation-delay:.2s}.grid .card.jak-in:nth-child(7){animation-delay:.24s}
+.grid .card.jak-in:nth-child(8){animation-delay:.28s}
+/* button press feel (excludes cards + magnetic buttons) */
+.jak-tab,.loadmore{transition:transform .35s var(--jak-spring),background .25s ease,box-shadow .25s ease}
+.jak-tab:active,.loadmore:active{transform:scale(.955)}
+/* sliding tab indicator */
+.jak-tabs{position:relative}
+#jakTabInd{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;
+ background:linear-gradient(90deg,#ffd166,#ff6ec7,#a78bfa);box-shadow:0 8px 22px rgba(255,110,199,.4);
+ transition:transform .5s var(--jak-spring),width .5s var(--jak-spring),height .5s var(--jak-spring),opacity .3s ease;opacity:0}
+.jak-tab{position:relative;z-index:1}
+body.jak-tabind:not(.jak-ultra) .jak-tab.on{background:transparent;box-shadow:none}
+/* load-more shimmer */
+.loadmore{position:relative;overflow:hidden}
+.loadmore::after{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;
+ background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.55) 50%,transparent 80%);
+ transform:translateX(-110%)}
+.loadmore.jak-loading::after{opacity:1;animation:jakShimmer .55s var(--jak-ease)}
+@keyframes jakShimmer{to{transform:translateX(110%)}}
+/* theme crossfade (colour only, cheap) */
+body{transition:background-color .6s ease}
+/* ===== modern cursor ===== */
+body.jak-cursor-on:not(.jak-ultra) #jakGlow{display:none!important}
+body.jak-cursor-on:not(.jak-ultra),body.jak-cursor-on:not(.jak-ultra) *{cursor:none!important}
+body.jak-cursor-on.jak-cur-native,body.jak-cursor-on.jak-cur-native *{cursor:auto!important}
+body.jak-cursor-on.jak-cur-text,body.jak-cursor-on.jak-cur-text *{cursor:text!important}
+body.jak-ultra,body.jak-ultra *{cursor:auto!important}
+body.jak-ultra input,body.jak-ultra textarea{cursor:text!important}
+#jakCurDot,#jakCurRing{position:fixed;left:0;top:0;pointer-events:none;z-index:2147482000;opacity:0;will-change:transform}
+#jakCurDot{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+ background:linear-gradient(135deg,#ffd166,#ff5da2 55%,#a78bfa);
+ box-shadow:0 0 10px rgba(255,93,162,.85),0 0 2px rgba(255,255,255,.9);
+ transition:opacity .25s ease}
+#jakCurRing{width:0;height:0;transition:opacity .3s ease}
+#jakCurStretch{position:absolute;left:0;top:0;width:0;height:0}
+#jakCurRingBg{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+ background:conic-gradient(from 210deg,#ffd166,#ff5da2,#a78bfa,#38bdf8,#ffd166);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+ filter:drop-shadow(0 0 6px rgba(255,93,162,.45));
+ transition:width .45s var(--jak-spring),height .45s var(--jak-spring),margin .45s var(--jak-spring),opacity .3s ease}
+#jakCurFill{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,209,102,.20),rgba(255,93,162,.14) 55%,rgba(167,139,250,.05) 75%,transparent);
+ opacity:0;transition:width .45s var(--jak-spring),height .45s var(--jak-spring),margin .45s var(--jak-spring),opacity .3s ease}
+#jakCurLabel{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(.6);opacity:0;white-space:nowrap;
+ font:900 13px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;
+ text-shadow:0 1px 8px rgba(20,4,40,.8);transition:opacity .25s ease,transform .45s var(--jak-spring)}
+#jakCurRing.st-hover #jakCurRingBg,#jakCurRing.st-hover #jakCurFill{width:52px;height:52px;margin:-26px 0 0 -26px}
+#jakCurRing.st-hover #jakCurFill{opacity:1}
+#jakCurRing.st-play #jakCurRingBg,#jakCurRing.st-play #jakCurFill{width:78px;height:78px;margin:-39px 0 0 -39px}
+#jakCurRing.st-play #jakCurFill{opacity:1;background:radial-gradient(circle,rgba(255,209,102,.34),rgba(255,93,162,.30) 52%,rgba(167,139,250,.16) 74%,transparent)}
+#jakCurRing.st-play #jakCurLabel{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#jakCurRing.st-down #jakCurRingBg,#jakCurRing.st-down #jakCurFill{width:28px;height:28px;margin:-14px 0 0 -14px}
+#jakCurRing.st-play.st-down #jakCurRingBg,#jakCurRing.st-play.st-down #jakCurFill{width:66px;height:66px;margin:-33px 0 0 -33px}
+#jakCurRing.st-drag #jakCurRingBg,#jakCurRing.st-drag #jakCurFill{width:46px;height:46px;margin:-23px 0 0 -23px}
+#jakCurRing.st-scroll #jakCurRingBg{opacity:.55}
+#jakCurRing.jak-cur-show,#jakCurDot.jak-cur-show{opacity:1}
+#jakCurRing.st-text,#jakCurDot.st-text{opacity:0!important}
+.jak-cur-ripple{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;
+ pointer-events:none;z-index:2147481999;border:2px solid rgba(255,110,199,.75);
+ animation:jakCurRipple .55s var(--jak-ease) forwards}
+@keyframes jakCurRipple{from{transform:translate(var(--rx),var(--ry)) scale(.6);opacity:.9}
+ to{transform:translate(var(--rx),var(--ry)) scale(3.4);opacity:0}}
+/* Ultra Performance kills every new visual too */
+body.jak-ultra #jakCurDot,body.jak-ultra #jakCurRing,body.jak-ultra .jak-cur-ripple,
+body.jak-ultra #jakTabInd{display:none!important}
+@media (prefers-reduced-motion:reduce){
+ .hero .wrap>*,.grid .card.jak-in{animation:none!important}
+ #jakCurDot,#jakCurRing{display:none!important}
+}
+@media (pointer:coarse){
+ #jakCurDot,#jakCurRing,.jak-cur-ripple{display:none!important}
+}
+</style>
+
+<script>
+/* Build 2026-12-26v: modern cursor + card hover sound + animation polish.
+   Fine-pointer only for cursor/sound; transform/opacity only; one rAF that
+   stops when the ring settles; Ultra Performance / low-power / reduced-motion safe. */
+(function(){
+'use strict';
+/* ---------- sliding tab indicator + load-more shimmer (all devices, cheap) ---------- */
+try{
+ var tabs=document.querySelector('.jak-tabs');
+ if(tabs){
+  var ind=document.createElement('span');ind.id='jakTabInd';ind.setAttribute('aria-hidden','true');
+  tabs.appendChild(ind);
+  var moveInd=function(){
+   var on=tabs.querySelector('.jak-tab.on');
+   if(!on||document.body.classList.contains('jak-ultra')){ind.style.opacity='0';return}
+   ind.style.width=on.offsetWidth+'px';ind.style.height=on.offsetHeight+'px';
+   ind.style.transform='translate3d('+on.offsetLeft+'px,'+on.offsetTop+'px,0)';
+   ind.style.opacity='1';document.body.classList.add('jak-tabind');
+  };
+  requestAnimationFrame(moveInd);
+  tabs.addEventListener('click',function(){requestAnimationFrame(moveInd)});
+  addEventListener('resize',moveInd,{passive:true});
+  if(window.MutationObserver){
+   new MutationObserver(function(){requestAnimationFrame(moveInd)})
+    .observe(tabs,{attributes:true,subtree:true,attributeFilter:['class']});
+   new MutationObserver(function(){requestAnimationFrame(moveInd)})
+    .observe(document.body,{attributes:true,attributeFilter:['class']});
+  }
+ }
+ var lm=document.getElementById('loadMore');
+ if(lm)lm.addEventListener('click',function(){
+  lm.classList.add('jak-loading');
+  setTimeout(function(){lm.classList.remove('jak-loading')},580);
+ });
+}catch(e){}
+
+/* ---------- cursor + card sound guards ---------- */
+var fine=window.matchMedia&&matchMedia('(pointer:fine) and (hover:hover)').matches;
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var low=document.body.classList.contains('low-power')||
+ document.documentElement.classList.contains('low-power')||
+ (navigator.deviceMemory&&navigator.deviceMemory<=2);
+if(!fine||reduced||low)return;
+
+var dlg=document.getElementById('dlg');
+function ultra(){return document.body.classList.contains('jak-ultra')}
+function playerOpen(){
+ return !!((dlg&&dlg.open)||document.getElementById('jakLoadOv'));
+}
+
+/* ---------- card hover sound: glassy whoosh + sparkle arpeggio ---------- */
+var AC=null,master=null,gestured=false,lastPlay=-1000,voices=[];
+['pointerdown','keydown'].forEach(function(ev){
+ addEventListener(ev,function(){gestured=true},{passive:true});
+});
+function soundAllowed(){
+ try{
+  if(localStorage.getItem('jakobe-uisound')==='false')return false;
+  if(localStorage.getItem('jk-scroll-sound')==='off')return false;
+ }catch(e){}
+ return true;
+}
+function audio(){
+ if(!gestured||!soundAllowed()||ultra()||playerOpen())return null;
+ if(!AC){
+  try{
+   AC=new (window.AudioContext||window.webkitAudioContext)();
+   var comp=AC.createDynamicsCompressor();
+   comp.threshold.value=-20;comp.knee.value=18;comp.ratio.value=6;
+   master=AC.createGain();master.gain.value=.9;
+   master.connect(comp);comp.connect(AC.destination);
+  }catch(e){return null}
+ }
+ if(AC.state==='suspended'){AC.resume();return null}
+ return AC;
+}
+var SCALE=[0,2,4,7,9,12,14,16,19,21];
+function cardNote(card){
+ var key=(card.getAttribute('aria-label')||'')+'|'+(card.dataset.genre||'');
+ var h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+ return 587.33*Math.pow(2,SCALE[h%SCALE.length]/12); /* D5 pentatonic-ish */
+}
+function playCardSound(card){
+ var now=performance.now();
+ if(now-lastPlay<78)return; /* sweep throttle */
+ var a=audio();if(!a)return;
+ lastPlay=now;
+ var t=a.currentTime,f=cardNote(card);
+ var voice=a.createGain();voice.gain.value=1;voice.connect(master);
+ voices.push(voice);
+ while(voices.length>3){ /* cap polyphony, fade the oldest */
+  var old=voices.shift();
+  try{old.gain.cancelScheduledValues(t);
+      old.gain.setValueAtTime(old.gain.value,t);
+      old.gain.linearRampToValueAtTime(0,t+.06)}catch(e){}
+ }
+ /* futuristic whoosh: filtered noise sweep */
+ try{
+  var dur=.3,len=Math.floor(a.sampleRate*dur);
+  var buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=a.createBufferSource();src.buffer=buf;
+  var bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
+  bp.frequency.setValueAtTime(520,t);
+  bp.frequency.exponentialRampToValueAtTime(2600,t+.22);
+  var ng=a.createGain();
+  ng.gain.setValueAtTime(0,t);
+  ng.gain.linearRampToValueAtTime(.028,t+.07);
+  ng.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(bp);bp.connect(ng);ng.connect(voice);
+  src.start(t);src.stop(t+dur+.02);
+ }catch(e){}
+ /* glassy sparkle: note + fifth + octave shimmer */
+ [[f,0,.052,'sine'],[f*1.5,.05,.034,'sine'],[f*2,.1,.02,'triangle']].forEach(function(n){
+  var o=a.createOscillator(),g=a.createGain(),st=t+n[1];
+  o.type=n[3];o.frequency.setValueAtTime(n[0]*.985,st);
+  o.frequency.exponentialRampToValueAtTime(n[0],st+.05);
+  g.gain.setValueAtTime(0,st);
+  g.gain.linearRampToValueAtTime(n[2],st+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,st+.36);
+  o.connect(g);g.connect(voice);
+  o.start(st);o.stop(st+.4);
+  o.onended=function(){try{g.disconnect()}catch(e){}};
+ });
+ setTimeout(function(){
+  var ix=voices.indexOf(voice);if(ix>=0)voices.splice(ix,1);
+  try{voice.disconnect()}catch(e){}
+ },520);
+}
+
+/* ---------- cursor elements ---------- */
+var dot=document.createElement('div');dot.id='jakCurDot';dot.setAttribute('aria-hidden','true');
+var ring=document.createElement('div');ring.id='jakCurRing';ring.setAttribute('aria-hidden','true');
+ring.innerHTML='<div id="jakCurStretch"><div id="jakCurFill"></div><div id="jakCurRingBg"></div></div>'+
+ '<div id="jakCurLabel">&#9654; Play</div>';
+document.body.appendChild(ring);document.body.appendChild(dot);
+var stretch=ring.firstChild;
+document.body.classList.add('jak-cursor-on');
+
+var tx=-100,ty=-100,rx=-100,ry=-100,seen=false,raf=0,lastT=0;
+var state='',currentCard=null,nativeMode=false,down=false;
+var ripples=0;
+
+function setState(next){
+ if(state===next)return;state=next;
+ ring.classList.toggle('st-play',next==='play');
+ ring.classList.toggle('st-hover',next==='hover');
+ ring.classList.toggle('st-text',next==='text');
+ dot.classList.toggle('st-text',next==='text');
+ document.body.classList.toggle('jak-cur-text',next==='text');
+}
+function show(on){
+ ring.classList.toggle('jak-cur-show',on&&seen);
+ dot.classList.toggle('jak-cur-show',on&&seen);
+}
+function frame(now){
+ raf=0;
+ if(ultra()||playerOpen()){
+  if(!nativeMode){nativeMode=true;document.body.classList.add('jak-cur-native');show(false)}
+  return; /* rAF stops; pointermove / observer restarts it */
+ }
+ if(nativeMode){nativeMode=false;document.body.classList.remove('jak-cur-native');show(true)}
+ var dt=Math.min(50,now-(lastT||now));lastT=now;
+ var k=1-Math.exp(-dt*.016); /* springy lag, frame-rate independent */
+ var px=rx,py=ry;
+ rx+=(tx-rx)*k;ry+=(ty-ry)*k;
+ var vx=rx-px,vy=ry-py,speed=Math.sqrt(vx*vx+vy*vy);
+ var amt=state==='play'?.45:1;
+ var st=Math.min(speed*.012,.34)*amt;
+ var ang=speed>.4?Math.atan2(vy,vx):0;
+ ring.style.transform='translate3d('+rx+'px,'+ry+'px,0)';
+ stretch.style.transform='rotate('+ang+'rad) scale('+(1+st)+','+(1-st*.55)+')';
+ if(Math.abs(tx-rx)>.08||Math.abs(ty-ry)>.08||st>.012){
+  raf=requestAnimationFrame(frame);
+ }else{
+  rx=tx;ry=ty;
+  ring.style.transform='translate3d('+rx+'px,'+ry+'px,0)';
+  stretch.style.transform='rotate(0rad) scale(1,1)';
+  lastT=0;
+ }
+}
+function kick(){if(!raf){lastT=0;raf=requestAnimationFrame(frame)}}
+
+addEventListener('pointermove',function(e){
+ if(e.pointerType&&e.pointerType!=='mouse')return;
+ tx=e.clientX;ty=e.clientY;
+ if(!seen){seen=true;rx=tx;ry=ty;show(true)}
+ dot.style.transform='translate3d('+tx+'px,'+ty+'px,0)';
+ if(down)ring.classList.add('st-drag');
+ kick();
+},{passive:true});
+
+addEventListener('pointerover',function(e){
+ if(e.pointerType&&e.pointerType!=='mouse')return;
+ var t=e.target;
+ if(!t||!t.closest)return;
+ var card=t.closest('.card');
+ if(card!==currentCard){
+  currentCard=card;
+  if(card)playCardSound(card); /* once per card entry */
+ }
+ if(t.closest('input,textarea,select,[contenteditable="true"]')){setState('text');return}
+ if(card&&!t.closest('.jak-fav,.jak-stars,button button')){setState('play');return}
+ if(t.closest('a,button,[role="button"],label,summary')){setState('hover');return}
+ setState('');
+},{passive:true});
+
+addEventListener('pointerdown',function(e){
+ if(e.pointerType&&e.pointerType!=='mouse')return;
+ down=true;ring.classList.add('st-down');
+ if(ultra()||playerOpen()||ripples>=3)return;
+ ripples++;
+ var r=document.createElement('div');r.className='jak-cur-ripple';
+ r.style.setProperty('--rx',e.clientX+'px');
+ r.style.setProperty('--ry',e.clientY+'px');
+ document.body.appendChild(r);
+ r.addEventListener('animationend',function(){r.remove();ripples--});
+ setTimeout(function(){if(r.parentNode){r.remove();ripples--}},700);
+},{passive:true});
+addEventListener('pointerup',function(){
+ down=false;ring.classList.remove('st-down','st-drag');
+},{passive:true});
+
+var scrollT=0;
+addEventListener('wheel',function(){
+ ring.classList.add('st-scroll');
+ clearTimeout(scrollT);
+ scrollT=setTimeout(function(){ring.classList.remove('st-scroll')},160);
+},{passive:true});
+
+document.addEventListener('mouseleave',function(){show(false);currentCard=null;setState('')});
+document.addEventListener('mouseenter',function(){show(true);kick()});
+addEventListener('blur',function(){show(false)});
+addEventListener('focus',function(){show(true);kick()});
+
+/* restart the loop when Ultra/player state flips back */
+if(window.MutationObserver){
+ new MutationObserver(function(){kick()})
+  .observe(document.body,{attributes:true,attributeFilter:['class']});
+ if(dlg)new MutationObserver(function(){kick()})
+  .observe(dlg,{attributes:true,attributeFilter:['open']});
+ new MutationObserver(function(){kick()})
+  .observe(document.body,{childList:true});
+}
+window.__jakCursorV={state:function(){return state},sound:playCardSound};
 })();
 </script>
 </body>
