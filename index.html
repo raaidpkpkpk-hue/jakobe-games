@@ -384,7 +384,7 @@ html{scroll-behavior:auto}
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26aa</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-26ab</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1645,7 +1645,7 @@ function syncExport(){
   recent:ls('recent',[]),viewed:ls('viewed',[]),streak:ls('streak',{n:0}),
   ratings:ls('ratings',{}),discovered:disc,playcounts:counts,
   playtime:Math.max(playSec,ls('playtime',0)),coins:ls('coins',null),
-  theme:ls('theme',null)};
+  theme:ls('theme',null),referral:ls('referral',null)};
 }
 function syncRestore(d){
  /* validate/coerce everything BEFORE writing anything */
@@ -1683,6 +1683,17 @@ function syncRestore(d){
    cc.achClaimed=union(cc.achClaimed,coinsIn.achClaimed);
   }
   save('coins',cc);
+ }
+ var refIn=obj(d.referral),refCur=obj(ls('referral',{}));
+ if(refIn.code||refCur.code||refIn.claimedBonus){
+  save('referral',{code:(typeof refCur.code==='string'&&refCur.code)?refCur.code:
+    (typeof refIn.code==='string'?refIn.code:null),
+   claimedBonus:!!(refCur.claimedBonus||refIn.claimedBonus),
+   claimedFrom:refCur.claimedFrom||refIn.claimedFrom||null,
+   claimedFriends:Math.max(num(refCur.claimedFriends),num(refIn.claimedFriends)),
+   friendsKnown:Math.max(num(refCur.friendsKnown),num(refIn.friendsKnown)),
+   pending:refCur.pending||refIn.pending||null,
+   pendingHit:refCur.pendingHit||refIn.pendingHit||null});
  }
  if(num(obj(d.streak).n)>num(obj(ls('streak',{n:0})).n))save('streak',d.streak);
  if(typeof d.theme==='string'&&d.theme)save('theme',d.theme);
@@ -2229,6 +2240,258 @@ if(ov&&'MutationObserver' in window){
 var fab=document.getElementById('jakStatsFab');
 if(fab)fab.addEventListener('click',function(){setTimeout(inject,60);setTimeout(inject,300)});
 window.__jakCoinsApi={award:award,get:function(){return C}};
+})();
+</script>
+<!-- Build ab: Referral codes for Jakobe Coins, only inside My Stats.
+     No backend/accounts: Abacus counter ref-<CODE> + localStorage.
+     Coins are fun-only; caps limit abuse of the public counter. -->
+<style>
+.jak-ref-code{font-size:30px;font-weight:900;letter-spacing:2px;text-align:center;padding:10px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed rgba(255,209,102,.8);margin:8px 0;word-break:break-all}
+.jak-ref-small{font-size:12.5px;opacity:.82;line-height:1.6}
+.jak-ref-status{font-weight:800;margin:8px 0;min-height:22px}
+body.jak-ultra .jak-ref-code{background:#101014!important;border-color:#2c2c34!important}
+</style>
+<script>
+(function(){'use strict';if(window.__jakRef)return;window.__jakRef=1;
+var NS='jakobe-games-rida',API='https://abacus.jasoncameron.dev';
+var CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; /* no I,L,O,0,1 */
+var BONUS_NEW=100,BONUS_FRIEND=50,MAX_FRIENDS=20;
+function ls(k,d){try{var v=localStorage.getItem('jakobe-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('jakobe-'+k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function genCode(){var s='';for(var i=0;i<6;i++)s+=CHARS[Math.floor(Math.random()*CHARS.length)];return 'JAKO-'+s}
+function normalize(raw){
+ if(!raw||typeof raw!=='string')return null;
+ var c=raw.toUpperCase().replace(/[^A-Z0-9-]/g,'');
+ if(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/.test(c))c='JAKO-'+c;
+ return /^JAKO-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/.test(c)?c:null;
+}
+var R=ls('referral',null);
+if(!R||typeof R!=='object')R={};
+if(!normalize(R.code)){R.code=genCode()}
+R.code=normalize(R.code);
+R.claimedBonus=!!R.claimedBonus;
+R.claimedFriends=Math.max(0,Math.floor(Number(R.claimedFriends)||0));
+R.friendsKnown=Math.max(0,Math.floor(Number(R.friendsKnown)||0));
+R.pending=normalize(R.pending)||null;
+R.pendingHit=normalize(R.pendingHit)||null;
+function persist(){save('referral',R)}
+persist();
+function myLink(){return 'https://jakobe-games.vercel.app/?ref='+R.code}
+function toast(msg){var t=document.getElementById('jakToast');
+ if(!t){t=document.createElement('div');t.id='jakToast';document.body.appendChild(t)}
+ t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);
+ toast._t=setTimeout(function(){t.classList.remove('show')},4200)}
+function confettiBurst(){
+ try{
+  if(document.body.classList.contains('jak-ultra'))return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var cv=document.getElementById('jakConfetti');
+  if(!cv){cv=document.createElement('canvas');cv.id='jakConfetti';document.body.appendChild(cv)}
+  var cx=cv.getContext('2d');if(!cx)return;
+  cv.width=innerWidth;cv.height=innerHeight;
+  var cols=['#ffd166','#ff5da2','#a78bfa','#38bdf8','#4ade80'],parts=[];
+  for(var i=0;i<90;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*300,y:innerHeight*.7,
+   vx:(Math.random()-.5)*11,vy:-(6+Math.random()*8),s:5+Math.random()*7,
+   c:cols[i%cols.length],r:Math.random()*6.28,vr:(Math.random()-.5)*.3});
+  (function step(){cx.clearRect(0,0,cv.width,cv.height);
+   parts=parts.filter(function(p){return p.y<cv.height+30});
+   parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.32;p.r+=p.vr;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;
+    cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.62);cx.restore()});
+   if(parts.length)requestAnimationFrame(step);
+   else cx.clearRect(0,0,cv.width,cv.height)})();
+ }catch(e){}
+}
+function award(n,label){
+ if(window.__jakCoinsApi&&window.__jakCoinsApi.award)return window.__jakCoinsApi.award(n,label);
+ var C=ls('coins',null);if(!C||typeof C!=='object')C={bal:0,today:0,hist:[]};
+ C.bal=(Number(C.bal)||0)+n;C.today=(Number(C.today)||0)+n;
+ if(!Array.isArray(C.hist))C.hist=[];
+ C.hist.unshift({n:n,label:label,when:Date.now()});C.hist=C.hist.slice(0,30);
+ save('coins',C);toast('🪙 +'+n+' coins — '+label+'! Balance: '+C.bal);return n;
+}
+function call(path){
+ var ctl=('AbortController' in window)?new AbortController():null;
+ var timer=ctl?setTimeout(function(){ctl.abort()},4500):0;
+ return fetch(API+path,ctl?{signal:ctl.signal}:undefined).then(function(r){
+  clearTimeout(timer);
+  if(r.status===404)return{value:0};
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
+ }).then(function(j){return typeof j.value==='number'?j.value:0});
+}
+function hitReferrer(code){
+ return call('/hit/'+NS+'/ref-'+code).then(function(){
+  if(R.pendingHit===code){R.pendingHit=null;persist()}
+  return true;
+ }).catch(function(){R.pendingHit=code;persist();return false});
+}
+/* ---- claim the +100 welcome bonus (once per device/profile ever) ---- */
+function claimBonus(raw){
+ var code=normalize(raw);
+ if(!code)return{ok:false,msg:'⚠️ That code does not look right — it should look like JAKO-ABC234.'};
+ if(code===R.code)return{ok:false,msg:'😄 That is your own code! Share it with a friend instead.'};
+ if(R.claimedBonus)return{ok:false,msg:'✅ You already claimed your referral bonus on this profile.'};
+ R.claimedBonus=true;R.claimedFrom=code;R.pending=null;persist();
+ award(BONUS_NEW,'Referral bonus 🎁');
+ hitReferrer(code);
+ confettiBurst();
+ return{ok:true,msg:'🎉 +'+BONUS_NEW+' coins claimed! Your friend gets +'+BONUS_FRIEND+' too. Balance updated above ⬆️'};
+}
+/* ---- referrer side: +50 per friend, cap 20 friends ---- */
+var online=null,checking=false,lastCheck=0;
+function claimableFriends(){return Math.max(0,Math.min(R.friendsKnown,MAX_FRIENDS)-R.claimedFriends)}
+function claimFriends(){
+ var n=claimableFriends();
+ if(n<=0)return{ok:false,msg:'No new friend coins waiting yet — share your link! 🔗'};
+ R.claimedFriends+=n;persist();
+ award(BONUS_FRIEND*n,'Referral: '+n+(n===1?' friend':' friends')+' joined 🎁');
+ confettiBurst();
+ return{ok:true,msg:'🎉 +'+(BONUS_FRIEND*n)+' coins for '+n+(n===1?' friend':' friends')+' joining!'};
+}
+function checkFriends(force){
+ var now=Date.now();
+ if(checking)return Promise.resolve(false);
+ if(!force&&now-lastCheck<60000)return Promise.resolve(false);
+ checking=true;lastCheck=now;
+ if(R.pendingHit)hitReferrer(R.pendingHit);
+ return call('/get/'+NS+'/ref-'+R.code).then(function(v){
+  checking=false;online=true;
+  if(v>R.friendsKnown){R.friendsKnown=v;persist()}
+  paint();
+  return true;
+ }).catch(function(){checking=false;online=false;paint();return false});
+}
+/* ---- ?ref=CODE welcome (never blocks, no coins for just opening) ---- */
+try{
+ var refParam=normalize(new URLSearchParams(location.search).get('ref'));
+ if(refParam&&refParam!==R.code&&!R.claimedBonus){
+  R.pending=refParam;persist();
+  setTimeout(function(){
+   toast('🎁 A friend invited you! Claim +'+BONUS_NEW+' coins in 📊 My Stats');
+  },900);
+ }
+}catch(e){}
+if(R.pendingHit)hitReferrer(R.pendingHit);
+/* ---- panel UI: injected only inside My Stats, after the coins section ---- */
+var uiState={input:null,status:''};
+function copyText(text,fallbackEl){
+ function fallback(){try{fallbackEl.focus();fallbackEl.select();
+  return document.execCommand('copy')}catch(e){return false}}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  return navigator.clipboard.writeText(text).then(function(){return true},
+   function(){return fallbackEl?fallback():false});
+ }
+ return Promise.resolve(fallbackEl?fallback():false);
+}
+function buildSection(){
+ var sec=el('div','jak-coins');sec.id='jakRefSec';
+ sec.appendChild(el('h3',null,'🎁 Invite friends, earn coins'));
+ sec.appendChild(el('div',null,'Your referral code — friends who claim it get +'+BONUS_NEW+' coins, you get +'+BONUS_FRIEND+' per friend (up to '+MAX_FRIENDS+' friends):'));
+ var codeEl=el('div','jak-ref-code',R.code);sec.appendChild(codeEl);
+ var status=el('div','jak-ref-status',uiState.status||'');sec.appendChild(status);
+ function setStatus(m){uiState.status=m;status.textContent=m}
+ var shareText='🎮 Play 500 free games on Jakobe Games! Use my referral code '+R.code+
+  ' in My Stats and we both get bonus coins 🪙 '+myLink();
+ var copyBtn=el('button',null,'📋 Copy invite link');copyBtn.type='button';
+ copyBtn.onclick=function(){
+  copyText(myLink(),codeEl).then(function(ok){
+   setStatus(ok?'✅ Invite link copied! Send it to a friend 🎁':
+    '📋 Your link: '+myLink());
+  });
+ };
+ var shareBtn=el('button',null,'📤 Share invite');shareBtn.type='button';
+ shareBtn.onclick=function(){
+  if(navigator.share){
+   navigator.share({title:'Jakobe Games — 500 free games',text:shareText,url:myLink()})
+    .then(function(){setStatus('✅ Invite sent!')},
+     function(){copyBtn.onclick()});
+  }else copyBtn.onclick();
+ };
+ var waBtn=el('button',null,'💬 WhatsApp');waBtn.type='button';
+ waBtn.onclick=function(){
+  window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank');
+ };
+ sec.appendChild(copyBtn);sec.appendChild(shareBtn);sec.appendChild(waBtn);
+ var friendsLine=el('div',null,'👥 Friends joined: '+R.friendsKnown+
+  (online===false?' (last known — counter unreachable, will retry)':
+   online===null?' (checking…)':'')+
+  ' · friend coins claimed for '+R.claimedFriends+'/'+MAX_FRIENDS);
+ friendsLine.style.cssText='font-weight:800;margin:10px 0 4px';
+ sec.appendChild(friendsLine);
+ var n=claimableFriends();
+ if(n>0){
+  var claimF=el('button',null,'🪙 Claim +'+(BONUS_FRIEND*n)+' friend coins');claimF.type='button';
+  claimF.style.cssText='display:block;width:100%;min-height:52px;font-size:17px';
+  claimF.onclick=function(){var r=claimFriends();uiState.status=r.msg;paint()};
+  sec.appendChild(claimF);
+ }
+ var refresh=el('button',null,'🔄 Check friends');refresh.type='button';
+ refresh.onclick=function(){setStatus('Checking…');checkFriends(true).then(function(ok){
+  uiState.status=ok?'👥 Friends joined: '+R.friendsKnown:
+   '⚠️ Counter unreachable right now — your coins are safe, try again later.';
+  paint();
+ })};
+ sec.appendChild(refresh);
+ sec.appendChild(el('h3',null,'🎟️ Have a referral code?'));
+ if(R.claimedBonus){
+  sec.appendChild(el('div',null,'✅ Referral bonus already claimed'+
+   (R.claimedFrom?' (code '+R.claimedFrom+')':'')+' — now invite your friends with your code above!'));
+ }else{
+  var input=el('input');input.placeholder='e.g. JAKO-ABC234';input.maxLength=16;
+  input.value=uiState.input!=null?uiState.input:(R.pending||'');
+  input.addEventListener('input',function(){uiState.input=input.value});
+  sec.appendChild(input);
+  var claimBtn=el('button',null,'🎁 Claim +'+BONUS_NEW+' coins');claimBtn.type='button';
+  claimBtn.style.cssText='display:block;width:100%;min-height:52px;font-size:17px';
+  claimBtn.onclick=function(){
+   var r=claimBonus(input.value);
+   uiState.status=r.msg;
+   if(r.ok)uiState.input='';
+   paint();
+  };
+  sec.appendChild(claimBtn);
+ }
+ sec.appendChild(el('div','jak-ref-small',
+  'Coins are just for fun and ranks — no real money. One welcome bonus per player, '+
+  'friend rewards capped at '+MAX_FRIENDS+' friends.'));
+ return sec;
+}
+function paint(){
+ var ovEl=document.getElementById('jakStatsOv');
+ if(!ovEl||!ovEl.classList.contains('on'))return;
+ var old=document.getElementById('jakRefSec');
+ if(!old)return;
+ var ae=document.activeElement;
+ if(ae&&old.contains(ae)&&ae.tagName==='INPUT')return; /* don't wipe typing */
+ old.parentNode.replaceChild(buildSection(),old);
+}
+function inject(){
+ var box=document.querySelector('#jakStatsOv .jak-stats-box');
+ if(!box||!box.children.length)return;
+ if(document.getElementById('jakRefSec'))return;
+ var sec=buildSection();
+ var coins=document.getElementById('jakCoinsSec');
+ if(coins&&coins.parentNode===box)box.insertBefore(sec,coins.nextSibling);
+ else{
+  var lists=box.querySelectorAll('.jak-list');
+  if(lists.length)box.insertBefore(sec,lists[0]);else box.appendChild(sec);
+ }
+ checkFriends(false);
+}
+var ov=document.getElementById('jakStatsOv');
+if(ov&&'MutationObserver' in window){
+ var mo=new MutationObserver(function(){inject()});
+ mo.observe(ov,{childList:true,subtree:true});
+}
+var fab=document.getElementById('jakStatsFab');
+if(fab)fab.addEventListener('click',function(){
+ setTimeout(inject,80);setTimeout(inject,350);checkFriends(false);
+});
+window.__jakRefTest={normalize:normalize,genCode:genCode,claimBonus:claimBonus,
+ claimFriends:claimFriends,claimableFriends:claimableFriends,checkFriends:checkFriends,
+ get:function(){return R},setFriendsKnown:function(n){R.friendsKnown=n;persist()}};
 })();
 </script>
 <script>
