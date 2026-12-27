@@ -452,7 +452,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-27f</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-27g</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -3452,6 +3452,12 @@ body.jak-ultra #jakHub .jh-mcglow,body.jak-ultra #jakHub .jh-mcpool{animation:no
 @media(max-width:1400px){#jakHub .jh-emoteside{width:128px}#jakHub .jh-righttog{width:200px}}
 #jakHub .jh-shell.panel-open .jh-featured,#jakHub .jh-shell.panel-open .jh-righttog,#jakHub .jh-shell.panel-open .jh-emoteside.r{display:none!important}
 @media(max-width:1180px){#jakHub .jh-emoteside{position:static;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center}#jakHub .jh-emoteside .jh-emote{width:auto;transform:none!important}#jakHub .jh-featured,#jakHub .jh-righttog{display:none!important}}
+/* Build 27g: GitHub pill top-right, above Quick Settings */
+#jakHub .jh-github{position:absolute;top:16px;right:16px;z-index:7;display:inline-flex;align-items:center;gap:7px;padding:12px 19px;border-radius:999px;background:linear-gradient(100deg,#7c3aed,#ff5da2);color:#fff;font:900 15px inherit;text-decoration:none;box-shadow:0 12px 28px rgba(255,93,162,.38);border:1px solid rgba(255,255,255,.35);box-sizing:border-box;min-height:46px}
+#jakHub .jh-github:hover{filter:brightness(1.14)}
+#jakHub .jh-shell.panel-open .jh-github{display:none!important}
+body.jak-ultra #jakHub .jh-github{background:#3b2a63;box-shadow:none}
+@media(max-width:900px){#jakHub .jh-github{top:10px;right:10px;padding:10px 15px;font-size:14px;min-height:42px}}
 </style>
 <script>
 (function(){'use strict';if(window.__jakHub)return;window.__jakHub=1;
@@ -3886,6 +3892,7 @@ var profChip=el('div','jh-profile');sceneEl.appendChild(profChip);
 var leftStack=el('div','jh-corner jh-leftstack');sceneEl.appendChild(leftStack);
 var rightTog=el('div','jh-corner jh-righttog');sceneEl.appendChild(rightTog);
 var featuredEl=el('div','jh-corner jh-featured');sceneEl.appendChild(featuredEl);
+var ghBtn=el('a','jh-github','\uD83D\uDC19 GitHub');ghBtn.href='https://github.com/raaidpkpkpk-hue';ghBtn.target='_blank';ghBtn.rel='noopener noreferrer';ghBtn.title='Rida on GitHub: @raaidpkpkpk-hue';ghBtn.setAttribute('aria-label','Rida on GitHub');sceneEl.appendChild(ghBtn);
 var brBox=el('div','jh-corner jh-br');sceneEl.appendChild(brBox);
 var playBtn=el('button','jh-bigbtn play','▶ Return to Games');playBtn.type='button';brBox.appendChild(playBtn);
 /* Build am: one left bar under the logo holds profile/coins + every hub button */
@@ -5007,7 +5014,7 @@ window.__jakStoryBbTest={fighters:function(){return all.length},
 })();
 </script>
 <style id="jak-27c-lite">
-/* Build 2026-12-27f: revert heavy visual changers, games/hub/story untouched.
+/* Build 2026-12-27g: revert heavy visual changers, games/hub/story untouched.
    Native scroll, no motion blur, no card glass blur, no animated gradient repaint,
    no cursor glow/sparkles/orbs. Basic rainy look + tick + fast cursor ring kept. */
 html{scroll-behavior:auto!important}
