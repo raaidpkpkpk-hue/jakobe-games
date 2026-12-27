@@ -451,7 +451,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-27a</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-27b</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -4800,7 +4800,7 @@ window.__jakStory={open:openStory,close:closeStory,isOpen:function(){return isOp
  next:next,back:back,chapters:function(){return STORY.length}};
 })();
 </script>
-<!-- Build 2026-12-27a: story real 30-min expansion (expanded scenes/dialogue/arc, not stretched timers) + smart natural voice casting per character, sentence chunking, no overlap -->
+<!-- Build 2026-12-27b: story real 30-min expansion (expanded scenes/dialogue/arc, not stretched timers) + smart natural voice casting per character, sentence chunking, no overlap -->
 <!-- Build 2026-12-26ba: THE LAST WAR cinematic FX (watch-only) -->
 <style id="jak-story-ba">
 /* character styles duplicated under #jakStory (stage moves out of #jakHub) */
@@ -5180,6 +5180,78 @@ window.__jakStoryFxCleanup=function(){
 window.__jakStoryBbTest={fighters:function(){return all.length},
  visible:function(){return all.filter(function(f){return f.classList.contains('on')}).length},
  fighting:function(){return !!fightTimer}};
+})();
+</script>
+<!-- Build 2026-12-27b: performance. Circular loading screen on three-dot hub open (like game cards), lazy hub warm-up in idle chunks, GPU compositing (transform/opacity layers), card containment, backdrop-blur cost cut, rain/FX paused behind hub/story/player. Animations kept. -->
+<style id="jakPerf27bCss">
+.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;contain:layout paint style}
+html:not(.low-power) .card{content-visibility:auto;contain-intrinsic-size:auto 360px}
+#jakHub{backdrop-filter:blur(6px) saturate(1.15)!important;-webkit-backdrop-filter:blur(6px) saturate(1.15)!important}
+html.low-power #jakHub,html.low-power #jakStory{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#jakHub.open,#jakStory.open{transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+body.jak-overlay-open #rain,body.jak-overlay-open #glass,body.jak-overlay-open #flash{display:none!important}
+body.jak-overlay-open .jak-orb,body.jak-overlay-open .jak-spark{animation-play-state:paused!important}
+#jakHubLoad{position:fixed;inset:0;z-index:2147483200;display:none;place-items:center;background:radial-gradient(60% 50% at 50% 42%,rgba(124,58,237,.35),transparent 70%),rgba(10,5,24,.82);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#jakHubLoad.on{display:grid}
+#jakHubLoad .jhl-box{text-align:center;transform:translateZ(0)}
+#jakHubLoad .jhl-ring{width:132px;height:132px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffd166 calc(var(--p,0)*1%),#ff5da2 calc(var(--p,0)*1%),rgba(255,255,255,.14) 0);box-shadow:0 0 44px rgba(255,93,162,.45)}
+#jakHubLoad .jhl-ring i{width:104px;height:104px;border-radius:50%;background:#170b30;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:24px}
+#jakHubLoad .jhl-step{opacity:.85;font-size:14px;letter-spacing:.04em}
+</style>
+<script id="jakPerf27b">
+(function(){'use strict';if(window.__jakPerf27b)return;window.__jakPerf27b=1;
+var bypass=false,loading=false,ov=null,ring=null,pct=null,stepEl=null,prepared=false;
+function hub(){return document.getElementById('jakHub')}
+function hubOpen(){var h=hub();return !!(h&&h.classList.contains('open'))}
+function syncOverlay(){
+ var story=document.getElementById('jakStory');
+ var dlg=document.querySelector('dialog[open]');
+ var on=hubOpen()||!!(story&&story.classList.contains('open'))||!!dlg;
+ document.body.classList.toggle('jak-overlay-open',on);
+}
+if(window.MutationObserver){
+ var mo=new MutationObserver(function(){requestAnimationFrame(syncOverlay)});
+ mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','open']});
+}
+document.addEventListener('visibilitychange',syncOverlay);
+function ensureLoader(){
+ if(ov)return;
+ ov=document.createElement('div');ov.id='jakHubLoad';ov.setAttribute('role','status');ov.setAttribute('aria-label','Loading hub');
+ ov.innerHTML='<div class="jhl-box"><div class="jhl-ring"><i>0%</i></div><div class="jhl-step">Preparing hub…</div></div>';
+ document.body.appendChild(ov);
+ ring=ov.querySelector('.jhl-ring');pct=ov.querySelector('.jhl-ring i');stepEl=ov.querySelector('.jhl-step');
+}
+function idle(fn){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:250});else setTimeout(fn,30)}
+function warmStep(i){
+ var h=hub();
+ try{
+  if(i===0&&h){void getComputedStyle(h).transform}
+  if(i===1&&h){var imgs=h.querySelectorAll('img');for(var k=0;k<imgs.length;k++){if(imgs[k].decode)imgs[k].decode().catch(function(){})}}
+  if(i===2){syncOverlay()}
+ }catch(e){}
+}
+window.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest?e.target.closest('#jakFabDots'):null;
+ if(!t||bypass||loading||hubOpen())return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ loading=true;ensureLoader();ov.classList.add('on');
+ var steps=['Warming GPU layers…','Preparing your character…','Loading marketplace…','Ready'];
+ var start=performance.now(),MIN=900,step=0;
+ stepEl.textContent=steps[0];warmStep(0);
+ function tick(now){
+  var p=Math.min(100,Math.round((now-start)/MIN*100));
+  ring.style.setProperty('--p',p);pct.textContent=p+'%';
+  var si=Math.min(steps.length-1,Math.floor(p/30));
+  if(si!==step){step=si;stepEl.textContent=steps[si];idle(function(){warmStep(si)})}
+  if(p<100){requestAnimationFrame(tick);return}
+  prepared=true;loading=false;ov.classList.remove('on');
+  bypass=true;t.click();bypass=false;syncOverlay();
+ }
+ requestAnimationFrame(tick);
+},true);
+function idleWarm(){idle(function(){var h=hub();if(h)void getComputedStyle(h).opacity})}
+if(document.readyState==='complete')idleWarm();else addEventListener('load',idleWarm);
+window.__jakPerf27bState=function(){return{prepared:prepared,loading:loading,overlay:document.body.classList.contains('jak-overlay-open')}};
 })();
 </script>
 </body>
