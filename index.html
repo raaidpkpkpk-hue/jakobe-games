@@ -117,6 +117,24 @@ html.low-power .card:hover .play{transform:none;filter:none}
 .tags span{border:1px solid rgba(255,150,190,.28);border-radius:6px;padding:2px 8px;background:rgba(255,79,163,.08);color:#e6cfe0}
 .tags span:first-child{color:var(--c1);border-color:var(--c1);font-weight:700}
 .card[hidden]{display:none}
+
+/* Build 2026-12-28a: mobile only - small cards, 2 columns so 4 games (2x2) fit one phone screen. Desktop/tablet untouched. */
+@media(max-width:640px){
+.wrap{padding:0 12px}
+.bar{padding:34px 0 16px;gap:12px}
+.bar h2{font-size:27px}
+.grid{grid-template-columns:repeat(2,1fr);gap:10px;padding-bottom:64px}
+.card{border-radius:14px}
+.cover{min-height:0;aspect-ratio:16/10}
+.meta{padding:9px 10px 11px;gap:4px}
+.meta h3{font-size:15px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta p{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta .tags{display:none}
+.playrow{margin-top:7px}
+.meta .play{min-height:40px;padding:8px 10px;font-size:14.5px;gap:5px}
+.meta .play svg{width:15px;height:15px}
+.chip{padding:7px 13px;font-size:13px}
+}
 footer{position:relative;border-top:1px solid transparent;border-image:linear-gradient(90deg,transparent,var(--amber),var(--pink),var(--violet),transparent) 1;padding:36px 0 48px;color:#d8c2de;font-size:14px;background:linear-gradient(180deg,transparent,rgba(36,14,54,.55))}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 /* player */
@@ -452,7 +470,7 @@ body.low-power:not(.jak-ultra) .card,body.low-power:not(.jak-ultra) .jm-card,bod
 <div class="jak-panel" id="jakSharePanel" data-jak-panel="share" aria-label="Share and hire"></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-27g</span></div></footer>
+<footer><div class="wrap"><span>Made by you, built to be played. Press Esc inside the player to exit.</span><span>Best on desktop with keyboard and mouse.</span><span style="opacity:.65;font-size:.85em">Build 2026-12-28a</span></div></footer>
 
 <dialog id="dlg" aria-label="Game player">
   <div class="pl">
@@ -1057,7 +1075,7 @@ function wheelTick(vel,down){
  var f0=1500*bright*(down?.97:1.04);
  var o=ctx.createOscillator(),g=ctx.createGain();o.type='square';
  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*850/1500,t+.035);
- var vol=Math.min(.045,.02+vel/90000);
+ var vol=Math.min(.08,.035+vel/90000); /* Build 28a: audible soft tick */
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.045);
  o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.05);
 }
@@ -2835,7 +2853,7 @@ function playerOpen(){
 }
 
 /* ---------- card hover sound: soft spinning-wheel tick (Build aa) ---------- */
-var AC=null,master=null,lastPlay=-1000,lastUnlockTry=0,silentPlayed=false;
+var AC=null,master=null,lastPlay=-1000,lastUnlockTry=0,silentPlayed=false,pendingTickCard=null;
 function silentBuffer(){
  if(!AC||silentPlayed||AC.state!=='running')return;
  try{var b=AC.createBuffer(1,1,AC.sampleRate),src=AC.createBufferSource();
@@ -2847,7 +2865,7 @@ function tryUnlock(force){
  if(!force&&now-lastUnlockTry<250)return AC; /* move/scroll/wheel: don't spam resume() */
  lastUnlockTry=now;
  var a=ensureAudio();
- if(a&&a.state!=='running'){try{var pr=a.resume();if(pr&&pr.then)pr.then(silentBuffer).catch(function(){})}catch(e){}}
+ if(a&&a.state!=='running'){try{var pr=a.resume();if(pr&&pr.then)pr.then(function(){silentBuffer();if(pendingTickCard){var c=pendingTickCard;pendingTickCard=null;lastPlay=-1000;playCardSound(c)}}).catch(function(){})}catch(e){}}
  else silentBuffer();
  return a;
 }
@@ -2868,7 +2886,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)tryU
 function soundAllowed(){
  try{
   if(localStorage.getItem('jakobe-uisound')==='false')return false;
-  if(localStorage.getItem('jk-scroll-sound')==='off')return false;
+  /* Build 28a: card tick decoupled from scroll-sound toggle (scroll Off must not mute cards) */
  }catch(e){}
  return true;
 }
@@ -2903,13 +2921,13 @@ function cardTickPitch(card){
 function playCardSound(card){
  var now=performance.now();
  if(now-lastPlay<42)return; /* sweep throttle, aligned with scroll tick cap */
- var a=audio();if(!a)return;
+ var a=audio();if(!a){pendingTickCard=card;return} /* plays right after first click/key unlocks audio */
  lastPlay=now;
  var t=a.currentTime,f0=1500*cardTickPitch(card);
  var o=a.createOscillator(),g=a.createGain();o.type='square';
  o.frequency.setValueAtTime(f0,t);
  o.frequency.exponentialRampToValueAtTime(f0*850/1500,t+.035);
- g.gain.setValueAtTime(.04,t); /* at/slightly below scroll tick volume */
+ g.gain.setValueAtTime(.09,t); /* Build 28a: .04 was too quiet to hear; still soft wheel tick, not music */
  g.gain.exponentialRampToValueAtTime(.0001,t+.045);
  o.connect(g);g.connect(master);
  o.start(t);o.stop(t+.05);
